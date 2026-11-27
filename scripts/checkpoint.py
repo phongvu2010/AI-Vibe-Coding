@@ -25,9 +25,17 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # Đảm bảo console UTF-8 trên Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -77,7 +85,11 @@ GATE_CONFIGS = {
         "title": "GATE 3: Cấp Phép Triển Khai & Bàn Giao (Production Readiness Sign-off)",
         "role": "Principal Code Reviewer / QA Lead",
         "description": "Thẩm định kết quả kiểm thử tự động, độ phủ mã nguồn (Coverage >= 80%), tính toàn vẹn Database và audit bảo mật OWASP.",
-        "search_patterns": ["**/test-report.md", "**/review-report.md", "**/uat_checklist.md"],
+        "search_patterns": [
+            "**/test-report.md",
+            "**/review-report.md",
+            "**/uat_checklist.md",
+        ],
         "checklist": [
             "100% bài kiểm thử PyTest Backend và DB vượt qua (Zero Failures).",
             "Độ phủ kiểm thử Backend đạt tối thiểu >= 80% (pytest-cov pass).",
@@ -151,6 +163,7 @@ def get_project_name() -> str:
     if profile_path.exists():
         try:
             import yaml
+
             data = yaml.safe_load(profile_path.read_text(encoding="utf-8")) or {}
             return data.get("company", {}).get("name", "AI-Vibe-Coding Project")
         except Exception:
@@ -187,9 +200,13 @@ def generate_review_gate_artifact(
             except ValueError:
                 rel = f
             size_kb = f.stat().st_size / 1024
-            table_rows.append(f"| {idx} | [{f.name}]({rel}) | `{rel}` | {size_kb:.1f} KB | ✅ Sẵn sàng |")
+            table_rows.append(
+                f"| {idx} | [{f.name}]({rel}) | `{rel}` | {size_kb:.1f} KB | ✅ Sẵn sàng |"
+            )
     else:
-        table_rows.append("| 1 | Chưa phát hiện file spec liên quan | `docs/specs/` | 0 KB | ⚠️ Cần bổ sung |")
+        table_rows.append(
+            "| 1 | Chưa phát hiện file spec liên quan | `docs/specs/` | 0 KB | ⚠️ Cần bổ sung |"
+        )
 
     table_md = "\n".join(table_rows)
 
@@ -249,7 +266,9 @@ def save_checkpoint(
     cp_id = f"CP_{timestamp}_{safe_phase}"
     json_path = CHECKPOINTS_DIR / f"{cp_id}.json"
 
-    print(f"💾 Đang tạo Checkpoint '{cp_id}' cho Phase [{PHASE_LABELS.get(safe_phase, safe_phase)}]...")
+    print(
+        f"💾 Đang tạo Checkpoint '{cp_id}' cho Phase [{PHASE_LABELS.get(safe_phase, safe_phase)}]..."
+    )
 
     # Tạo snapshot code
     snapshot_archive = create_code_snapshot(safe_phase)
@@ -278,8 +297,12 @@ def save_checkpoint(
         "artifacts": artifacts[:10],
     }
 
-    json_path.write_text(json.dumps(checkpoint_data, indent=2, ensure_ascii=False), encoding="utf-8")
-    LATEST_FILE.write_text(json.dumps(checkpoint_data, indent=2, ensure_ascii=False), encoding="utf-8")
+    json_path.write_text(
+        json.dumps(checkpoint_data, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    LATEST_FILE.write_text(
+        json.dumps(checkpoint_data, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     print(f"✅ [CHECKPOINT SAVED] Đã lưu thành công checkpoint tại: {json_path.name}")
     print(f"📦 [CODE SNAPSHOT] Mã nguồn được lưu trữ tại: {snapshot_archive.name}")
@@ -306,7 +329,9 @@ def list_checkpoints() -> List[Dict]:
     print("=" * 85)
     print(f"📋 DANH SÁCH CHECKPOINTS ĐÃ LƯU ({len(checkpoints)} checkpoints)")
     print("=" * 85)
-    print(f"{'Mã Checkpoint':<28} | {'Giai đoạn (Phase)':<25} | {'Trạng thái':<10} | {'Thời gian'}")
+    print(
+        f"{'Mã Checkpoint':<28} | {'Giai đoạn (Phase)':<25} | {'Trạng thái':<10} | {'Thời gian'}"
+    )
     print("-" * 85)
 
     for cp in checkpoints:
@@ -327,7 +352,12 @@ def count_loc(directory: Path, extensions: tuple) -> tuple[int, int]:
     if not directory.exists():
         return 0, 0
     for p in directory.rglob("*"):
-        if p.is_file() and p.suffix in extensions and "node_modules" not in str(p) and ".next" not in str(p):
+        if (
+            p.is_file()
+            and p.suffix in extensions
+            and "node_modules" not in str(p)
+            and ".next" not in str(p)
+        ):
             try:
                 lines = len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
                 total_files += 1
@@ -340,7 +370,9 @@ def count_loc(directory: Path, extensions: tuple) -> tuple[int, int]:
 def print_status() -> None:
     if not LATEST_FILE.exists():
         print("ℹ️ Chưa có trạng thái checkpoint nào được ghi nhận.")
-        print("👉 Gợi ý: Hãy lưu checkpoint đầu tiên bằng: make checkpoint PHASE=discovery")
+        print(
+            "👉 Gợi ý: Hãy lưu checkpoint đầu tiên bằng: make checkpoint PHASE=discovery"
+        )
     else:
         try:
             latest = json.loads(LATEST_FILE.read_text(encoding="utf-8"))
@@ -350,7 +382,9 @@ def print_status() -> None:
             print(f"• Dự án:          {latest.get('project_name')}")
             print(f"• Checkpoint ID:  {latest.get('checkpoint_id')}")
             print(f"• Giai đoạn:      {latest.get('phase_label')}")
-            print(f"• Trạng thái:     {latest.get('status')} (Bởi: {latest.get('reviewer')})")
+            print(
+                f"• Trạng thái:     {latest.get('status')} (Bởi: {latest.get('reviewer')})"
+            )
             print(f"• Thời gian:      {latest.get('timestamp')[:19].replace('T', ' ')}")
             print(f"• Ghi chú:        {latest.get('note')}")
             print(f"• File Snapshot:  {latest.get('snapshot_file')}")
@@ -361,25 +395,45 @@ def print_status() -> None:
     # Thống kê nhanh sức khỏe mã nguồn (Codebase Health Dashboard)
     be_files, be_lines = count_loc(ROOT_DIR / "src" / "backend", (".py",))
     db_files, db_lines = count_loc(ROOT_DIR / "src" / "db", (".py",))
-    fe_files, fe_lines = count_loc(ROOT_DIR / "src" / "frontend" / "src", (".ts", ".tsx", ".js", ".jsx"))
-    mb_files, mb_lines = count_loc(ROOT_DIR / "src" / "mobile" / "src", (".ts", ".tsx", ".js", ".jsx"))
-    mb_app_f, mb_app_l = count_loc(ROOT_DIR / "src" / "mobile" / "app", (".ts", ".tsx", ".js", ".jsx"))
+    fe_files, fe_lines = count_loc(
+        ROOT_DIR / "src" / "frontend" / "src", (".ts", ".tsx", ".js", ".jsx")
+    )
+    mb_files, mb_lines = count_loc(
+        ROOT_DIR / "src" / "mobile" / "src", (".ts", ".tsx", ".js", ".jsx")
+    )
+    mb_app_f, mb_app_l = count_loc(
+        ROOT_DIR / "src" / "mobile" / "app", (".ts", ".tsx", ".js", ".jsx")
+    )
 
-    specs_files = [p.name for p in (ROOT_DIR / "docs" / "specs").rglob("*.md") if p.is_file()]
+    specs_files = [
+        p.name for p in (ROOT_DIR / "docs" / "specs").rglob("*.md") if p.is_file()
+    ]
 
     print("\n📊 TỔNG QUAN SỨC KHỎE MÃ NGUỒN (PROJECT HEALTH DASHBOARD):")
-    print(f"  • Backend API (FastAPI):       {be_files} files, {be_lines:,} lines of code")
-    print(f"  • Database & Models:           {db_files} files, {db_lines:,} lines of code")
-    print(f"  • Web Client (Next.js/React):  {fe_files} files, {fe_lines:,} lines of code")
-    print(f"  • Mobile App (Expo/React Native): {mb_files + mb_app_f} files, {mb_lines + mb_app_l:,} lines of code")
-    print(f"  • Specs & Artifacts:           {len(specs_files)} markdown specs tài liệu")
+    print(
+        f"  • Backend API (FastAPI):       {be_files} files, {be_lines:,} lines of code"
+    )
+    print(
+        f"  • Database & Models:           {db_files} files, {db_lines:,} lines of code"
+    )
+    print(
+        f"  • Web Client (Next.js/React):  {fe_files} files, {fe_lines:,} lines of code"
+    )
+    print(
+        f"  • Mobile App (Expo/React Native): {mb_files + mb_app_f} files, {mb_lines + mb_app_l:,} lines of code"
+    )
+    print(
+        f"  • Specs & Artifacts:           {len(specs_files)} markdown specs tài liệu"
+    )
     print("=" * 72)
 
 
 def print_resume_guide() -> None:
     if not LATEST_FILE.exists():
         print("ℹ️ Chưa có phiên làm việc nào để tiếp tục.")
-        print("👉 Bắt đầu dự án mới với Sub-Team 1: Triệu hồi @discovery-squad hoặc @lead-ba!")
+        print(
+            "👉 Bắt đầu dự án mới với Sub-Team 1: Triệu hồi @discovery-squad hoặc @lead-ba!"
+        )
         return
 
     latest = json.loads(LATEST_FILE.read_text(encoding="utf-8"))
@@ -389,18 +443,28 @@ def print_resume_guide() -> None:
     print("\n🧭 HƯỚNG DẪN TIẾP TỤC PHIÊN LÀM VIỆC (RESUME PLAYBOOK):")
     if phase in ["discovery", "gate_1_prd"]:
         print("👉 Giai đoạn tiếp theo: SUB-TEAM 2 (Architecture & Planning Squad)")
-        print("   Hãy gọi: '@architecture-squad hãy thiết kế kiến trúc và hợp đồng dữ liệu cho PRD vừa duyệt!'")
+        print(
+            "   Hãy gọi: '@architecture-squad hãy thiết kế kiến trúc và hợp đồng dữ liệu cho PRD vừa duyệt!'"
+        )
     elif phase in ["architecture", "gate_2_architecture"]:
         print("👉 Giai đoạn tiếp theo: SUB-TEAM 3 (Core Engineering Squad - Wave 1)")
-        print("   Hãy gọi: '@dev-squad bắt đầu lập trình Wave 1 (db-dev + frontend-dev) theo plan.md!'")
+        print(
+            "   Hãy gọi: '@dev-squad bắt đầu lập trình Wave 1 (db-dev + frontend-dev) theo plan.md!'"
+        )
     elif phase == "engineering":
         print("👉 Giai đoạn tiếp theo: SUB-TEAM 4 (QA & Security Squad)")
-        print("   Hãy gọi: '@qa-squad thực thi kiểm thử 5 tầng và thẩm định chất lượng mã nguồn qua make smoke!'")
+        print(
+            "   Hãy gọi: '@qa-squad thực thi kiểm thử 5 tầng và thẩm định chất lượng mã nguồn qua make smoke!'"
+        )
     elif phase in ["qa_verification", "gate_3_deploy"]:
         print("👉 Giai đoạn tiếp theo: SUB-TEAM 5 (Release & Client Handover Squad)")
-        print("   Hãy gọi: '@release-squad đóng gói bản phát hành và soạn tài liệu bàn giao qua make release!'")
+        print(
+            "   Hãy gọi: '@release-squad đóng gói bản phát hành và soạn tài liệu bàn giao qua make release!'"
+        )
     elif phase == "release_handover":
-        print("🎉 Dự án đã sẵn sàng bàn giao! Chạy 'make docker-up' để nghiệm thu ứng dụng.")
+        print(
+            "🎉 Dự án đã sẵn sàng bàn giao! Chạy 'make docker-up' để nghiệm thu ứng dụng."
+        )
     else:
         print("👉 Bạn có thể tiếp tục tương tác cùng Tech Lead trên Chat Canvas.")
 
@@ -425,12 +489,16 @@ def restore_checkpoint(checkpoint_id: str) -> bool:
             print(f"❌ Lỗi: Tệp snapshot '{snapshot_path}' không tồn tại.")
             return False
 
-        print(f"🔄 Đang khôi phục mã nguồn và trạng thái về Checkpoint '{data['checkpoint_id']}'...")
+        print(
+            f"🔄 Đang khôi phục mã nguồn và trạng thái về Checkpoint '{data['checkpoint_id']}'..."
+        )
         print(f"📦 Giai đoạn: {data.get('phase_label')}")
 
         # [Safety Precaution] Tự động sao lưu dự phòng hiện trạng trước khi khôi phục
         try:
-            print("🛡️ [Safety Precaution] Đang tự động lưu snapshot dự phòng 'pre_restore_backup'...")
+            print(
+                "🛡️ [Safety Precaution] Đang tự động lưu snapshot dự phòng 'pre_restore_backup'..."
+            )
             pre_backup = create_code_snapshot("pre_restore_backup")
             print(f"   Đã lưu bản phòng ngừa tại: {pre_backup.name}")
         except Exception as e:
@@ -439,8 +507,12 @@ def restore_checkpoint(checkpoint_id: str) -> bool:
         with tarfile.open(snapshot_path, "r:gz") as tar:
             tar.extractall(path=ROOT_DIR)
 
-        LATEST_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"✅ [RESTORE COMPLETED] Khôi phục thành công toàn bộ mã nguồn về Checkpoint '{data['checkpoint_id']}'!")
+        LATEST_FILE.write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        print(
+            f"✅ [RESTORE COMPLETED] Khôi phục thành công toàn bộ mã nguồn về Checkpoint '{data['checkpoint_id']}'!"
+        )
         return True
     except Exception as e:
         print(f"❌ Lỗi khi khôi phục checkpoint: {e}")
@@ -448,15 +520,33 @@ def restore_checkpoint(checkpoint_id: str) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Quản lý SDLC Checkpoints & Session Resume cho AI-Vibe-Coding")
+    parser = argparse.ArgumentParser(
+        description="Quản lý SDLC Checkpoints & Session Resume cho AI-Vibe-Coding"
+    )
     subparsers = parser.add_subparsers(dest="command", help="Lệnh thực thi")
 
     # save
-    save_parser = subparsers.add_parser("save", help="Lưu checkpoint mới kèm snapshot mã nguồn")
-    save_parser.add_argument("--phase", required=True, choices=list(PHASE_LABELS.keys()), help="Giai đoạn SDLC hiện tại")
-    save_parser.add_argument("--status", default="APPROVED", choices=["APPROVED", "PENDING", "REVISION_REQUESTED"], help="Trạng thái chốt chặn")
-    save_parser.add_argument("--reviewer", default="Tech Lead", help="Người/Tác tử thực hiện thẩm định")
-    save_parser.add_argument("--note", default="", help="Ghi chú chi tiết cho checkpoint")
+    save_parser = subparsers.add_parser(
+        "save", help="Lưu checkpoint mới kèm snapshot mã nguồn"
+    )
+    save_parser.add_argument(
+        "--phase",
+        required=True,
+        choices=list(PHASE_LABELS.keys()),
+        help="Giai đoạn SDLC hiện tại",
+    )
+    save_parser.add_argument(
+        "--status",
+        default="APPROVED",
+        choices=["APPROVED", "PENDING", "REVISION_REQUESTED"],
+        help="Trạng thái chốt chặn",
+    )
+    save_parser.add_argument(
+        "--reviewer", default="Tech Lead", help="Người/Tác tử thực hiện thẩm định"
+    )
+    save_parser.add_argument(
+        "--note", default="", help="Ghi chú chi tiết cho checkpoint"
+    )
     save_parser.add_argument("--project", default=None, help="Tên dự án tùy chọn")
 
     # list
@@ -466,11 +556,17 @@ def main() -> int:
     subparsers.add_parser("status", help="Xem trạng thái checkpoint mới nhất")
 
     # resume
-    subparsers.add_parser("resume", help="Xem hướng dẫn tiếp tục phiên làm việc đang dang dở")
+    subparsers.add_parser(
+        "resume", help="Xem hướng dẫn tiếp tục phiên làm việc đang dang dở"
+    )
 
     # restore
-    restore_parser = subparsers.add_parser("restore", help="Khôi phục mã nguồn và trạng thái về checkpoint cụ thể")
-    restore_parser.add_argument("checkpoint_id", help="Mã ID của checkpoint cần khôi phục")
+    restore_parser = subparsers.add_parser(
+        "restore", help="Khôi phục mã nguồn và trạng thái về checkpoint cụ thể"
+    )
+    restore_parser.add_argument(
+        "checkpoint_id", help="Mã ID của checkpoint cần khôi phục"
+    )
 
     args = parser.parse_args()
 

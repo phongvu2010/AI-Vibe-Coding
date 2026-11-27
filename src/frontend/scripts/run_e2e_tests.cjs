@@ -253,12 +253,23 @@ async function main() {
   console.log(`  Target: 7 User Journeys, State Transitions & API Contracts`);
   console.log(`========================================================================`);
 
+  const isStrict = process.argv.includes('--strict') || process.env.E2E_STRICT === 'true';
+  const isOffline = process.argv.includes('--offline') || process.env.E2E_OFFLINE === 'true';
+
   const client = new E2EClientAdapter();
-  await client.detectMode();
+  if (!isOffline) {
+    await client.detectMode();
+  }
+
+  if (isStrict && !client.liveMode) {
+    console.error(`\x1b[31m  ❌ [STRICT E2E FAILED] Live backend server at ${API_BASE_URL} is unreachable.\x1b[0m`);
+    console.error(`\x1b[31m     Simulation fallback (ContractSimulationEngine) is disabled in --strict mode.\x1b[0m\n`);
+    process.exit(1);
+  }
 
   const modeLabel = client.liveMode
     ? `\x1b[32mTarget Server Live HTTP (${API_BASE_URL})\x1b[0m`
-    : `\x1b[36mHigh-Fidelity Contract Engine (Sandbox/CI Isolated)\x1b[0m`;
+    : `\x1b[36mHigh-Fidelity Contract Engine (Offline/Sandbox Simulation)\x1b[0m`;
   console.log(`  Execution Mode: ${modeLabel}\n`);
 
   // Shared test context

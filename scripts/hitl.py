@@ -27,8 +27,15 @@ console = Console()
 class HITLManager:
     """Quản lý các điểm chốt chặn Human-in-the-Loop (HITL) tích hợp Antigravity 2.0 Artifacts."""
 
-    def __init__(self, hitl_config: Dict[str, Any], enabled: bool = True, artifacts_dir: Optional[Path] = None):
-        self.config = hitl_config.get("hitl_gates", {}) or hitl_config.get("quality_gates", {})
+    def __init__(
+        self,
+        hitl_config: Dict[str, Any],
+        enabled: bool = True,
+        artifacts_dir: Optional[Path] = None,
+    ):
+        self.config = hitl_config.get("hitl_gates", {}) or hitl_config.get(
+            "quality_gates", {}
+        )
         self.enabled = enabled
         self.artifacts_dir = artifacts_dir or Path("workspaces/artifacts")
 
@@ -40,7 +47,7 @@ class HITLManager:
         desc: str,
         artifacts_paths: List[str],
         state_summary: str,
-        decision: Optional[GateDecision] = None
+        decision: Optional[GateDecision] = None,
     ) -> Path:
         """Sinh tài liệu Markdown Review tương tác để hiển thị trực quan trên Antigravity IDE."""
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
@@ -53,7 +60,9 @@ class HITLManager:
             status_icon = "✅ Sẵn sàng" if exists else "❌ Chưa tìm thấy"
             size_str = f"{p.stat().st_size:,} bytes" if exists else "N/A"
             abs_url = f"file://{p.resolve()}"
-            artifact_rows.append(f"| {idx} | [{p.name}]({abs_url}) | `{p}` | {size_str} | {status_icon} |")
+            artifact_rows.append(
+                f"| {idx} | [{p.name}]({abs_url}) | `{p}` | {size_str} | {status_icon} |"
+            )
 
         table_md = "\n".join(artifact_rows)
         decision_status_md = ""
@@ -98,18 +107,30 @@ class HITLManager:
 
     GATE_ALIASES = {
         "gate_1_prd": ["gate_1_prd", "gate_1_client_signoff", "gate_1_prd_approval"],
-        "gate_1_client_signoff": ["gate_1_client_signoff", "gate_1_prd", "gate_1_prd_approval"],
+        "gate_1_client_signoff": [
+            "gate_1_client_signoff",
+            "gate_1_prd",
+            "gate_1_prd_approval",
+        ],
         "gate_2_architecture": ["gate_2_architecture", "gate_2_architecture_signoff"],
-        "gate_2_architecture_signoff": ["gate_2_architecture_signoff", "gate_2_architecture"],
-        "gate_3_deploy": ["gate_3_deploy", "gate_3_production_readiness", "gate_3_deploy_signoff"],
-        "gate_3_production_readiness": ["gate_3_production_readiness", "gate_3_deploy", "gate_3_deploy_signoff"],
+        "gate_2_architecture_signoff": [
+            "gate_2_architecture_signoff",
+            "gate_2_architecture",
+        ],
+        "gate_3_deploy": [
+            "gate_3_deploy",
+            "gate_3_production_readiness",
+            "gate_3_deploy_signoff",
+        ],
+        "gate_3_production_readiness": [
+            "gate_3_production_readiness",
+            "gate_3_deploy",
+            "gate_3_deploy_signoff",
+        ],
     }
 
     def conduct_gate_review(
-        self,
-        gate_key: str,
-        artifacts_paths: List[str],
-        state_summary: str = ""
+        self, gate_key: str, artifacts_paths: List[str], state_summary: str = ""
     ) -> GateDecision:
         gate_info = None
         aliases = self.GATE_ALIASES.get(gate_key, [gate_key])
@@ -122,7 +143,7 @@ class HITLManager:
             gate_info = {
                 "name": gate_key,
                 "role_required": "Tech Lead / Human Reviewer",
-                "description": "Review artifacts before proceeding."
+                "description": "Review artifacts before proceeding.",
             }
 
         gate_name = gate_info.get("name", gate_key)
@@ -136,11 +157,13 @@ class HITLManager:
             role=role,
             desc=desc,
             artifacts_paths=artifacts_paths,
-            state_summary=state_summary
+            state_summary=state_summary,
         )
 
         console.print()
-        console.rule(f"[bold yellow]HUMAN-IN-THE-LOOP QUALITY GATE: {gate_name}[/bold yellow]")
+        console.rule(
+            f"[bold yellow]HUMAN-IN-THE-LOOP QUALITY GATE: {gate_name}[/bold yellow]"
+        )
 
         table = Table(title="Danh sách Artifacts cần Phê duyệt", border_style="cyan")
         table.add_column("STT", justify="center", style="cyan")
@@ -150,89 +173,152 @@ class HITLManager:
 
         for idx, path_str in enumerate(artifacts_paths, 1):
             p = Path(path_str)
-            exists = "[bold green]✓ Sẵn sàng[/bold green]" if p.exists() else "[bold red]✗ Chưa thấy[/bold red]"
+            exists = (
+                "[bold green]✓ Sẵn sàng[/bold green]"
+                if p.exists()
+                else "[bold red]✗ Chưa thấy[/bold red]"
+            )
             table.add_row(str(idx), p.name, str(p), exists)
 
-        console.print(Panel(
-            f"[bold]Vai trò người phê duyệt:[/bold] {role}\n"
-            f"[italic]{desc}[/italic]\n\n"
-            f"[bold cyan]Artifact Review Markdown:[/bold cyan] {review_doc}\n\n"
-            f"{state_summary}",
-            title="[bold yellow]Thông Tin Gate[/bold yellow]",
-            border_style="yellow"
-        ))
+        console.print(
+            Panel(
+                f"[bold]Vai trò người phê duyệt:[/bold] {role}\n"
+                f"[italic]{desc}[/italic]\n\n"
+                f"[bold cyan]Artifact Review Markdown:[/bold cyan] {review_doc}\n\n"
+                f"{state_summary}",
+                title="[bold yellow]Thông Tin Gate[/bold yellow]",
+                border_style="yellow",
+            )
+        )
         console.print(table)
 
         if not self.enabled:
-            console.print("[bold green][AUTO-BYPASS] Chế độ HITL_ENABLED=false: Tự động phê duyệt chốt chặn.[/bold green]")
+            console.print(
+                "[bold green][AUTO-BYPASS] Chế độ HITL_ENABLED=false: Tự động phê duyệt chốt chặn.[/bold green]"
+            )
             decision = GateDecision(
                 gate_id=gate_key,
                 reviewer=f"Automated System ({role})",
                 status=GateDecisionStatus.APPROVED,
-                feedback="Auto-approved via non-interactive mode."
+                feedback="Auto-approved via non-interactive mode.",
             )
-            self._generate_interactive_artifact(gate_key, gate_name, role, desc, artifacts_paths, state_summary, decision)
+            self._generate_interactive_artifact(
+                gate_key,
+                gate_name,
+                role,
+                desc,
+                artifacts_paths,
+                state_summary,
+                decision,
+            )
             return decision
 
         while True:
-            console.print("\n[bold cyan]LỰA CHỌN CỦA BẠN (Tech Lead / Reviewer):[/bold cyan]")
-            console.print("  [1] [bold green]PHÊ DUYỆT (Approve)[/bold green] -> Chuyển tiếp sang Sub-Team tiếp theo")
-            console.print("  [2] [bold yellow]YÊU CẦU SỬA ĐỔI (Request Revision)[/bold yellow] -> Nhập phản hồi để AI Auto-Healing sửa lại")
-            console.print("  [3] [bold red]TỪ CHỐI / DỪNG DỰ ÁN (Reject & Abort)[/bold red]")
-            console.print("  [p] [bold magenta]XEM TRỰC TIẾP ARTIFACTS (Terminal Preview)[/bold magenta] -> Đọc nhanh nội dung tài liệu")
+            console.print(
+                "\n[bold cyan]LỰA CHỌN CỦA BẠN (Tech Lead / Reviewer):[/bold cyan]"
+            )
+            console.print(
+                "  [1] [bold green]PHÊ DUYỆT (Approve)[/bold green] -> Chuyển tiếp sang Sub-Team tiếp theo"
+            )
+            console.print(
+                "  [2] [bold yellow]YÊU CẦU SỬA ĐỔI (Request Revision)[/bold yellow] -> Nhập phản hồi để AI Auto-Healing sửa lại"
+            )
+            console.print(
+                "  [3] [bold red]TỪ CHỐI / DỪNG DỰ ÁN (Reject & Abort)[/bold red]"
+            )
+            console.print(
+                "  [p] [bold magenta]XEM TRỰC TIẾP ARTIFACTS (Terminal Preview)[/bold magenta] -> Đọc nhanh nội dung tài liệu"
+            )
 
-            choice = Prompt.ask("Vui lòng chọn", choices=["1", "2", "3", "p", "P"], default="1").lower()
+            choice = Prompt.ask(
+                "Vui lòng chọn", choices=["1", "2", "3", "p", "P"], default="1"
+            ).lower()
 
             if choice == "p":
                 console.print("\n" + "=" * 70)
-                console.print(f"[bold magenta]📖 PREVIEW ARTIFACTS CỦA CHỐT CHẶN: {gate_name}[/bold magenta]")
+                console.print(
+                    f"[bold magenta]📖 PREVIEW ARTIFACTS CỦA CHỐT CHẶN: {gate_name}[/bold magenta]"
+                )
                 console.print("=" * 70)
                 from rich.markdown import Markdown
+
                 found_any = False
                 for p_str in artifacts_paths:
                     p = Path(p_str)
-                    if p.exists() and p.is_file() and p.suffix in (".md", ".json", ".yaml", ".yml"):
+                    if (
+                        p.exists()
+                        and p.is_file()
+                        and p.suffix in (".md", ".json", ".yaml", ".yml")
+                    ):
                         found_any = True
                         content = p.read_text(encoding="utf-8", errors="ignore")
-                        preview_text = content[:1500] + ("\n... [Đã cắt bớt để tối ưu hiển thị terminal]" if len(content) > 1500 else "")
+                        preview_text = content[:1500] + (
+                            "\n... [Đã cắt bớt để tối ưu hiển thị terminal]"
+                            if len(content) > 1500
+                            else ""
+                        )
                         if p.suffix == ".md":
-                            console.print(Panel(Markdown(preview_text), title=f"[cyan]{p.name}[/cyan]", border_style="cyan"))
+                            console.print(
+                                Panel(
+                                    Markdown(preview_text),
+                                    title=f"[cyan]{p.name}[/cyan]",
+                                    border_style="cyan",
+                                )
+                            )
                         else:
-                            console.print(Panel(preview_text, title=f"[cyan]{p.name}[/cyan]", border_style="cyan"))
+                            console.print(
+                                Panel(
+                                    preview_text,
+                                    title=f"[cyan]{p.name}[/cyan]",
+                                    border_style="cyan",
+                                )
+                            )
                 if not found_any:
-                    console.print("[yellow]Chưa có file artifact văn bản nào sẵn sàng để preview.[/yellow]")
+                    console.print(
+                        "[yellow]Chưa có file artifact văn bản nào sẵn sàng để preview.[/yellow]"
+                    )
                 continue
 
             if choice == "1":
-                feedback = Prompt.ask("Nhập ghi chú phê duyệt (nếu có)", default="Đã phê duyệt, đạt tiêu chuẩn kỹ thuật.")
+                feedback = Prompt.ask(
+                    "Nhập ghi chú phê duyệt (nếu có)",
+                    default="Đã phê duyệt, đạt tiêu chuẩn kỹ thuật.",
+                )
                 decision = GateDecision(
                     gate_id=gate_key,
                     reviewer=role,
                     status=GateDecisionStatus.APPROVED,
-                    feedback=feedback
+                    feedback=feedback,
                 )
                 break
             elif choice == "2":
-                feedback = Prompt.ask("[bold yellow]Nhập nội dung yêu cầu sửa đổi chi tiết cho AI[/bold yellow]")
+                feedback = Prompt.ask(
+                    "[bold yellow]Nhập nội dung yêu cầu sửa đổi chi tiết cho AI[/bold yellow]"
+                )
                 decision = GateDecision(
                     gate_id=gate_key,
                     reviewer=role,
                     status=GateDecisionStatus.REVISION_REQUESTED,
-                    feedback=feedback
+                    feedback=feedback,
                 )
                 break
             else:
-                feedback = Prompt.ask("[bold red]Lý do từ chối dự án[/bold red]", default="Dự án không đạt tiêu chuẩn kỹ thuật.")
+                feedback = Prompt.ask(
+                    "[bold red]Lý do từ chối dự án[/bold red]",
+                    default="Dự án không đạt tiêu chuẩn kỹ thuật.",
+                )
                 decision = GateDecision(
                     gate_id=gate_key,
                     reviewer=role,
                     status=GateDecisionStatus.REJECTED,
-                    feedback=feedback
+                    feedback=feedback,
                 )
                 break
 
         # Cập nhật kết quả quyết định vào artifact markdown
-        self._generate_interactive_artifact(gate_key, gate_name, role, desc, artifacts_paths, state_summary, decision)
+        self._generate_interactive_artifact(
+            gate_key, gate_name, role, desc, artifacts_paths, state_summary, decision
+        )
         return decision
 
 
@@ -240,16 +326,27 @@ def main(argv=None):
     import argparse
     import yaml
 
-    parser = argparse.ArgumentParser(description="Human-in-the-Loop Quality Gate Reviewer for AI-Vibe-Coding")
-    parser.add_argument("--gate", choices=["gate_1_prd", "gate_2_architecture", "gate_3_deploy", "1", "2", "3"], default="gate_1_prd", help="Gate ID to review")
-    parser.add_argument("--feature", default="motocare-booking", help="Feature slug to review")
-    parser.add_argument("--auto-bypass", action="store_true", help="Bypass interactive prompt")
+    parser = argparse.ArgumentParser(
+        description="Human-in-the-Loop Quality Gate Reviewer for AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--gate",
+        choices=["gate_1_prd", "gate_2_architecture", "gate_3_deploy", "1", "2", "3"],
+        default="gate_1_prd",
+        help="Gate ID to review",
+    )
+    parser.add_argument(
+        "--feature", default="motocare-booking", help="Feature slug to review"
+    )
+    parser.add_argument(
+        "--auto-bypass", action="store_true", help="Bypass interactive prompt"
+    )
     args = parser.parse_args(argv)
 
     gate_map = {"1": "gate_1_prd", "2": "gate_2_architecture", "3": "gate_3_deploy"}
     gate_key = gate_map.get(args.gate, args.gate)
 
-    config_path = Path("config/hitl_gates.yaml")
+    config_path = Path("config/quality_gates.yaml")
     config = {}
     if config_path.exists():
         with open(config_path, encoding="utf-8") as f:
@@ -261,8 +358,12 @@ def main(argv=None):
         f"docs/specs/{args.feature}/plan.md",
         f"docs/specs/{args.feature}/test-report.md",
     ]
-    decision = manager.conduct_gate_review(gate_key, sample_artifacts, f"Review requested for feature: {args.feature}")
-    console.print(f"[bold green]✔ Kết quả phê duyệt:[/bold green] {decision.status.value}")
+    decision = manager.conduct_gate_review(
+        gate_key, sample_artifacts, f"Review requested for feature: {args.feature}"
+    )
+    console.print(
+        f"[bold green]✔ Kết quả phê duyệt:[/bold green] {decision.status.value}"
+    )
 
 
 if __name__ == "__main__":

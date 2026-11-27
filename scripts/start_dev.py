@@ -25,9 +25,17 @@ import time
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -110,18 +118,30 @@ def kill_process_tree(proc: subprocess.Popen | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Start development servers for AI-Vibe-Coding.")
+    parser = argparse.ArgumentParser(
+        description="Start development servers for AI-Vibe-Coding."
+    )
     parser.add_argument(
         "--mode",
         choices=["live", "mock"],
         default="live",
         help="Run frontend in live mode (backend API) or mock mode (fixtures)",
     )
-    parser.add_argument("--backend-only", action="store_true", help="Start only Backend FastAPI server")
-    parser.add_argument("--frontend-only", action="store_true", help="Start only Frontend Web server")
-    parser.add_argument("--check", action="store_true", help="Check port availability and exit")
-    parser.add_argument("--backend-port", type=int, default=8000, help="Backend port (default: 8000)")
-    parser.add_argument("--frontend-port", type=int, default=None, help="Frontend port override")
+    parser.add_argument(
+        "--backend-only", action="store_true", help="Start only Backend FastAPI server"
+    )
+    parser.add_argument(
+        "--frontend-only", action="store_true", help="Start only Frontend Web server"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="Check port availability and exit"
+    )
+    parser.add_argument(
+        "--backend-port", type=int, default=8000, help="Backend port (default: 8000)"
+    )
+    parser.add_argument(
+        "--frontend-port", type=int, default=None, help="Frontend port override"
+    )
 
     args = parser.parse_args()
 
@@ -137,8 +157,12 @@ def main() -> int:
         print("\n🔍 Port Availability Check:")
         be_used = is_port_in_use(args.backend_port)
         fe_used = is_port_in_use(frontend_port)
-        print(f"   • Backend Port {args.backend_port}: {'🔴 BUSY' if be_used else '🟢 FREE'}")
-        print(f"   • Frontend Port {frontend_port}: {'🔴 BUSY' if fe_used else '🟢 FREE'}")
+        print(
+            f"   • Backend Port {args.backend_port}: {'🔴 BUSY' if be_used else '🟢 FREE'}"
+        )
+        print(
+            f"   • Frontend Port {frontend_port}: {'🔴 BUSY' if fe_used else '🟢 FREE'}"
+        )
         return 0
 
     py_exe = get_python_executable()
@@ -161,7 +185,9 @@ def main() -> int:
     # 1. Start Backend FastAPI
     if not args.frontend_only:
         if is_port_in_use(args.backend_port):
-            print(f"⚠️ Warning: Port {args.backend_port} is already in use. Backend might fail to bind.")
+            print(
+                f"⚠️ Warning: Port {args.backend_port} is already in use. Backend might fail to bind."
+            )
 
         backend_env = os.environ.copy()
         src_dir = str(ROOT_DIR / "src")
@@ -182,7 +208,9 @@ def main() -> int:
             str(args.backend_port),
             "--reload",
         ]
-        print(f"🔧 Starting Backend (FastAPI @ http://localhost:{args.backend_port})...")
+        print(
+            f"🔧 Starting Backend (FastAPI @ http://localhost:{args.backend_port})..."
+        )
         be_proc = subprocess.Popen(
             backend_cmd,
             cwd=str(ROOT_DIR),
@@ -193,12 +221,16 @@ def main() -> int:
             bufsize=1,
         )
         procs.append(be_proc)
-        threading.Thread(target=stream_output, args=(be_proc, "[BACKEND]"), daemon=True).start()
+        threading.Thread(
+            target=stream_output, args=(be_proc, "[BACKEND]"), daemon=True
+        ).start()
 
     # 2. Start Frontend
     if not args.backend_only:
         if is_port_in_use(frontend_port):
-            print(f"⚠️ Warning: Port {frontend_port} is already in use. Frontend might choose an alternate port.")
+            print(
+                f"⚠️ Warning: Port {frontend_port} is already in use. Frontend might choose an alternate port."
+            )
 
         frontend_env = os.environ.copy()
         if args.mode == "mock":
@@ -220,7 +252,9 @@ def main() -> int:
             bufsize=1,
         )
         procs.append(fe_proc)
-        threading.Thread(target=stream_output, args=(fe_proc, "[FRONTEND]"), daemon=True).start()
+        threading.Thread(
+            target=stream_output, args=(fe_proc, "[FRONTEND]"), daemon=True
+        ).start()
 
     time.sleep(2)
 

@@ -24,7 +24,18 @@ class DomainAnalyzer:
     DOMAINS = [
         {
             "id": "medical_clinic",
-            "keywords": ["khám", "bệnh", "clinic", "bác sĩ", "y tế", "thuốc", "phòng khám", "nha khoa", "nha sĩ", "răng hàm mặt"],
+            "keywords": [
+                "khám",
+                "bệnh",
+                "clinic",
+                "bác sĩ",
+                "y tế",
+                "thuốc",
+                "phòng khám",
+                "nha khoa",
+                "nha sĩ",
+                "răng hàm mặt",
+            ],
             "primary_entity": "MedicalService",
             "order_entity": "ClinicAppointment",
             "primary_label": "Dịch vụ Khám & Gói Chăm sóc Y tế",
@@ -34,7 +45,15 @@ class DomainAnalyzer:
         },
         {
             "id": "flower_ecommerce",
-            "keywords": ["hoa tươi", "bó hoa", "lẵng hoa", "tiệm hoa", "shop hoa", "flower", "hoa cưới"],
+            "keywords": [
+                "hoa tươi",
+                "bó hoa",
+                "lẵng hoa",
+                "tiệm hoa",
+                "shop hoa",
+                "flower",
+                "hoa cưới",
+            ],
             "primary_entity": "FlowerItem",
             "order_entity": "FlowerOrder",
             "primary_label": "Bó hoa tươi & Lẵng hoa",
@@ -44,7 +63,16 @@ class DomainAnalyzer:
         },
         {
             "id": "vehicle_care",
-            "keywords": ["xe", "gara", "bảo dưỡng", "sửa xe", "phụ tùng", "motocare", "ô tô", "xe máy"],
+            "keywords": [
+                "xe",
+                "gara",
+                "bảo dưỡng",
+                "sửa xe",
+                "phụ tùng",
+                "motocare",
+                "ô tô",
+                "xe máy",
+            ],
             "primary_entity": "SparePart",
             "order_entity": "Appointment",
             "primary_label": "Phụ tùng & Dịch vụ Sửa chữa Xe",
@@ -54,7 +82,14 @@ class DomainAnalyzer:
         },
         {
             "id": "real_estate",
-            "keywords": ["bất động sản", "nhà đất", "căn hộ", "thuê nhà", "mặt bằng", "chung cư"],
+            "keywords": [
+                "bất động sản",
+                "nhà đất",
+                "căn hộ",
+                "thuê nhà",
+                "mặt bằng",
+                "chung cư",
+            ],
             "primary_entity": "PropertyItem",
             "order_entity": "ViewingAppointment",
             "primary_label": "Bất động sản & Căn hộ cho thuê",
@@ -64,7 +99,15 @@ class DomainAnalyzer:
         },
         {
             "id": "education",
-            "keywords": ["học", "khóa học", "lớp", "giáo dục", "course", "gia sư", "đào tạo"],
+            "keywords": [
+                "học",
+                "khóa học",
+                "lớp",
+                "giáo dục",
+                "course",
+                "gia sư",
+                "đào tạo",
+            ],
             "primary_entity": "CourseItem",
             "order_entity": "Enrollment",
             "primary_label": "Khóa học & Lớp Đào tạo Trực tuyến",
@@ -74,7 +117,18 @@ class DomainAnalyzer:
         },
         {
             "id": "restaurant",
-            "keywords": ["nhà hàng", "quán ăn", "đặt bàn", "món ăn", "ẩm thực", "menu", "restaurant", "bàn ăn", "thực đơn", "món"],
+            "keywords": [
+                "nhà hàng",
+                "quán ăn",
+                "đặt bàn",
+                "món ăn",
+                "ẩm thực",
+                "menu",
+                "restaurant",
+                "bàn ăn",
+                "thực đơn",
+                "món",
+            ],
             "primary_entity": "MenuItem",
             "order_entity": "TableBooking",
             "primary_label": "Món ăn & Đặt bàn Nhà hàng",
@@ -93,7 +147,9 @@ class DomainAnalyzer:
             r"(?:tối đa|không quá|giới hạn)\s*(\d+)\s*(?:xe|bệnh nhân|đơn|khách|yêu cầu|slot|lượt|học viên|bàn|món)",
             text_lower,
         )
-        time_match = re.search(r"(?:trong|mỗi|khung giờ)\s*(\d+)\s*(?:phút|giờ|h)", text_lower)
+        time_match = re.search(
+            r"(?:trong|mỗi|khung giờ)\s*(\d+)\s*(?:phút|giờ|h)", text_lower
+        )
         time_unit = time_match.group(0) if time_match else "mỗi khung giờ"
 
         # 2. Nhận diện Domain
@@ -114,7 +170,11 @@ class DomainAnalyzer:
                 "default_capacity": 5,
             }
 
-        max_slot = int(slot_match.group(1)) if slot_match else selected_domain["default_capacity"]
+        max_slot = (
+            int(slot_match.group(1))
+            if slot_match
+            else selected_domain["default_capacity"]
+        )
         rule_desc = f"Giới hạn tối đa {max_slot} {selected_domain['unit_name']} {time_unit} (Quy tắc nghiệp vụ BR-01)"
 
         return {
@@ -186,7 +246,9 @@ class DomainAnalyzer:
 
 def main():
     if len(sys.argv) < 2:
-        print("Cách dùng: python scripts/domain_analyzer.py <file_path_hoặc_chuỗi_yêu_cầu> [--gherkin] [--matrix]")
+        print(
+            "Cách dùng: python scripts/domain_analyzer.py <file_path_hoặc_chuỗi_yêu_cầu> [--gherkin] [--matrix]"
+        )
         sys.exit(1)
 
     show_gherkin = "--gherkin" in sys.argv
@@ -211,8 +273,12 @@ def main():
     print("\n" + "=" * 70)
     print(f"🎯 KẾT QUẢ PHÂN TÍCH NGHIỆP VỤ & THỰC THỂ ({source})")
     print("=" * 70)
-    print(f"• Domain xác định : {result['domain_id'].upper()} ({result['primary_label']})")
-    print(f"• Thực thể chính  : {result['primary_entity']} (Đơn vị tính: {result['unit_name']})")
+    print(
+        f"• Domain xác định : {result['domain_id'].upper()} ({result['primary_label']})"
+    )
+    print(
+        f"• Thực thể chính  : {result['primary_entity']} (Đơn vị tính: {result['unit_name']})"
+    )
     print(f"• Thực thể đơn hẹn: {result['order_entity']}")
     print(f"• Giá tham chiếu  : {result['default_price']:,.0f} VNĐ")
     print(f"• Quy tắc BR-01   : {result['business_rule_01']}")

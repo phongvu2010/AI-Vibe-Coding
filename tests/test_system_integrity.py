@@ -45,16 +45,26 @@ def test_spec_templates_exist():
 
 def test_all_registered_subagents_have_spec_files():
     """Kiểm tra toàn bộ 15 subagents và squads đều có file định nghĩa markdown."""
-    agents_dir = BASE_DIR / ".agents" / "agents"
+    agents_dir = BASE_DIR / ".agent" / "agents"
     assert agents_dir.exists()
 
     required_agents = [
-        "account-lead.md", "lead-ba.md", "uiux-designer.md",
-        "system-architect.md", "security-architect.md", "tech-planner.md",
-        "db-dev.md", "frontend-dev.md", "backend-dev.md", "devops-engineer.md",
-        "qa-tester.md", "code-reviewer.md",
-        "release-engineer.md", "tech-writer.md", "handover-lead.md",
-        "fast-track-squad.md"
+        "account-lead.md",
+        "lead-ba.md",
+        "uiux-designer.md",
+        "system-architect.md",
+        "security-architect.md",
+        "tech-planner.md",
+        "db-dev.md",
+        "frontend-dev.md",
+        "backend-dev.md",
+        "devops-engineer.md",
+        "qa-tester.md",
+        "code-reviewer.md",
+        "release-engineer.md",
+        "tech-writer.md",
+        "handover-lead.md",
+        "fast-track-squad.md",
     ]
     for agent_file in required_agents:
         assert (agents_dir / agent_file).exists(), f"Thiếu file agent: {agent_file}"
@@ -62,7 +72,7 @@ def test_all_registered_subagents_have_spec_files():
 
 def test_skills_catalog():
     """Kiểm tra các skills cốt lõi đều hiện diện đầy đủ."""
-    skills_dir = BASE_DIR / ".agents" / "skills"
+    skills_dir = BASE_DIR / ".agent" / "skills"
     assert skills_dir.exists()
 
     required_skills = [
@@ -79,10 +89,12 @@ def test_skills_catalog():
         "code_review_evaluator",
         "secret_scanner",
         "release_packager",
-        "uat_checklist_builder"
+        "uat_checklist_builder",
     ]
     for skill in required_skills:
-        assert (skills_dir / skill / "SKILL.md").exists(), f"Thiếu SKILL.md tại: {skill}"
+        assert (
+            skills_dir / skill / "SKILL.md"
+        ).exists(), f"Thiếu SKILL.md tại: {skill}"
 
 
 def test_tech_lead_profile_exists():
@@ -103,16 +115,16 @@ def test_scoped_agents_md_rules():
 
 
 def test_subteams_definition_files():
-    """Kiểm tra 6 subteams trong .agents/subteams/."""
-    subteams_dir = BASE_DIR / ".agents" / "subteams"
-    assert subteams_dir.exists(), ".agents/subteams không tồn tại!"
+    """Kiểm tra 6 subteams trong .agent/subteams/."""
+    subteams_dir = BASE_DIR / ".agent" / "subteams"
+    assert subteams_dir.exists(), ".agent/subteams không tồn tại!"
     expected = [
         "subteam_1_discovery.md",
         "subteam_2_architecture.md",
         "subteam_3_engineering.md",
         "subteam_4_qa.md",
         "subteam_5_release.md",
-        "subteam_6_fast_track.md"
+        "subteam_6_fast_track.md",
     ]
     for subteam in expected:
         assert (subteams_dir / subteam).exists(), f"Thiếu file: {subteam}"
@@ -121,23 +133,24 @@ def test_subteams_definition_files():
 def test_playbook_and_e2e_suite_exist():
     """Kiểm tra TEAM_PLAYBOOK.md và Frontend headless E2E suite."""
     assert (BASE_DIR / "TEAM_PLAYBOOK.md").exists(), "Thiếu TEAM_PLAYBOOK.md!"
-    assert (BASE_DIR / "src" / "frontend" / "scripts" / "run_e2e_tests.cjs").exists(), "Thiếu run_e2e_tests.cjs!"
+    assert (
+        BASE_DIR / "src" / "frontend" / "scripts" / "run_e2e_tests.cjs"
+    ).exists(), "Thiếu run_e2e_tests.cjs!"
 
 
 def test_subteam_aliases_exist():
-    """Kiểm tra sự hiện diện của các file bí danh subteams (@..._team) tương thích ngược."""
-    agents_dir = BASE_DIR / ".agents" / "agents"
-    expected_aliases = [
-        "discovery_team.md",
-        "architecture_team.md",
-        "engineering_team.md",
-        "qa_team.md",
-        "release_team.md",
-        "fast_track_team.md",
-        "ai_team_dev.md",
+    """Kiểm tra sự hiện diện của các file Squad Orchestrators chuẩn hóa."""
+    agents_dir = BASE_DIR / ".agent" / "agents"
+    expected_squads = [
+        "discovery-squad.md",
+        "architecture-squad.md",
+        "dev-squad.md",
+        "qa-squad.md",
+        "release-squad.md",
+        "fast-track-squad.md",
     ]
-    for alias in expected_aliases:
-        assert (agents_dir / alias).exists(), f"Thiếu alias agent file: {alias}"
+    for squad in expected_squads:
+        assert (agents_dir / squad).exists(), f"Thiếu squad orchestrator file: {squad}"
 
 
 def test_universal_api_client_capabilities():
@@ -155,6 +168,7 @@ def test_universal_api_client_capabilities():
 def test_auto_healing_prompt_generation():
     """Kiểm tra hàm sinh prompt Auto-Healing cho Dev trong parse_traceback.py."""
     from scripts.parse_traceback import format_fix_prompt_for_dev
+
     mock_defect = {
         "file_path": "src/backend/app/api/v1/users.py",
         "line": 15,
@@ -169,23 +183,28 @@ def test_auto_healing_prompt_generation():
 def test_sdlc_pydantic_schemas():
     """Kiểm tra tính hợp lệ của các Pydantic Schemas trong scripts/schemas.py."""
     from scripts.schemas import (
-        DiscoveryResult, UserStoryModel, ArchitectureResult,
-        DefectTicket, GateDecision, GateDecisionStatus
+        DiscoveryResult,
+        UserStoryModel,
+        ArchitectureResult,
+        DefectTicket,
+        GateDecision,
+        GateDecisionStatus,
     )
+
     story = UserStoryModel(
         id="US-01",
         title="Đăng ký tài khoản",
         as_a="Khách hàng",
         i_want_to="Đăng ký tài khoản",
         so_that="Tôi có thể đặt lịch",
-        acceptance_criteria_gherkin="Scenario: Thành công\nGiven...\nWhen...\nThen..."
+        acceptance_criteria_gherkin="Scenario: Thành công\nGiven...\nWhen...\nThen...",
     )
     assert story.id == "US-01"
 
     decision = GateDecision(
         gate_id="gate_1_client_signoff",
         reviewer="Product Owner",
-        status=GateDecisionStatus.APPROVED
+        status=GateDecisionStatus.APPROVED,
     )
     assert decision.status == GateDecisionStatus.APPROVED
 
@@ -193,13 +212,15 @@ def test_sdlc_pydantic_schemas():
 def test_heuristic_auto_patcher():
     """Kiểm tra động cơ Heuristic Auto-Healing (Zero-Token Rule Patcher)."""
     from scripts.auto_heal_heuristics import HeuristicAutoPatcher
+
     patcher = HeuristicAutoPatcher()
 
-    # Test patch hardcoded secret
+    # Test patch hardcoded secret (must NOT retain original secret as fallback)
     dummy_code = 'SECRET_KEY = "my_super_secret_key_12345"'
     new_code, patched = patcher.patch_hardcoded_secrets(dummy_code)
     assert patched is True
-    assert 'os.getenv("SECRET_KEY"' in new_code
+    assert 'os.getenv("SECRET_KEY", "")' in new_code
+    assert "my_super_secret_key_12345" not in new_code
 
     # Test patch UUID collision
     dummy_code2 = 'order_id = f"ORD_{count + 1}"'
@@ -210,8 +231,12 @@ def test_heuristic_auto_patcher():
 
 def test_headless_runner_and_gate_interactive():
     """Kiểm tra sự hiện diện của run_headless_sdlc.py và generate_gate_review.py."""
-    assert (BASE_DIR / "scripts" / "run_headless_sdlc.py").exists(), "Thiếu run_headless_sdlc.py!"
-    assert (BASE_DIR / "scripts" / "generate_gate_review.py").exists(), "Thiếu generate_gate_review.py!"
+    assert (
+        BASE_DIR / "scripts" / "run_headless_sdlc.py"
+    ).exists(), "Thiếu run_headless_sdlc.py!"
+    assert (
+        BASE_DIR / "scripts" / "generate_gate_review.py"
+    ).exists(), "Thiếu generate_gate_review.py!"
 
 
 def test_makefile_extended_targets():
@@ -241,7 +266,7 @@ def test_adaptive_code_synthesizer(tmp_path: Path):
     domain_info = analyze_requirements(
         "Cần làm ứng dụng đặt lịch cắt tóc tối đa 3 khách mỗi giờ",
         project_name="BarberShop",
-        platform="mobile"
+        platform="mobile",
     )
     assert domain_info["project_name"] == "BarberShop"
     assert domain_info["max_slot"] == 3
@@ -269,7 +294,9 @@ def test_adaptive_code_synthesizer(tmp_path: Path):
 def test_integrated_advanced_capabilities(tmp_path: Path):
     """Kiểm tra các tính năng nâng cao kế thừa từ Multi-Agents-Dev & AI-Team-Dev."""
     # 1. Kiểm tra Secret Scanner 7 regex patterns
-    secret_skill_content = (BASE_DIR / ".agents" / "skills" / "secret_scanner" / "SKILL.md").read_text(encoding="utf-8")
+    secret_skill_content = (
+        BASE_DIR / ".agent" / "skills" / "secret_scanner" / "SKILL.md"
+    ).read_text(encoding="utf-8")
     assert "OpenAI / Anthropic Keys" in secret_skill_content
     assert "Google API Keys" in secret_skill_content
     assert "GitHub Personal Tokens" in secret_skill_content
@@ -278,17 +305,20 @@ def test_integrated_advanced_capabilities(tmp_path: Path):
 
     # 2. Kiểm tra Web Frontend Synthesis
     from scripts.synthesis_engine import AdaptiveCodeSynthesizer
+
     synth = AdaptiveCodeSynthesizer(tmp_path)
-    synth.synthesize_frontend_web({
-        "project_name": "WebShop",
-        "primary_entity": "Product",
-        "order_entity": "Order",
-        "primary_label": "Sản phẩm",
-        "unit_name": "cái",
-        "default_price": 50000.0,
-        "max_slot": 5,
-        "rule_desc": "Giới hạn 5 đơn"
-    })
+    synth.synthesize_frontend_web(
+        {
+            "project_name": "WebShop",
+            "primary_entity": "Product",
+            "order_entity": "Order",
+            "primary_label": "Sản phẩm",
+            "unit_name": "cái",
+            "default_price": 50000.0,
+            "max_slot": 5,
+            "rule_desc": "Giới hạn 5 đơn",
+        }
+    )
     fe_dir = tmp_path / "frontend"
     assert (fe_dir / "src" / "components" / "Navbar.tsx").exists()
     assert (fe_dir / "src" / "components" / "CatalogView.tsx").exists()
@@ -301,6 +331,7 @@ def test_integrated_advanced_capabilities(tmp_path: Path):
     # 3. Kiểm tra AutoHealingCoordinator
     from scripts.auto_healing import AutoHealingCoordinator
     from scripts.schemas import DefectTicket
+
     coordinator = AutoHealingCoordinator(max_iterations=2)
     assert coordinator.max_iterations == 2
     dummy_ticket = DefectTicket(
@@ -308,7 +339,7 @@ def test_integrated_advanced_capabilities(tmp_path: Path):
         target_team="backend",
         file_path="app/core/config.py",
         issue_description="Hardcoded secret detected",
-        suggested_fix="Use os.getenv()"
+        suggested_fix="Use os.getenv()",
     )
     prompt = coordinator.format_fix_prompt_for_dev(dummy_ticket, 'SECRET_KEY = "123"')
     assert "DEF-01" in prompt
@@ -316,15 +347,22 @@ def test_integrated_advanced_capabilities(tmp_path: Path):
 
 def test_unified_template_enhancements():
     """Kiểm tra các tính năng nâng cao hợp nhất từ AI-Team-Dev và Multi-Agents-Dev."""
-    skills_dir = BASE_DIR / ".agents" / "skills"
+    skills_dir = BASE_DIR / ".agent" / "skills"
     assert skills_dir.exists(), "Thư mục skills không tồn tại!"
 
     # 1. Kiểm tra hàm bóc tách plan matrix và kiểm tra camelCase trong verify_contracts
-    from scripts.verify_contracts import extract_plan_matrix_fields, is_camel_case, is_snake_case
+    from scripts.verify_contracts import (
+        extract_plan_matrix_fields,
+        is_camel_case,
+        is_snake_case,
+    )
+
     plan_path = BASE_DIR / "docs" / "specs" / "motocare-booking" / "plan.md"
     assert plan_path.exists()
     fields = extract_plan_matrix_fields(plan_path)
-    assert len(fields) >= 5, "extract_plan_matrix_fields phải bóc tách được các trường từ motocare-booking/plan.md"
+    assert (
+        len(fields) >= 5
+    ), "extract_plan_matrix_fields phải bóc tách được các trường từ motocare-booking/plan.md"
     assert is_camel_case("userEmail") is True
     assert is_camel_case("user_email") is False
     assert is_snake_case("user_email") is True
@@ -341,7 +379,8 @@ def test_unified_template_enhancements():
 
     # 5. Kiểm tra 100% Agent Markdown Files đều có mainAgent: true & subagent: true
     import yaml
-    agents_dir = BASE_DIR / ".agents" / "agents"
+
+    agents_dir = BASE_DIR / ".agent" / "agents"
     for md_file in agents_dir.glob("*.md"):
         content = md_file.read_text(encoding="utf-8")
         assert content.startswith("---"), f"{md_file.name} thiếu YAML frontmatter"
@@ -351,17 +390,17 @@ def test_unified_template_enhancements():
         assert meta.get("subagent") is True, f"{md_file.name} thiếu subagent: true"
 
     # 6. Kiểm tra hooks.json có đầy đủ checkpoint reminder và guardrails
-    hooks_file = BASE_DIR / ".agents" / "hooks.json"
+    hooks_file = BASE_DIR / ".agent" / "hooks.json"
     import json
+
     hooks_data = json.loads(hooks_file.read_text(encoding="utf-8"))
-    assert "sdlc-checkpoint-reminder" in hooks_data, "hooks.json thiếu sdlc-checkpoint-reminder"
-    assert "vibe-coding-guardrails-reminder" in hooks_data, "hooks.json thiếu vibe-coding-guardrails-reminder"
+    assert (
+        "sdlc-checkpoint-reminder" in hooks_data
+    ), "hooks.json thiếu sdlc-checkpoint-reminder"
+    assert (
+        "vibe-coding-guardrails-reminder" in hooks_data
+    ), "hooks.json thiếu vibe-coding-guardrails-reminder"
 
     # 7. Kiểm tra Quy ước phân vùng hồ sơ trong USER_GUIDE.md
     assert "Quy Ước Phân Vùng Lưu Trữ Hồ Sơ & Giao Phẩm" in user_guide
     assert "01_discovery" in user_guide and "05_handover" in user_guide
-
-
-
-
-

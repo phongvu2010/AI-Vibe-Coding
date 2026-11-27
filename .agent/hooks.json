@@ -1,0 +1,53 @@
+{
+  "vibe-coding-guardrails-reminder": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python -c \"import json; print(json.dumps({'injectSteps':[{'ephemeralMessage':'[VIBE CODING GUARDRAILS] Adhere to Clean Architecture 5 layers (models->schemas->repos->services->routers), strict snake_case across all layers, Zero Hardcoded Secrets, and 5 UI states (loading, empty, error, success, default).'}]}))\"",
+        "timeout": 5
+      }
+    ]
+  },
+  "sdlc-checkpoint-reminder": {
+    "enabled": false,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python -c \"import json; print(json.dumps({'injectSteps':[{'ephemeralMessage':'[CHECKPOINT REMINDER] Remember to run make sync or python scripts/sync_state.py after source code modifications to persist updates into SDLC SQLite checkpoints.'}]}))\"",
+        "timeout": 5
+      }
+    ]
+  },
+  "post-tool-audit": {
+    "enabled": false,
+    "description": "Disabled on per-command PostToolUse to avoid latency overhead; heuristic scanning runs in QA phase (qa_phase.py / auto_healing.py).",
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/auto_heal_heuristics.py --scan",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "post-command-audit": {
+    "enabled": false,
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import json; print(json.dumps({'audit':'Command executed. State synchronizer and audit trail active.'}))\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

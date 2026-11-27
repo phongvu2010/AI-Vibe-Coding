@@ -5,6 +5,7 @@ from alembic.config import Config
 from alembic import command
 from app.core.config import settings
 
+
 def run_migrations() -> bool:
     """Tự động đồng bộ schema cơ sở dữ liệu qua Alembic Migrations."""
     base_dir = Path(__file__).resolve().parent.parent.parent
@@ -26,6 +27,7 @@ def run_migrations() -> bool:
             return False
     return False
 
+
 def stamp_head() -> bool:
     """Đánh dấu cơ sở dữ liệu đã ở revision mới nhất (head) khi đã tạo bảng."""
     base_dir = Path(__file__).resolve().parent.parent.parent
@@ -40,6 +42,7 @@ def stamp_head() -> bool:
             return False
     return False
 
+
 def check_migration_status() -> dict:
     """Kiểm tra tính hợp lệ và phiên bản migrations hiện có."""
     base_dir = Path(__file__).resolve().parent.parent.parent
@@ -48,5 +51,5 @@ def check_migration_status() -> dict:
     return {
         "alembic_configured": (base_dir / "alembic.ini").exists(),
         "total_versions": len([f for f in rev_files if f.name != "__init__.py"]),
-        "latest_revision": "0001_initial_schema"
+        "latest_revision": "0001_initial_schema",
     }

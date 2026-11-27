@@ -18,9 +18,17 @@ import sys
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows to prevent UnicodeEncodeError
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -71,17 +79,31 @@ def inspect_migration_file(filepath: Path) -> dict:
                         revision = str(node.value.value)
                     elif target.id == "down_revision":
                         if isinstance(node.value, ast.Constant):
-                            down_revision = str(node.value.value) if node.value.value is not None else None
+                            down_revision = (
+                                str(node.value.value)
+                                if node.value.value is not None
+                                else None
+                            )
                         elif isinstance(node.value, (ast.Tuple, ast.List)):
-                            down_revision = [elt.value for elt in node.value.elts if isinstance(elt, ast.Constant)]
+                            down_revision = [
+                                elt.value
+                                for elt in node.value.elts
+                                if isinstance(elt, ast.Constant)
+                            ]
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             if node.target.id == "revision" and isinstance(node.value, ast.Constant):
                 revision = str(node.value.value)
             elif node.target.id == "down_revision":
                 if isinstance(node.value, ast.Constant):
-                    down_revision = str(node.value.value) if node.value.value is not None else None
+                    down_revision = (
+                        str(node.value.value) if node.value.value is not None else None
+                    )
                 elif isinstance(node.value, (ast.Tuple, ast.List)):
-                    down_revision = [elt.value for elt in node.value.elts if isinstance(elt, ast.Constant)]
+                    down_revision = [
+                        elt.value
+                        for elt in node.value.elts
+                        if isinstance(elt, ast.Constant)
+                    ]
 
     return {
         "file": filepath.name,
@@ -119,11 +141,15 @@ def verify_migration_chain() -> tuple[list[dict], list[str]]:
 
         rev = info["revision"]
         if not rev:
-            errors.append(f"Migration {file_path.name} is missing a 'revision' variable.")
+            errors.append(
+                f"Migration {file_path.name} is missing a 'revision' variable."
+            )
             continue
 
         if rev in revision_map:
-            errors.append(f"Duplicate revision ID '{rev}' found in {file_path.name} and {revision_map[rev]['file']}.")
+            errors.append(
+                f"Duplicate revision ID '{rev}' found in {file_path.name} and {revision_map[rev]['file']}."
+            )
         else:
             revision_map[rev] = info
             migrations.append(info)
@@ -149,7 +175,9 @@ def verify_migration_chain() -> tuple[list[dict], list[str]]:
 
     # Check for multiple roots
     if len(roots) > 1:
-        errors.append(f"Multiple base/root migrations found (down_revision=None): {', '.join(roots)}.")
+        errors.append(
+            f"Multiple base/root migrations found (down_revision=None): {', '.join(roots)}."
+        )
 
     return migrations, errors
 
@@ -157,6 +185,7 @@ def verify_migration_chain() -> tuple[list[dict], list[str]]:
 def check_schema_drift() -> list[str]:
     """Kiểm tra sai lệch schema giữa SQLAlchemy Models và Cơ sở dữ liệu qua 'alembic check'."""
     import subprocess
+
     warnings = []
     try:
         # 1. Thử upgrade lên head
@@ -165,7 +194,7 @@ def check_schema_drift() -> list[str]:
             cwd=str(ROOT_DIR),
             capture_output=True,
             timeout=15,
-            check=False
+            check=False,
         )
         # 2. Kiểm tra drift qua lệnh 'alembic check'
         res = subprocess.run(
@@ -174,18 +203,32 @@ def check_schema_drift() -> list[str]:
             capture_output=True,
             text=True,
             timeout=15,
-            check=False
+            check=False,
         )
         if res.returncode == 0:
-            print("    ✅ Alembic Schema Drift: PASSED (Zero Drift - Models & DB Schema đồng bộ 100%).")
+            print(
+                "    ✅ Alembic Schema Drift: PASSED (Zero Drift - Models & DB Schema đồng bộ 100%)."
+            )
         else:
             detail = (res.stdout + "\n" + res.stderr).strip()
             # Nếu do chưa kết nối được DB runtime hoặc trong sandbox không có mạng
             detail_lower = detail.lower()
-            if any(k in detail_lower for k in ["could not connect", "connection refused", "operation not permitted", "permissionerror"]):
-                print("    ℹ️ Môi trường Sandbox hoặc Database server offline. Bỏ qua kiểm tra runtime drift.")
+            if any(
+                k in detail_lower
+                for k in [
+                    "could not connect",
+                    "connection refused",
+                    "operation not permitted",
+                    "permissionerror",
+                ]
+            ):
+                print(
+                    "    ℹ️ Môi trường Sandbox hoặc Database server offline. Bỏ qua kiểm tra runtime drift."
+                )
             else:
-                warnings.append(f"Alembic Schema Drift detected (Exit code {res.returncode}):\n{detail[:400]}")
+                warnings.append(
+                    f"Alembic Schema Drift detected (Exit code {res.returncode}):\n{detail[:400]}"
+                )
     except Exception as e:
         print(f"    ℹ️ Bỏ qua kiểm tra drift trực tiếp: {e}")
 
@@ -204,7 +247,9 @@ def main() -> int:
         for err in struct_errors:
             print(f"    ❌ {err}")
     else:
-        print("    ✅ alembic.ini, env.py, and script.py.mako are present and syntactically valid.")
+        print(
+            "    ✅ alembic.ini, env.py, and script.py.mako are present and syntactically valid."
+        )
 
     # 2. Check migration versions
     print("\n[2] Checking Migration Files in src/db/migrations/versions/:")
@@ -215,7 +260,9 @@ def main() -> int:
     else:
         print(f"    📄 Found {len(migrations)} migration file(s).")
         for m in migrations:
-            print(f"       • {m['file']} -> revision='{m['revision']}', down_revision='{m['down_revision']}'")
+            print(
+                f"       • {m['file']} -> revision='{m['revision']}', down_revision='{m['down_revision']}'"
+            )
 
     if chain_errors:
         print("\n[!] Migration Chain Errors:")
@@ -233,7 +280,9 @@ def main() -> int:
 
     print("\n" + "=" * 72)
     if not all_errors:
-        print("✅ MIGRATION INTEGRITY PASSED: Revision chain and syntax are 100% valid.")
+        print(
+            "✅ MIGRATION INTEGRITY PASSED: Revision chain and syntax are 100% valid."
+        )
         print("=" * 72)
         return 0
     else:

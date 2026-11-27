@@ -17,9 +17,17 @@ import uuid
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 # Ensure 'src' is in sys.path automatically
@@ -42,7 +50,9 @@ def get_latest_revision() -> str | None:
         try:
             with open(filepath, encoding="utf-8") as f:
                 content = f.read()
-                rev_match = re.search(r"^revision:\s*str\s*=\s*['\"]([^'\"]+)['\"]", content, re.M)
+                rev_match = re.search(
+                    r"^revision:\s*str\s*=\s*['\"]([^'\"]+)['\"]", content, re.M
+                )
                 if rev_match:
                     revisions.append((os.path.getmtime(filepath), rev_match.group(1)))
         except OSError:
@@ -120,7 +130,9 @@ def downgrade() -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: PYTHONPATH=src python src/db/migrations/generate_offline_migration.py <slug_name>")
+        print(
+            "Usage: PYTHONPATH=src python src/db/migrations/generate_offline_migration.py <slug_name>"
+        )
         sys.exit(1)
 
     slug_arg = sys.argv[1]

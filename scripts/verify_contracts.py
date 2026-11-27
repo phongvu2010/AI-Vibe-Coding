@@ -23,9 +23,17 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 # Đảm bảo console UTF-8 trên mọi hệ điều hành
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 SENSITIVE_DB_FIELDS = {
@@ -67,15 +75,24 @@ def extract_plan_matrix_fields(plan_file: Path) -> List[Dict[str, str]]:
         return []
 
     for idx, line in enumerate(lines, start=1):
-        if any(h in line for h in [
-            "Cross-Layer Data Contract Matrix",
-            "Cross-Layer Contract Matrix",
-            "Ma Trận Hợp Đồng Dữ Liệu",
-            "Ma Trận Ánh Xạ Dữ Liệu"
-        ]):
+        if any(
+            h in line
+            for h in [
+                "Cross-Layer Data Contract Matrix",
+                "Cross-Layer Contract Matrix",
+                "Ma Trận Hợp Đồng Dữ Liệu",
+                "Ma Trận Ánh Xạ Dữ Liệu",
+            ]
+        ):
             in_matrix_section = True
             continue
-        if in_matrix_section and line.startswith("## ") and not any(h in line for h in ["Cross-Layer", "Ma Trận", "Contract Matrix"]):
+        if (
+            in_matrix_section
+            and line.startswith("## ")
+            and not any(
+                h in line for h in ["Cross-Layer", "Ma Trận", "Contract Matrix"]
+            )
+        ):
             in_matrix_section = False
             break
 
@@ -92,16 +109,22 @@ def extract_plan_matrix_fields(plan_file: Path) -> List[Dict[str, str]]:
                     continue
                 field_name = parts[0].replace("`", "").strip()
                 db_type = parts[1].replace("`", "").strip() if len(parts) > 1 else ""
-                backend_type = parts[2].replace("`", "").strip() if len(parts) > 2 else ""
-                frontend_type = parts[3].replace("`", "").strip() if len(parts) > 3 else ""
+                backend_type = (
+                    parts[2].replace("`", "").strip() if len(parts) > 2 else ""
+                )
+                frontend_type = (
+                    parts[3].replace("`", "").strip() if len(parts) > 3 else ""
+                )
                 if field_name:
-                    fields.append({
-                        "name": field_name,
-                        "db_type": db_type,
-                        "backend_type": backend_type,
-                        "frontend_type": frontend_type,
-                        "line": str(idx),
-                    })
+                    fields.append(
+                        {
+                            "name": field_name,
+                            "db_type": db_type,
+                            "backend_type": backend_type,
+                            "frontend_type": frontend_type,
+                            "line": str(idx),
+                        }
+                    )
     return fields
 
 
@@ -121,12 +144,16 @@ def extract_db_mixins(base_file: Path) -> Dict[str, Set[str]]:
             if isinstance(node, ast.ClassDef) and node.name.endswith("Mixin"):
                 fields = set()
                 for item in node.body:
-                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                    if isinstance(item, ast.AnnAssign) and isinstance(
+                        item.target, ast.Name
+                    ):
                         if not item.target.id.startswith("_"):
                             fields.add(item.target.id)
                     elif isinstance(item, ast.Assign):
                         for target in item.targets:
-                            if isinstance(target, ast.Name) and not target.id.startswith("_"):
+                            if isinstance(
+                                target, ast.Name
+                            ) and not target.id.startswith("_"):
                                 fields.add(target.id)
                 if fields:
                     mixins[node.name] = fields
@@ -162,16 +189,22 @@ def extract_db_models(models_dir: Path, base_file: Path) -> Dict[str, Set[str]]:
 
                         # Nạp các trường trực tiếp trong model (bỏ qua __tablename__, __table_args__, v.v.)
                         for item in node.body:
-                            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                            if isinstance(item, ast.AnnAssign) and isinstance(
+                                item.target, ast.Name
+                            ):
                                 if not item.target.id.startswith("_"):
                                     fields.add(item.target.id)
                             elif isinstance(item, ast.Assign):
                                 for target in item.targets:
-                                    if isinstance(target, ast.Name) and not target.id.startswith("_"):
+                                    if isinstance(
+                                        target, ast.Name
+                                    ) and not target.id.startswith("_"):
                                         # Chỉ tính nếu gán mapped_column hoặc Column
                                         is_column = False
                                         if isinstance(item.value, ast.Call):
-                                            func_name = getattr(item.value.func, "id", "") or getattr(item.value.func, "attr", "")
+                                            func_name = getattr(
+                                                item.value.func, "id", ""
+                                            ) or getattr(item.value.func, "attr", "")
                                             if func_name in ["mapped_column", "Column"]:
                                                 is_column = True
                                         if is_column:
@@ -202,7 +235,9 @@ def extract_pydantic_schemas(schemas_dir: Path) -> Dict[str, Set[str]]:
                     fields = set()
                     for item in node.body:
                         # Bỏ qua hàm hoặc cấu hình class Config / model_config
-                        if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                        if isinstance(item, ast.AnnAssign) and isinstance(
+                            item.target, ast.Name
+                        ):
                             if item.target.id not in ["model_config", "Config"]:
                                 fields.add(item.target.id)
                         elif isinstance(item, ast.Assign):
@@ -236,7 +271,9 @@ def extract_pydantic_schemas(schemas_dir: Path) -> Dict[str, Set[str]]:
     return resolved_schemas
 
 
-def extract_backend_pydantic_fields(schemas_dir: Path) -> Dict[str, List[Dict[str, str]]]:
+def extract_backend_pydantic_fields(
+    schemas_dir: Path,
+) -> Dict[str, List[Dict[str, str]]]:
     """Bóc tách chi tiết các trường Pydantic kèm file và dòng (tương thích AI-Team-Dev)."""
     results: Dict[str, List[Dict[str, str]]] = {}
     if not schemas_dir.exists():
@@ -254,14 +291,24 @@ def extract_backend_pydantic_fields(schemas_dir: Path) -> Dict[str, List[Dict[st
             if isinstance(node, ast.ClassDef):
                 fields = []
                 for item in node.body:
-                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
-                        if not item.target.id.startswith("_") and item.target.id not in ["model_config", "Config"]:
-                            fields.append({
-                                "name": item.target.id,
-                                "type": ast.unparse(item.annotation) if hasattr(ast, "unparse") else "",
-                                "file": py_file.name,
-                                "line": str(item.lineno),
-                            })
+                    if isinstance(item, ast.AnnAssign) and isinstance(
+                        item.target, ast.Name
+                    ):
+                        if not item.target.id.startswith(
+                            "_"
+                        ) and item.target.id not in ["model_config", "Config"]:
+                            fields.append(
+                                {
+                                    "name": item.target.id,
+                                    "type": (
+                                        ast.unparse(item.annotation)
+                                        if hasattr(ast, "unparse")
+                                        else ""
+                                    ),
+                                    "file": py_file.name,
+                                    "line": str(item.lineno),
+                                }
+                            )
                 if fields:
                     results[node.name] = fields
     return results
@@ -284,13 +331,22 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str
                     base_names = [b.id for b in node.bases if isinstance(b, ast.Name)]
                     fields: Dict[str, str] = {}
                     for item in node.body:
-                        if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                        if isinstance(item, ast.AnnAssign) and isinstance(
+                            item.target, ast.Name
+                        ):
                             if item.target.id not in ["model_config", "Config"]:
-                                type_str = ast.unparse(item.annotation) if hasattr(ast, "unparse") else "Any"
+                                type_str = (
+                                    ast.unparse(item.annotation)
+                                    if hasattr(ast, "unparse")
+                                    else "Any"
+                                )
                                 fields[item.target.id] = type_str
                         elif isinstance(item, ast.Assign):
                             for target in item.targets:
-                                if isinstance(target, ast.Name) and target.id not in ["model_config", "Config"]:
+                                if isinstance(target, ast.Name) and target.id not in [
+                                    "model_config",
+                                    "Config",
+                                ]:
                                     fields[target.id] = "Any"
                     raw_classes[node.name] = (base_names, fields)
         except Exception as e:
@@ -298,7 +354,9 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str
 
     resolved: Dict[str, Dict[str, str]] = {}
 
-    def resolve_typed_fields(cls_name: str, visited: Optional[Set[str]] = None) -> Dict[str, str]:
+    def resolve_typed_fields(
+        cls_name: str, visited: Optional[Set[str]] = None
+    ) -> Dict[str, str]:
         if visited is None:
             visited = set()
         if cls_name in visited or cls_name not in raw_classes:
@@ -330,7 +388,9 @@ def extract_frontend_ts_fields(types_dir: Path) -> Dict[str, List[Dict[str, str]
         r"(?:export\s+)?(?:interface|type)\s+([A-Za-z0-9_]+)(?:\s*=\s*|\s+extends[^{]+)?\s*\{([^}]+)\}",
         re.DOTALL,
     )
-    prop_pattern = re.compile(r"^\s*([a-zA-Z0-9_]+)\s*\??\s*:\s*([^;]+);?", re.MULTILINE)
+    prop_pattern = re.compile(
+        r"^\s*([a-zA-Z0-9_]+)\s*\??\s*:\s*([^;]+);?", re.MULTILINE
+    )
 
     for ts_file in types_dir.glob("**/*.ts"):
         try:
@@ -343,11 +403,13 @@ def extract_frontend_ts_fields(types_dir: Path) -> Dict[str, List[Dict[str, str]
             body = match.group(2)
             fields = []
             for prop in prop_pattern.finditer(body):
-                fields.append({
-                    "name": prop.group(1),
-                    "type": prop.group(2).strip(),
-                    "file": ts_file.name,
-                })
+                fields.append(
+                    {
+                        "name": prop.group(1),
+                        "type": prop.group(2).strip(),
+                        "file": ts_file.name,
+                    }
+                )
             if fields:
                 results[iface_name] = fields
     return results
@@ -367,7 +429,9 @@ def extract_ts_interfaces(types_dir: Path) -> Dict[str, Set[str]]:
                 line_str = line.strip()
 
                 # Bắt đầu interface: export interface Name (extends Parent)?
-                match_iface = re.match(r"^(?:export\s+)?interface\s+([A-Za-z0-9_]+)", line_str)
+                match_iface = re.match(
+                    r"^(?:export\s+)?interface\s+([A-Za-z0-9_]+)", line_str
+                )
                 if match_iface:
                     current_iface = match_iface.group(1)
                     if current_iface not in interfaces:
@@ -403,7 +467,9 @@ def extract_ts_interfaces_with_types(types_dir: Path) -> Dict[str, Dict[str, str
             for line in content.splitlines():
                 line_str = line.strip()
 
-                match_iface = re.match(r"^(?:export\s+)?interface\s+([A-Za-z0-9_]+)", line_str)
+                match_iface = re.match(
+                    r"^(?:export\s+)?interface\s+([A-Za-z0-9_]+)", line_str
+                )
                 if match_iface:
                     current_iface = match_iface.group(1)
                     if current_iface not in interfaces:
@@ -415,7 +481,9 @@ def extract_ts_interfaces_with_types(types_dir: Path) -> Dict[str, Dict[str, str
                         current_iface = None
                         continue
 
-                    match_field = re.match(r"^([a-zA-Z0-9_]+)\??\s*:\s*([^;]+);?", line_str)
+                    match_field = re.match(
+                        r"^([a-zA-Z0-9_]+)\??\s*:\s*([^;]+);?", line_str
+                    )
                     if match_field:
                         field_name = match_field.group(1)
                         field_type = match_field.group(2).strip()
@@ -443,36 +511,64 @@ def check_type_compatibility(py_type: str, ts_type: str) -> Tuple[bool, str]:
         return True, "Khớp kiểu linh hoạt"
 
     # String types
-    string_py_types = {"str", "EmailStr", "uuid.UUID", "UUID", "datetime", "date", "time", "HttpUrl"}
+    string_py_types = {
+        "str",
+        "EmailStr",
+        "uuid.UUID",
+        "UUID",
+        "datetime",
+        "date",
+        "time",
+        "HttpUrl",
+    }
     if any(st in py_t_clean for st in string_py_types):
-        if ts_t_clean in ("string", "any", "Date") or ts_t_clean.startswith("string |") or "string" in ts_t_clean:
+        if (
+            ts_t_clean in ("string", "any", "Date")
+            or ts_t_clean.startswith("string |")
+            or "string" in ts_t_clean
+        ):
             return True, "Khớp kiểu chuỗi"
-        return False, f"Python '{py_type}' kỳ vọng TypeScript 'string', nhưng nhận được '{ts_type}'"
+        return (
+            False,
+            f"Python '{py_type}' kỳ vọng TypeScript 'string', nhưng nhận được '{ts_type}'",
+        )
 
     # Number types
     number_py_types = {"int", "float", "Decimal"}
     if py_t_clean in number_py_types:
         if ts_t_clean in ("number", "any") or "number" in ts_t_clean:
             return True, "Khớp kiểu số"
-        return False, f"Python '{py_type}' kỳ vọng TypeScript 'number', nhưng nhận được '{ts_type}'"
+        return (
+            False,
+            f"Python '{py_type}' kỳ vọng TypeScript 'number', nhưng nhận được '{ts_type}'",
+        )
 
     # Boolean types
     if py_t_clean in ("bool", "boolean"):
         if ts_t_clean in ("boolean", "any"):
             return True, "Khớp kiểu boolean"
-        return False, f"Python '{py_type}' kỳ vọng TypeScript 'boolean', nhưng nhận được '{ts_type}'"
+        return (
+            False,
+            f"Python '{py_type}' kỳ vọng TypeScript 'boolean', nhưng nhận được '{ts_type}'",
+        )
 
     # List / Array types
     if py_t_clean.startswith(("List[", "list[", "Sequence[")):
         if "[]" in ts_t_clean or ts_t_clean.startswith("Array<") or ts_t_clean == "any":
             return True, "Khớp kiểu mảng (array)"
-        return False, f"Python '{py_type}' kỳ vọng TypeScript Array/[] nhưng nhận được '{ts_type}'"
+        return (
+            False,
+            f"Python '{py_type}' kỳ vọng TypeScript Array/[] nhưng nhận được '{ts_type}'",
+        )
 
     # Dict / Record types
     if py_t_clean.startswith(("Dict[", "dict[", "Mapping[")):
         if ts_t_clean.startswith("Record<") or ts_t_clean in ("any", "object"):
             return True, "Khớp kiểu object/record"
-        return False, f"Python '{py_type}' kỳ vọng TypeScript Record<...> nhưng nhận được '{ts_type}'"
+        return (
+            False,
+            f"Python '{py_type}' kỳ vọng TypeScript Record<...> nhưng nhận được '{ts_type}'",
+        )
 
     return True, "Kiểu tùy biến chấp nhận tương thích"
 
@@ -485,10 +581,16 @@ def main():
     frontend_types_dir = root / "src" / "frontend" / "src" / "types"
     mobile_types_dir = root / "src" / "mobile" / "src" / "types"
 
-    feature_slug = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "toàn dự án"
+    feature_slug = (
+        sys.argv[1]
+        if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
+        else "toàn dự án"
+    )
 
     print("=" * 72)
-    print(f"🔍 [CONTRACT SYNC] Đang rà soát hợp đồng dữ liệu đa tầng ({feature_slug})...")
+    print(
+        f"🔍 [CONTRACT SYNC] Đang rà soát hợp đồng dữ liệu đa tầng ({feature_slug})..."
+    )
     print("=" * 72)
 
     db_models = extract_db_models(db_models_dir, base_file)
@@ -499,8 +601,10 @@ def main():
     mobile_types = extract_ts_interfaces(mobile_types_dir)
     mobile_types_with_types = extract_ts_interfaces_with_types(mobile_types_dir)
 
-    print(f"   • Đã quét: {len(db_models)} DB Models | {len(schemas)} Schemas | "
-          f"{len(frontend_types)} Web Interfaces | {len(mobile_types)} Mobile Interfaces")
+    print(
+        f"   • Đã quét: {len(db_models)} DB Models | {len(schemas)} Schemas | "
+        f"{len(frontend_types)} Web Interfaces | {len(mobile_types)} Mobile Interfaces"
+    )
 
     errors: List[str] = []
     warnings: List[str] = []
@@ -515,19 +619,25 @@ def main():
         if target_plan.exists():
             plan_files.append(target_plan)
         else:
-            print(f"   ℹ️ Không tìm thấy plan.md đặc thù tại docs/specs/{feature_slug}/")
+            print(
+                f"   ℹ️ Không tìm thấy plan.md đặc thù tại docs/specs/{feature_slug}/"
+            )
     else:
         plan_files = sorted(list(root.glob("docs/specs/*/plan.md")))
 
     if not plan_files:
-        print("   ℹ️ Chưa có plan.md nào trong docs/specs/ (Bỏ qua bước kiểm tra plan).")
+        print(
+            "   ℹ️ Chưa có plan.md nào trong docs/specs/ (Bỏ qua bước kiểm tra plan)."
+        )
     else:
         for plan_path in plan_files:
             rel_plan = plan_path.relative_to(root)
             print(f"   📄 Đang phân tích ma trận dữ liệu: {rel_plan}")
             matrix_fields = extract_plan_matrix_fields(plan_path)
             if not matrix_fields:
-                print("      ⚠️ Không phát hiện bảng Ma Trận Hợp Đồng Dữ Liệu Đa Tầng trong plan.")
+                print(
+                    "      ⚠️ Không phát hiện bảng Ma Trận Hợp Đồng Dữ Liệu Đa Tầng trong plan."
+                )
             else:
                 plan_casing_errors = 0
                 for f_info in matrix_fields:
@@ -543,7 +653,9 @@ def main():
                         plan_casing_errors += 1
                         print(f"      {msg}")
                 if plan_casing_errors == 0:
-                    print(f"      ✅ Đã xác thực {len(matrix_fields)} trường trong plan.md: 100% snake_case hợp lệ.")
+                    print(
+                        f"      ✅ Đã xác thực {len(matrix_fields)} trường trong plan.md: 100% snake_case hợp lệ."
+                    )
 
     # =========================================================================
     # BƯỚC 1: KIỂM TRA CHUẨN CASING (100% snake_case & Chặn bắt camelCase)
@@ -554,30 +666,46 @@ def main():
     for model, f_set in db_models.items():
         for f in f_set:
             if is_camel_case(f):
-                casing_violations.append(f"❌ [DB Model: {model}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!")
+                casing_violations.append(
+                    f"❌ [DB Model: {model}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!"
+                )
             elif not is_snake_case(f):
-                casing_violations.append(f"❌ [DB Model: {model}] Thuộc tính '{f}' không tuân thủ snake_case!")
+                casing_violations.append(
+                    f"❌ [DB Model: {model}] Thuộc tính '{f}' không tuân thủ snake_case!"
+                )
 
     for schema, f_set in schemas.items():
         for f in f_set:
             if is_camel_case(f):
-                casing_violations.append(f"❌ [Pydantic Schema: {schema}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!")
+                casing_violations.append(
+                    f"❌ [Pydantic Schema: {schema}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!"
+                )
             elif not is_snake_case(f):
-                casing_violations.append(f"❌ [Pydantic Schema: {schema}] Thuộc tính '{f}' không tuân thủ snake_case!")
+                casing_violations.append(
+                    f"❌ [Pydantic Schema: {schema}] Thuộc tính '{f}' không tuân thủ snake_case!"
+                )
 
     for iface, f_set in frontend_types.items():
         for f in f_set:
             if is_camel_case(f):
-                casing_violations.append(f"❌ [Frontend TS: {iface}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!")
+                casing_violations.append(
+                    f"❌ [Frontend TS: {iface}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!"
+                )
             elif not is_snake_case(f):
-                casing_violations.append(f"❌ [Frontend TS: {iface}] Thuộc tính '{f}' không tuân thủ snake_case!")
+                casing_violations.append(
+                    f"❌ [Frontend TS: {iface}] Thuộc tính '{f}' không tuân thủ snake_case!"
+                )
 
     for iface, f_set in mobile_types.items():
         for f in f_set:
             if is_camel_case(f):
-                casing_violations.append(f"❌ [Mobile TS: {iface}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!")
+                casing_violations.append(
+                    f"❌ [Mobile TS: {iface}] Thuộc tính '{f}' dùng camelCase thay vì snake_case!"
+                )
             elif not is_snake_case(f):
-                casing_violations.append(f"❌ [Mobile TS: {iface}] Thuộc tính '{f}' không tuân thủ snake_case!")
+                casing_violations.append(
+                    f"❌ [Mobile TS: {iface}] Thuộc tính '{f}' không tuân thủ snake_case!"
+                )
 
     if casing_violations:
         for err in casing_violations:
@@ -593,7 +721,9 @@ def main():
 
     for entity_name, db_fields in sorted(db_models.items()):
         print(f"\n   ┌── [Thực thể: {entity_name}]")
-        print(f"   │ • DB Model ({entity_name:<12}): {len(db_fields)} trường -> {sorted(list(db_fields))}")
+        print(
+            f"   │ • DB Model ({entity_name:<12}): {len(db_fields)} trường -> {sorted(list(db_fields))}"
+        )
 
         # Tìm Schema phản hồi tương ứng
         resp_schema_candidates = [
@@ -601,13 +731,17 @@ def main():
             f"{entity_name}Read",
             f"{entity_name}Out",
             f"{entity_name}Schema",
-            entity_name
+            entity_name,
         ]
-        resp_schema_name = next((s for s in resp_schema_candidates if s in schemas), None)
+        resp_schema_name = next(
+            (s for s in resp_schema_candidates if s in schemas), None
+        )
 
         if resp_schema_name:
             resp_fields = schemas[resp_schema_name]
-            print(f"   │ • Schema   ({resp_schema_name:<12}): {len(resp_fields)} trường -> {sorted(list(resp_fields))}")
+            print(
+                f"   │ • Schema   ({resp_schema_name:<12}): {len(resp_fields)} trường -> {sorted(list(resp_fields))}"
+            )
 
             # Kiểm tra bảo mật: Không rò rỉ sensitive DB fields vào Response schema
             for sens in SENSITIVE_DB_FIELDS:
@@ -625,9 +759,13 @@ def main():
                 print(f"   │   {msg}")
 
             # Đối chiếu Response Schema -> Frontend TS Interface
-            fe_iface = frontend_types.get(entity_name) or frontend_types.get(f"{entity_name}Item")
+            fe_iface = frontend_types.get(entity_name) or frontend_types.get(
+                f"{entity_name}Item"
+            )
             if fe_iface is not None:
-                print(f"   │ • Web TS   ({entity_name:<12}): {len(fe_iface)} trường -> {sorted(list(fe_iface))}")
+                print(
+                    f"   │ • Web TS   ({entity_name:<12}): {len(fe_iface)} trường -> {sorted(list(fe_iface))}"
+                )
                 missing_in_fe = resp_fields - fe_iface
                 if missing_in_fe:
                     msg = f"❌ [CONTRACT DRIFT] Web TS interface '{entity_name}' thiếu trường {missing_in_fe} từ '{resp_schema_name}'!"
@@ -646,9 +784,13 @@ def main():
 
             # Đối chiếu Web TS Interface -> Mobile TS Interface
             if mobile_types_dir.exists() and any(mobile_types_dir.glob("*.ts")):
-                mo_iface = mobile_types.get(entity_name) or mobile_types.get(f"{entity_name}Item")
+                mo_iface = mobile_types.get(entity_name) or mobile_types.get(
+                    f"{entity_name}Item"
+                )
                 if mo_iface is not None:
-                    print(f"   │ • Mobile TS({entity_name:<12}): {len(mo_iface)} trường -> {sorted(list(mo_iface))}")
+                    print(
+                        f"   │ • Mobile TS({entity_name:<12}): {len(mo_iface)} trường -> {sorted(list(mo_iface))}"
+                    )
                     if fe_iface is not None and fe_iface != mo_iface:
                         diff = fe_iface.symmetric_difference(mo_iface)
                         msg = f"❌ [CLIENT DESYNC] Web Interface và Mobile Interface '{entity_name}' bất đồng bộ tại các trường: {diff}"
@@ -660,9 +802,13 @@ def main():
                     print(f"   │   {msg}")
 
             if not any(err for err in errors if entity_name in err):
-                print(f"   └── ✅ Khớp nối hợp đồng hoàn hảo cho thực thể '{entity_name}'!")
+                print(
+                    f"   └── ✅ Khớp nối hợp đồng hoàn hảo cho thực thể '{entity_name}'!"
+                )
             else:
-                print(f"   └── ❌ Phát hiện sai lệch hợp đồng tại thực thể '{entity_name}'!")
+                print(
+                    f"   └── ❌ Phát hiện sai lệch hợp đồng tại thực thể '{entity_name}'!"
+                )
         else:
             msg = f"⚠️ [MISSING RESPONSE SCHEMA] Chưa tìm thấy schema phản hồi cho model '{entity_name}'"
             warnings.append(msg)
@@ -674,8 +820,19 @@ def main():
         create_schema_name = f"{entity_name}Create"
         if create_schema_name in schemas:
             create_fields = schemas[create_schema_name]
-            create_payload_candidates = [f"{entity_name}CreatePayload", f"{entity_name}Create", f"{entity_name}Input"]
-            fe_create_payload = next((frontend_types[p] for p in create_payload_candidates if p in frontend_types), None)
+            create_payload_candidates = [
+                f"{entity_name}CreatePayload",
+                f"{entity_name}Create",
+                f"{entity_name}Input",
+            ]
+            fe_create_payload = next(
+                (
+                    frontend_types[p]
+                    for p in create_payload_candidates
+                    if p in frontend_types
+                ),
+                None,
+            )
 
             if fe_create_payload is not None:
                 payload_diff = create_fields.symmetric_difference(fe_create_payload)
@@ -684,7 +841,9 @@ def main():
                     errors.append(msg)
                     print(f"   ⚠️ {msg}")
                 else:
-                    print(f"   └── ✅ Khớp nối 100% Payload tạo mới: {create_schema_name} ↔ CreatePayload")
+                    print(
+                        f"   └── ✅ Khớp nối 100% Payload tạo mới: {create_schema_name} ↔ CreatePayload"
+                    )
 
     # =========================================================================
     # BƯỚC 4: ĐỐI CHIẾU TƯƠNG THÍCH KIỂU DỮ LIỆU ĐA TẦNG (DATA TYPE COMPATIBILITY)
@@ -697,7 +856,9 @@ def main():
         if resp_schema in schemas_with_types:
             py_fields = schemas_with_types[resp_schema]
             # Match against Frontend TS interface
-            fe_iface = frontend_types_with_types.get(entity_name) or frontend_types_with_types.get(f"{entity_name}Item")
+            fe_iface = frontend_types_with_types.get(
+                entity_name
+            ) or frontend_types_with_types.get(f"{entity_name}Item")
             if fe_iface:
                 for fname, py_type in py_fields.items():
                     if fname in fe_iface:
@@ -712,7 +873,9 @@ def main():
                             print(f"   {msg}")
 
             # Match against Mobile TS interface
-            mo_iface = mobile_types_with_types.get(entity_name) or mobile_types_with_types.get(f"{entity_name}Item")
+            mo_iface = mobile_types_with_types.get(
+                entity_name
+            ) or mobile_types_with_types.get(f"{entity_name}Item")
             if mo_iface:
                 for fname, py_type in py_fields.items():
                     if fname in mo_iface:
@@ -727,9 +890,13 @@ def main():
                             print(f"   {msg}")
 
     if type_checks_total > 0 and not any("[TYPE INCOMPATIBILITY]" in e for e in errors):
-        print(f"   └── ✅ Toàn bộ {type_checks_total} cặp trường dữ liệu khớp chuẩn kiểu dữ liệu giữa Pydantic và TypeScript!")
+        print(
+            f"   └── ✅ Toàn bộ {type_checks_total} cặp trường dữ liệu khớp chuẩn kiểu dữ liệu giữa Pydantic và TypeScript!"
+        )
     elif type_checks_total == 0:
-        print("   └── ℹ️ Không phát hiện cặp trường đối ứng trực tiếp để so sánh kiểu dữ liệu.")
+        print(
+            "   └── ℹ️ Không phát hiện cặp trường đối ứng trực tiếp để so sánh kiểu dữ liệu."
+        )
 
     # =========================================================================
     # TỔNG KẾT & KẾT QUẢ ĐÁNH GIÁ
@@ -742,7 +909,9 @@ def main():
         print("-" * 72)
 
     if errors:
-        print(f"❌ [CONTRACT SYNC FAILED] Phát hiện {len(errors)} vi phạm hợp đồng dữ liệu nghiêm trọng:")
+        print(
+            f"❌ [CONTRACT SYNC FAILED] Phát hiện {len(errors)} vi phạm hợp đồng dữ liệu nghiêm trọng:"
+        )
         for e in errors:
             print(f"   • {e}")
         print("=" * 72)
@@ -751,7 +920,9 @@ def main():
     print("🎉 [CONTRACT SYNC PASSED] Toàn bộ hợp đồng dữ liệu đồng bộ chuẩn xác 100%!")
     print("   • Casing: 100% snake_case")
     print("   • Security: Zero sensitive field leaks")
-    print("   • Cross-Layer Consistency: Database ↔ Backend ↔ Frontend ↔ Mobile hoàn toàn ăn khớp")
+    print(
+        "   • Cross-Layer Consistency: Database ↔ Backend ↔ Frontend ↔ Mobile hoàn toàn ăn khớp"
+    )
     print("=" * 72)
     sys.exit(0)
 

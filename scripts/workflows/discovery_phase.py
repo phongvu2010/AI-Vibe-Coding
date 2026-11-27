@@ -21,18 +21,26 @@ async def run_discovery_phase(
     state: SDLCState,
     factory: AgentFactory,
     output_dir: Path,
-    revision_feedback: str = ""
+    revision_feedback: str = "",
 ) -> SDLCState:
     """Thực thi chuyên sâu Sub-Team 1: Product Discovery sử dụng Structured Output."""
-    console.print("\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 1: PRODUCT DISCOVERY & REQUIREMENTS[/bold cyan]")
-    
+    console.print(
+        "\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 1: PRODUCT DISCOVERY & REQUIREMENTS[/bold cyan]"
+    )
+
     discovery_dir = output_dir / "01_discovery"
     discovery_dir.mkdir(parents=True, exist_ok=True)
-    
-    agent = factory.create_discovery_team(state.tech_lead_profile, response_schema=DiscoveryResult)
+
+    agent = factory.create_discovery_team(
+        state.tech_lead_profile, response_schema=DiscoveryResult
+    )
 
     target_platform = getattr(state, "platform", "auto")
-    platform_hint = f"\nNền tảng mục tiêu yêu cầu: {target_platform.upper()} ({'Web Portal: React Vite / Next.js' if target_platform == 'web' else 'Mobile App: React Native'}). Hãy thiết kế luồng UI/UX và User Stories chuẩn xác cho nền tảng này." if target_platform in ("web", "mobile") else ""
+    platform_hint = (
+        f"\nNền tảng mục tiêu yêu cầu: {target_platform.upper()} ({'Web Portal: React Vite / Next.js' if target_platform == 'web' else 'Mobile App: React Native'}). Hãy thiết kế luồng UI/UX và User Stories chuẩn xác cho nền tảng này."
+        if target_platform in ("web", "mobile")
+        else ""
+    )
 
     prompt_discovery = f"""
 Hãy đóng vai trò trọn vẹn Sub-Team 1 (Client Liaison, BA/PO, UI/UX Concept Agent).
@@ -51,7 +59,9 @@ Nhiệm vụ:
 5. Định nghĩa Business Rules (BR-01, BR-02...) và thiết kế luồng màn hình UI/UX.
 """
     model_tag = f"{getattr(agent, 'model', 'N/A')} [{getattr(agent, 'model_tier', 'flash').upper()}]"
-    console.print(f"  [bold yellow]• Phân tích yêu cầu & Sinh Structured Output (Mô hình: {model_tag})...[/bold yellow]")
+    console.print(
+        f"  [bold yellow]• Phân tích yêu cầu & Sinh Structured Output (Mô hình: {model_tag})...[/bold yellow]"
+    )
     async with agent:
         resp = await agent.chat(prompt_discovery)
         discovery_result: DiscoveryResult = await resp.structured_output()
@@ -65,7 +75,9 @@ Nhiệm vụ:
     clarification_path = discovery_dir / "clarification_qna.md"
     qna_rows = []
     for q in discovery_result.clarifications:
-        qna_rows.append(f"| **{q.q_id}** | {q.context} | {q.impact} | {q.proposed_solution} |")
+        qna_rows.append(
+            f"| **{q.q_id}** | {q.context} | {q.impact} | {q.proposed_solution} |"
+        )
     qna_table_str = "\n".join(qna_rows)
 
     clarification_content = f"""# BIÊN BẢN LÀM RÕ YÊU CẦU KHÁCH HÀNG (CLARIFICATION Q&A)
@@ -101,28 +113,35 @@ Nhiệm vụ:
         "project": discovery_result.project_name,
         "version": "1.0.0",
         "epic_count": len(set(s.epic for s in discovery_result.user_stories)),
-        "stories": [s.model_dump() for s in discovery_result.user_stories]
+        "stories": [s.model_dump() for s in discovery_result.user_stories],
     }
-    stories_path.write_text(json.dumps(user_stories_dict, indent=2, ensure_ascii=False), encoding="utf-8")
+    stories_path.write_text(
+        json.dumps(user_stories_dict, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     # =========================================================================
     # 3. XUẤT PRODUCT REQUIREMENTS DOCUMENT (PRD.md)
     # =========================================================================
     prd_path = discovery_dir / "PRD.md"
-    
+
     fr_rows = []
     for fr in discovery_result.functional_requirements:
-        fr_rows.append(f"| **{fr.code}** | {fr.name} | {fr.description} | {fr.priority} | {fr.subteam} |")
+        fr_rows.append(
+            f"| **{fr.code}** | {fr.name} | {fr.description} | {fr.priority} | {fr.subteam} |"
+        )
     fr_table_str = "\n".join(fr_rows)
 
     br_rows = []
     for br in discovery_result.business_rules:
-        br_rows.append(f"| **{br.rule_id}** | {br.name} | {br.statement} | {br.enforcement_layer} |")
+        br_rows.append(
+            f"| **{br.rule_id}** | {br.name} | {br.statement} | {br.enforcement_layer} |"
+        )
     br_table_str = "\n".join(br_rows)
 
     stories_markdown = []
     for s in discovery_result.user_stories:
-        stories_markdown.append(f"""### {s.id}: {s.title} ({s.priority} - {s.story_points} pts)
+        stories_markdown.append(
+            f"""### {s.id}: {s.title} ({s.priority} - {s.story_points} pts)
 - **As a:** {s.as_a}
 - **I want to:** {s.i_want_to}
 - **So that:** {s.so_that}
@@ -130,7 +149,8 @@ Nhiệm vụ:
 ```gherkin
 {s.acceptance_criteria_gherkin}
 ```
-""")
+"""
+        )
     stories_md_str = "\n".join(stories_markdown)
 
     prd_content = f"""# PRODUCT REQUIREMENTS DOCUMENT (PRD) - v1.0.0
@@ -173,8 +193,14 @@ Nhiệm vụ:
     # 4. XUẤT ĐẶC TẢ UI/UX (UI_UX_SPECIFICATIONS.MD)
     # =========================================================================
     ui_ux_path = discovery_dir / "ui_ux_specifications.md"
-    mermaid_flow = "\n".join(f"    S{idx} --> S{idx+1}" for idx in range(1, len(discovery_result.ui_ux_screen_flows)))
-    flow_nodes = "\n".join(f"    S{idx}[\"{name}\"]" for idx, name in enumerate(discovery_result.ui_ux_screen_flows, 1))
+    mermaid_flow = "\n".join(
+        f"    S{idx} --> S{idx+1}"
+        for idx in range(1, len(discovery_result.ui_ux_screen_flows))
+    )
+    flow_nodes = "\n".join(
+        f'    S{idx}["{name}"]'
+        for idx, name in enumerate(discovery_result.ui_ux_screen_flows, 1)
+    )
 
     ui_ux_content = f"""# ĐẶC TẢ TRẢI NGHIỆM GIAO DIỆN (UI/UX SPECIFICATIONS)
 **Dự án:** {discovery_result.project_name}
@@ -199,5 +225,7 @@ graph TD
     state.artifacts["ui_ux_specs"] = str(ui_ux_path)
     state.current_phase = SDLCPhase.GATE_1_PRD
 
-    console.print("  [bold green]✓ Sub-Team 1 hoàn tất toàn bộ Artifacts dạng Structured Output![/bold green]")
+    console.print(
+        "  [bold green]✓ Sub-Team 1 hoàn tất toàn bộ Artifacts dạng Structured Output![/bold green]"
+    )
     return state

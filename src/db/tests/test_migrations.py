@@ -16,7 +16,10 @@ SCRIPTS_DIR = ROOT_DIR / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from verify_migrations import verify_alembic_structure, verify_migration_chain  # noqa: E402
+from verify_migrations import (  # noqa: E402
+    verify_alembic_structure,
+    verify_migration_chain,
+)
 
 
 def test_alembic_structure_and_assets() -> None:
@@ -54,7 +57,9 @@ def test_generate_offline_migration_creates_valid_file() -> None:
 
         # Verify migration chain passes with the new file
         migrations, errors = verify_migration_chain()
-        assert not errors, f"Migration chain broken after generating migration: {errors}"
+        assert (
+            not errors
+        ), f"Migration chain broken after generating migration: {errors}"
         assert any(m["path"] == created_path for m in migrations)
     finally:
         # Clean up test migration file to maintain pristine workspace
@@ -76,13 +81,21 @@ def test_alembic_upgrade_downgrade_cycle() -> None:
     env["DIRECT_DATABASE_URL"] = test_db_url
 
     # 1. Upgrade to head
-    res_up = subprocess.run(["alembic", "upgrade", "head"], env=env, capture_output=True, text=True)
+    res_up = subprocess.run(
+        ["alembic", "upgrade", "head"], env=env, capture_output=True, text=True
+    )
     assert res_up.returncode == 0, f"Alembic upgrade head failed: {res_up.stderr}"
 
     # 2. Downgrade to base
-    res_down = subprocess.run(["alembic", "downgrade", "base"], env=env, capture_output=True, text=True)
+    res_down = subprocess.run(
+        ["alembic", "downgrade", "base"], env=env, capture_output=True, text=True
+    )
     assert res_down.returncode == 0, f"Alembic downgrade base failed: {res_down.stderr}"
 
     # 3. Re-upgrade to head
-    res_reup = subprocess.run(["alembic", "upgrade", "head"], env=env, capture_output=True, text=True)
-    assert res_reup.returncode == 0, f"Alembic re-upgrade head failed: {res_reup.stderr}"
+    res_reup = subprocess.run(
+        ["alembic", "upgrade", "head"], env=env, capture_output=True, text=True
+    )
+    assert (
+        res_reup.returncode == 0
+    ), f"Alembic re-upgrade head failed: {res_reup.stderr}"

@@ -9,6 +9,7 @@ from src.db.repositories.user_repository import UserRepository
 
 class UserService:
     """Tầng xử lý logic nghiệp vụ Người Dùng"""
+
     def __init__(self, session: AsyncSession):
         self.repo = UserRepository(session)
 
@@ -17,7 +18,7 @@ class UserService:
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Không tìm thấy người dùng với mã ID: {user_id}"
+                detail=f"Không tìm thấy người dùng với mã ID: {user_id}",
             )
         return user
 
@@ -29,11 +30,11 @@ class UserService:
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Email '{payload.email}' đã được sử dụng trong hệ thống."
+                detail=f"Email '{payload.email}' đã được sử dụng trong hệ thống.",
             )
         new_user = User(
             email=payload.email,
             full_name=payload.full_name,
-            is_active=payload.is_active
+            is_active=payload.is_active,
         )
         return await self.repo.create(new_user)

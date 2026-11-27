@@ -16,9 +16,17 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 # Ensure 'src' is in sys.path automatically
@@ -73,7 +81,9 @@ def auto_discover_seeds() -> None:
         return
 
     for _, module_name, is_pkg in pkgutil.iter_modules(package_path):
-        if not is_pkg and (module_name.endswith("_seed") or module_name.startswith("seed_")):
+        if not is_pkg and (
+            module_name.endswith("_seed") or module_name.startswith("seed_")
+        ):
             full_module_name = f"db.seeds.{module_name}"
             try:
                 mod = importlib.import_module(full_module_name)

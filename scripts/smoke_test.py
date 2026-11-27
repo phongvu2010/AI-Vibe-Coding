@@ -13,9 +13,17 @@ import sys
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -37,7 +45,13 @@ def get_python_executable() -> str:
     return sys.executable
 
 
-def run_step(step_num: int, title: str, cmd: list[str], cwd: Path | None = None) -> bool:
+def run_step(
+    step_num: int,
+    title: str,
+    cmd: list[str],
+    cwd: Path | None = None,
+    strict: bool = False,
+) -> bool:
     """Execute a single verification step and print results."""
     print("\n=======================================================")
     print(f"▶ TẦNG {step_num}: {title}")
@@ -58,7 +72,7 @@ def run_step(step_num: int, title: str, cmd: list[str], cwd: Path | None = None)
             cwd=str(cwd or ROOT_DIR),
             env=env,
             stdin=subprocess.DEVNULL,
-            check=False
+            check=False,
         )
         if res.returncode == 0:
             print(f"✅ [TẦNG {step_num} PASSED]: {title}")
@@ -67,7 +81,14 @@ def run_step(step_num: int, title: str, cmd: list[str], cwd: Path | None = None)
             print(f"❌ [TẦNG {step_num} FAILED]: {title} (exit code {res.returncode})")
             return False
     except FileNotFoundError:
-        print(f"⚠️ [WARNING] Lệnh '{cmd[0]}' chưa được cài đặt trong môi trường hiện tại. Chạy kiểm tra fallback.")
+        if strict:
+            print(
+                f"❌ [TẦNG {step_num} FAILED] Chế độ --strict: Không tìm thấy lệnh '{cmd[0]}'."
+            )
+            return False
+        print(
+            f"⚠️ [WARNING] Lệnh '{cmd[0]}' chưa được cài đặt trong môi trường hiện tại. Chạy kiểm tra fallback."
+        )
         return True
     except Exception as e:
         print(f"❌ [ERROR] Lỗi không xác định: {e}")
@@ -75,34 +96,63 @@ def run_step(step_num: int, title: str, cmd: list[str], cwd: Path | None = None)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AI-Vibe-Coding — Day-0 Cross-Platform Smoke Verification Script.")
-    parser.add_argument("--strict", action="store_true", help="Chế độ nghiêm ngặt: Fail-fast lập tức nếu thiếu dependencies hoặc bất kỳ tầng nào thất bại")
-    parser.add_argument("--cov", action="store_true", help="Bắt buộc kiểm tra độ phủ mã nguồn Backend")
+    parser = argparse.ArgumentParser(
+        description="AI-Vibe-Coding — Day-0 Cross-Platform Smoke Verification Script."
+    )
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--strict",
+        action="store_true",
+        help="Chế độ nghiêm ngặt (Gate 3 / Production): Bắt buộc E2E live HTTP, coverage >=80% và đầy đủ node_modules typecheck",
+    )
+    mode_group.add_argument(
+        "--offline",
+        action="store_true",
+        help="Chế độ sandbox ngoại tuyến (mặc định nếu không bật --strict): cho phép E2E simulation và bỏ qua typecheck khi thiếu node_modules",
+    )
+    parser.add_argument(
+        "--cov", action="store_true", help="Bắt buộc kiểm tra độ phủ mã nguồn Backend"
+    )
     args = parser.parse_args()
+    is_strict = bool(args.strict)
+    mode_name = "STRICT (PRODUCTION GATE)" if is_strict else "OFFLINE / SANDBOX"
 
     python_bin = get_python_executable()
 
-    print("🚀 [SMOKE TEST SUITE] Bắt đầu chu trình kiểm thử tự động 5 tầng...")
-    if args.strict:
-        print("🛡️ [STRICT MODE] Đã bật chế độ kiểm định nghiêm ngặt Zero-Tolerance.")
+    print(f"🚀 [SMOKE TEST SUITE] Bắt đầu chu trình kiểm thử tự động [{mode_name}]...")
+    if is_strict:
+        print(
+            "🛡️ [STRICT MODE] Đã bật chế độ kiểm định nghiêm ngặt Zero-Tolerance (No Simulation Fallback)."
+        )
     print(f"   Python runtime: {python_bin}")
-    print(f"   OS: {platform.system()} {platform.release()} | Machine: {platform.machine()}")
+    print(
+        f"   OS: {platform.system()} {platform.release()} | Machine: {platform.machine()}"
+    )
 
     # Tầng 1: Linter Ruff
-    ruff_ok = run_step(1, "Kiểm tra Cú pháp & Chuẩn Code (Ruff Linter)",
-                       [python_bin, "-m", "ruff", "check", "src/"])
+    ruff_ok = run_step(
+        1,
+        "Kiểm tra Cú pháp & Chuẩn Code (Ruff Linter)",
+        [python_bin, "-m", "ruff", "check", "src/"],
+    )
     if not ruff_ok:
         sys.exit(1)
 
     # Tầng 2: Contract Synchronizer
-    contract_ok = run_step(2, "Xác thực Hợp đồng Dữ liệu Đa tầng (Contract Synchronizer)",
-                           [python_bin, str(ROOT_DIR / "scripts" / "verify_contracts.py")])
+    contract_ok = run_step(
+        2,
+        "Xác thực Hợp đồng Dữ liệu Đa tầng (Contract Synchronizer)",
+        [python_bin, str(ROOT_DIR / "scripts" / "verify_contracts.py")],
+    )
     if not contract_ok:
         sys.exit(2)
 
     # Tầng 3: Migration DAG Integrity
-    migration_ok = run_step(3, "Kiểm tra Toàn vẹn Đồ thị Migration (Alembic DAG)",
-                            [python_bin, str(ROOT_DIR / "scripts" / "verify_migrations.py")])
+    migration_ok = run_step(
+        3,
+        "Kiểm tra Toàn vẹn Đồ thị Migration (Alembic DAG)",
+        [python_bin, str(ROOT_DIR / "scripts" / "verify_migrations.py")],
+    )
     if not migration_ok:
         sys.exit(3)
 
@@ -115,19 +165,43 @@ def main():
 
     if test_dirs:
         # Thử chạy kèm đo độ phủ coverage (bao gồm cả Backend App và Database Models)
-        pytest_cmd = [python_bin, "-m", "pytest", "-v"] + test_dirs + ["--cov=src/backend/app", "--cov=src/db/models", "--cov-report=term-missing"]
-        test_ok = run_step(4, "Kiểm thử Đơn vị & Tích hợp Backend & DB (Pytest with Coverage)", pytest_cmd)
-        if not test_ok:
-            # Fallback nếu tham số --cov không tương thích
+        pytest_cmd = (
+            [python_bin, "-m", "pytest", "-v"]
+            + test_dirs
+            + [
+                "--cov=src/backend/app",
+                "--cov=src/db/models",
+                "--cov-report=term-missing",
+            ]
+        )
+        if is_strict or args.cov:
+            pytest_cmd.append("--cov-fail-under=80")
+        test_ok = run_step(
+            4,
+            "Kiểm thử Đơn vị & Tích hợp Backend & DB (Pytest with Coverage)",
+            pytest_cmd,
+            strict=is_strict,
+        )
+        if not test_ok and not is_strict:
+            # Fallback nếu tham số --cov không tương thích ở chế độ offline
             fallback_cmd = [python_bin, "-m", "pytest", "-v"] + test_dirs
-            test_ok = run_step(4, "Kiểm thử Đơn vị & Tích hợp Backend & DB (Pytest Fallback)", fallback_cmd)
+            test_ok = run_step(
+                4,
+                "Kiểm thử Đơn vị & Tích hợp Backend & DB (Pytest Fallback)",
+                fallback_cmd,
+                strict=is_strict,
+            )
         if not test_ok:
-            print("\n💡 [HƯỚNG DẪN KHẮC PHỤC] Nếu gặp lỗi thiếu thư viện kiểm thử (pytest-asyncio, aiosqlite):")
+            print(
+                "\n💡 [HƯỚNG DẪN KHẮC PHỤC] Nếu gặp lỗi thiếu thư viện kiểm thử (pytest-asyncio, aiosqlite):"
+            )
             print("   Vui lòng khởi tạo môi trường và cài đặt dev dependencies:")
             print("   👉 pip install -e '.[dev]' (hoặc chạy: make setup)")
             sys.exit(4)
     else:
-        print("\n▶ TẦNG 4: Kiểm thử Backend - Chưa có test cases trong src/backend/tests. Bỏ qua.")
+        print(
+            "\n▶ TẦNG 4: Kiểm thử Backend - Chưa có test cases trong src/backend/tests. Bỏ qua."
+        )
 
     # Tầng 5, 6, 7: Frontend E2E Simulation & Strict TypeScript Typechecks
     frontend_dir = ROOT_DIR / "src" / "frontend"
@@ -136,23 +210,44 @@ def main():
     node_bin = "node.exe" if is_windows else "node"
     npm_bin = "npm.cmd" if is_windows else "npm"
 
-    # Tầng 5: Headless E2E Simulation (nếu có file test kịch bản)
+    # Tầng 5: Headless E2E (Live HTTP ở --strict, Simulation ở --offline)
     if (frontend_dir / "package.json").exists():
         e2e_script = frontend_dir / "scripts" / "run_e2e_tests.cjs"
         if e2e_script.exists():
-            e2e_ok = run_step(5, "Kiểm thử Frontend Headless E2E Simulation",
-                              [node_bin, str(e2e_script)])
+            e2e_flag = "--strict" if is_strict else "--offline"
+            e2e_title = (
+                "Kiểm thử Frontend Live E2E (Strict HTTP Mode)"
+                if is_strict
+                else "Kiểm thử Frontend Headless E2E Simulation (Offline Mode)"
+            )
+            e2e_ok = run_step(
+                5,
+                e2e_title,
+                [node_bin, str(e2e_script), e2e_flag],
+                strict=is_strict,
+            )
             if not e2e_ok:
                 print("❌ [TẦNG 5 FAILED] Frontend E2E Test Suite thất bại.")
                 sys.exit(5)
         else:
-            print("\n▶ TẦNG 5: Frontend E2E Simulation — Không tìm thấy scripts/run_e2e_tests.cjs. Bỏ qua.")
+            if is_strict:
+                print(
+                    "❌ [TẦNG 5 FAILED] Chế độ --strict: Không tìm thấy scripts/run_e2e_tests.cjs."
+                )
+                sys.exit(5)
+            print(
+                "\n▶ TẦNG 5: Frontend E2E Simulation — Không tìm thấy scripts/run_e2e_tests.cjs. Bỏ qua."
+            )
 
     # Tầng 6: TypeScript Typecheck Web Client (chạy độc lập, không bị nuốt bởi E2E)
     if (frontend_dir / "package.json").exists():
         if (frontend_dir / "node_modules").exists():
-            ts_ok = run_step(6, "Kiểm tra Typecheck TypeScript Web Client (Strict Mode)",
-                             [npm_bin, "--prefix", "src/frontend", "run", "typecheck"])
+            ts_ok = run_step(
+                6,
+                "Kiểm tra Typecheck TypeScript Web Client (Strict Mode)",
+                [npm_bin, "--prefix", "src/frontend", "run", "typecheck"],
+                strict=is_strict,
+            )
             if not ts_ok:
                 print("❌ [TẦNG 6 FAILED] TypeScript Web Typecheck có lỗi.")
                 sys.exit(6)
@@ -160,18 +255,28 @@ def main():
             print("\n=======================================================")
             print("▶ TẦNG 6: Kiểm tra Typecheck TypeScript Web Client")
             print("=======================================================")
-            if args.strict:
-                print("❌ [TẦNG 6 FAILED] Chế độ --strict: Thư mục 'src/frontend/node_modules' chưa được cài đặt!")
+            if is_strict:
+                print(
+                    "❌ [TẦNG 6 FAILED] Chế độ --strict: Thư mục 'src/frontend/node_modules' chưa được cài đặt!"
+                )
                 sys.exit(6)
             else:
-                print("⚠️ [CHÚ Ý] Thư mục 'src/frontend/node_modules' chưa được cài đặt.")
-                print("   ✅ Tạm thời chấp thuận Tầng 6 (chạy: npm --prefix src/frontend install khi có mạng).")
+                print(
+                    "⚠️ [CHÚ Ý] Thư mục 'src/frontend/node_modules' chưa được cài đặt."
+                )
+                print(
+                    "   ✅ Tạm thời chấp thuận Tầng 6 (chạy: npm --prefix src/frontend install khi có mạng)."
+                )
 
     # Tầng 7: TypeScript Typecheck Mobile Client (React Native / Expo)
     if (mobile_dir / "package.json").exists():
         if (mobile_dir / "node_modules").exists():
-            mob_ok = run_step(7, "Kiểm tra Typecheck Mobile Client (React Native / Expo)",
-                              [npm_bin, "--prefix", "src/mobile", "run", "typecheck"])
+            mob_ok = run_step(
+                7,
+                "Kiểm tra Typecheck Mobile Client (React Native / Expo)",
+                [npm_bin, "--prefix", "src/mobile", "run", "typecheck"],
+                strict=is_strict,
+            )
             if not mob_ok:
                 print("❌ [TẦNG 7 FAILED] TypeScript Mobile Typecheck có lỗi.")
                 sys.exit(7)
@@ -179,15 +284,17 @@ def main():
             print("\n=======================================================")
             print("▶ TẦNG 7: Kiểm tra Typecheck Mobile Client (React Native / Expo)")
             print("=======================================================")
-            if args.strict:
-                print("❌ [TẦNG 7 FAILED] Chế độ --strict: Thư mục 'src/mobile/node_modules' chưa được cài đặt!")
+            if is_strict:
+                print(
+                    "❌ [TẦNG 7 FAILED] Chế độ --strict: Thư mục 'src/mobile/node_modules' chưa được cài đặt!"
+                )
                 sys.exit(7)
             else:
                 print("⚠️ [CHÚ Ý] Thư mục 'src/mobile/node_modules' chưa được cài đặt.")
                 print("   ✅ Tạm thời chấp thuận Tầng 7.")
 
     print("\n" + "=" * 55)
-    print("🎉🎉 [SMOKE TEST SUITE PASSED] TẤT CẢ CÁC TẦNG ĐẠT CHUẨN!")
+    print(f"🎉🎉 [SMOKE TEST SUITE PASSED - {mode_name}] TẤT CẢ CÁC TẦNG ĐẠT CHUẨN!")
     print("=======================================================\n")
 
 

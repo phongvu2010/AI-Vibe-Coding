@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 try:
     from rich.console import Console
     from rich.table import Table
+
     console = Console()
     HAS_RICH = True
 except ImportError:
@@ -33,6 +34,7 @@ except ImportError:
 try:
     from pydantic import BaseModel, Field
 except ImportError:
+
     class BaseModel:
         def __init__(self, **kwargs):
             for k, v in kwargs.items():
@@ -51,7 +53,7 @@ class TaskNode:
         depends_on: List[str] = None,
         status: str = "pending",
         result: Dict[str, Any] = None,
-        **kwargs
+        **kwargs,
     ):
         self.id = id
         self.team = team
@@ -80,7 +82,9 @@ class DAGExecutionEngine:
                     self.graph[dep].append(task_id)
                     self.in_degree[task_id] += 1
                 else:
-                    print(f"⚠️ Cảnh báo: Task '{task_id}' phụ thuộc vào '{dep}' không tồn tại.")
+                    print(
+                        f"⚠️ Cảnh báo: Task '{task_id}' phụ thuộc vào '{dep}' không tồn tại."
+                    )
 
     def detect_cycle(self) -> bool:
         """Kiểm tra xem đồ thị có chu trình lặp vô tận (deadlock) hay không."""
@@ -101,7 +105,9 @@ class DAGExecutionEngine:
     def get_execution_waves(self) -> List[List[TaskNode]]:
         """Phân rã các task thành các Wave (Đợt thực thi song song)."""
         if self.detect_cycle():
-            raise ValueError("Phát hiện chu trình phụ thuộc (Cycle/Deadlock) trong danh sách Task!")
+            raise ValueError(
+                "Phát hiện chu trình phụ thuộc (Cycle/Deadlock) trong danh sách Task!"
+            )
 
         in_degrees = dict(self.in_degree)
         queue = deque([node for node, deg in in_degrees.items() if deg == 0])
@@ -127,7 +133,10 @@ class DAGExecutionEngine:
         waves = self.get_execution_waves()
 
         if HAS_RICH and console and Table:
-            table = Table(title="KẾ HOẠCH ĐIỀU PHỐI TASK THEO ĐỒ THỊ DAG (PARALLEL WAVES)", border_style="cyan")
+            table = Table(
+                title="KẾ HOẠCH ĐIỀU PHỐI TASK THEO ĐỒ THỊ DAG (PARALLEL WAVES)",
+                border_style="cyan",
+            )
             table.add_column("Wave (Đợt)", justify="center", style="cyan")
             table.add_column("Task ID", style="bold yellow")
             table.add_column("Sub-Team Phụ Trách", style="magenta")
@@ -136,19 +145,33 @@ class DAGExecutionEngine:
 
             for wave_idx, wave in enumerate(waves, 1):
                 for task in wave:
-                    deps = ", ".join(task.depends_on) if task.depends_on else "[italic dim]None (Độc lập)[/italic dim]"
-                    table.add_row(f"Wave {wave_idx}", task.id, task.team.upper(), task.title, deps)
+                    deps = (
+                        ", ".join(task.depends_on)
+                        if task.depends_on
+                        else "[italic dim]None (Độc lập)[/italic dim]"
+                    )
+                    table.add_row(
+                        f"Wave {wave_idx}", task.id, task.team.upper(), task.title, deps
+                    )
 
             console.print(table)
         else:
             print("\n" + "=" * 70)
-            print("  📊 KẾ HOẠCH PHÂN RÃ VÀ ĐIỀU PHỐI TASK THEO ĐỒ THỊ DAG (PARALLEL WAVES)")
+            print(
+                "  📊 KẾ HOẠCH PHÂN RÃ VÀ ĐIỀU PHỐI TASK THEO ĐỒ THỊ DAG (PARALLEL WAVES)"
+            )
             print("=" * 70)
             for wave_idx, wave in enumerate(waves, 1):
                 print(f"\n▶ WAVE {wave_idx} ({len(wave)} tasks có thể chạy song song):")
                 for task in wave:
-                    deps = ", ".join(task.depends_on) if task.depends_on else "None (Độc lập)"
-                    print(f"  • [{task.id}] ({task.team.upper()}): {task.title} (Phụ thuộc: {deps})")
+                    deps = (
+                        ", ".join(task.depends_on)
+                        if task.depends_on
+                        else "None (Độc lập)"
+                    )
+                    print(
+                        f"  • [{task.id}] ({task.team.upper()}): {task.title} (Phụ thuộc: {deps})"
+                    )
             print("\n" + "=" * 70)
 
     def export_wave_plan(self, output_path: Path) -> Path:
@@ -169,13 +192,13 @@ class DAGExecutionEngine:
                             "team": t.team,
                             "title": t.title,
                             "depends_on": t.depends_on,
-                            "status": t.status
+                            "status": t.status,
                         }
                         for t in wave
-                    ]
+                    ],
                 }
                 for wave_idx, wave in enumerate(waves, 1)
-            ]
+            ],
         }
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
@@ -189,11 +212,36 @@ class DAGExecutionEngine:
 
 def demo(export_path: Optional[Path] = None):
     sample_tasks = [
-        {"id": "TASK-01", "team": "db-dev", "title": "Tạo DB Models & Alembic Migration", "depends_on": []},
-        {"id": "TASK-02", "team": "frontend-dev", "title": "Tạo UI Components & Mock Fixtures", "depends_on": []},
-        {"id": "TASK-03", "team": "backend-dev", "title": "Viết FastAPI Endpoints & Pydantic Schemas", "depends_on": ["TASK-01"]},
-        {"id": "TASK-04", "team": "qa-tester", "title": "Chạy bộ kiểm thử 5 tầng & Smoke Test", "depends_on": ["TASK-02", "TASK-03"]},
-        {"id": "TASK-05", "team": "release-engineer", "title": "Đóng gói bản phát hành .zip & UAT", "depends_on": ["TASK-04"]},
+        {
+            "id": "TASK-01",
+            "team": "db-dev",
+            "title": "Tạo DB Models & Alembic Migration",
+            "depends_on": [],
+        },
+        {
+            "id": "TASK-02",
+            "team": "frontend-dev",
+            "title": "Tạo UI Components & Mock Fixtures",
+            "depends_on": [],
+        },
+        {
+            "id": "TASK-03",
+            "team": "backend-dev",
+            "title": "Viết FastAPI Endpoints & Pydantic Schemas",
+            "depends_on": ["TASK-01"],
+        },
+        {
+            "id": "TASK-04",
+            "team": "qa-tester",
+            "title": "Chạy bộ kiểm thử 5 tầng & Smoke Test",
+            "depends_on": ["TASK-02", "TASK-03"],
+        },
+        {
+            "id": "TASK-05",
+            "team": "release-engineer",
+            "title": "Đóng gói bản phát hành .zip & UAT",
+            "depends_on": ["TASK-04"],
+        },
     ]
     engine = DAGExecutionEngine(sample_tasks)
     engine.display_execution_plan()
@@ -203,10 +251,18 @@ def demo(export_path: Optional[Path] = None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="DAG Execution Engine cho AI-Vibe-Coding")
-    parser.add_argument("--file", help="Đường dẫn file task_backlog_dag.json cần thẩm định")
-    parser.add_argument("--export-waves", help="Xuất kế hoạch sóng song song ra file JSON")
-    parser.add_argument("--demo", action="store_true", help="Chạy kịch bản mẫu minh họa")
+    parser = argparse.ArgumentParser(
+        description="DAG Execution Engine cho AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--file", help="Đường dẫn file task_backlog_dag.json cần thẩm định"
+    )
+    parser.add_argument(
+        "--export-waves", help="Xuất kế hoạch sóng song song ra file JSON"
+    )
+    parser.add_argument(
+        "--demo", action="store_true", help="Chạy kịch bản mẫu minh họa"
+    )
     args = parser.parse_args()
 
     export_path = Path(args.export_waves) if args.export_waves else None

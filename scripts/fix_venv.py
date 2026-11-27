@@ -55,11 +55,7 @@ def fix_virtualenv():
         try:
             content = cfg_file.read_text(encoding="utf-8")
             # Thay thế đường dẫn sau "-m venv"
-            new_content = re.sub(
-                r'(-m\s+venv\s+).*',
-                rf'\1{current_venv_str}',
-                content
-            )
+            new_content = re.sub(r"(-m\s+venv\s+).*", rf"\1{current_venv_str}", content)
             if new_content != content:
                 cfg_file.write_text(new_content, encoding="utf-8")
                 print("   ✅ Đã cập nhật pyvenv.cfg")
@@ -68,9 +64,17 @@ def fix_virtualenv():
 
     # 2. Cập nhật các file activate
     activate_files = [
-        ("activate", r'VIRTUAL_ENV=.*', f'VIRTUAL_ENV="{current_venv_str}"'),
-        ("activate.csh", r'setenv VIRTUAL_ENV\s+.*', f'setenv VIRTUAL_ENV "{current_venv_str}"'),
-        ("activate.fish", r'set -gx VIRTUAL_ENV\s+.*', f'set -gx VIRTUAL_ENV "{current_venv_str}"'),
+        ("activate", r"VIRTUAL_ENV=.*", f'VIRTUAL_ENV="{current_venv_str}"'),
+        (
+            "activate.csh",
+            r"setenv VIRTUAL_ENV\s+.*",
+            f'setenv VIRTUAL_ENV "{current_venv_str}"',
+        ),
+        (
+            "activate.fish",
+            r"set -gx VIRTUAL_ENV\s+.*",
+            f'set -gx VIRTUAL_ENV "{current_venv_str}"',
+        ),
     ]
 
     for fname, pattern, replacement in activate_files:
@@ -89,11 +93,20 @@ def fix_virtualenv():
     fixed_count = 0
     shebang_patterns = [
         # Dạng shell wrapper: '''exec' ".../.venv/bin/python..." "$0" "$@"
-        (re.compile(r"('''exec'\s+\")[^\"]+/\.venv/bin/python[0-9.]*(\"\s+\"\$0\")"), rf"\1{current_python}\2"),
+        (
+            re.compile(r"('''exec'\s+\")[^\"]+/\.venv/bin/python[0-9.]*(\"\s+\"\$0\")"),
+            rf"\1{current_python}\2",
+        ),
         # Dạng thông thường: #!.../.venv/bin/python...
-        (re.compile(r"^#!\s*.*?/\.venv/bin/python[0-9.]*", re.MULTILINE), f"#!{current_python}"),
+        (
+            re.compile(r"^#!\s*.*?/\.venv/bin/python[0-9.]*", re.MULTILINE),
+            f"#!{current_python}",
+        ),
         # Dạng Windows Scripts
-        (re.compile(r"^#!\s*.*?/\.venv/Scripts/python[0-9.]*", re.MULTILINE), f"#!{current_python}"),
+        (
+            re.compile(r"^#!\s*.*?/\.venv/Scripts/python[0-9.]*", re.MULTILINE),
+            f"#!{current_python}",
+        ),
     ]
 
     for item in bin_dir.iterdir():
@@ -139,12 +152,13 @@ def fix_virtualenv():
     print("========================================================================")
     print("🔍 Kiểm tra hoạt động của pytest sau khi sửa...")
     import subprocess
+
     try:
         res = subprocess.run(
             [str(bin_dir / ("pytest.exe" if is_windows else "pytest")), "--version"],
             capture_output=True,
             text=True,
-            timeout=5
+            timeout=5,
         )
         if res.returncode == 0:
             print(f"🎉 THÀNH CÔNG: {res.stdout.strip() or res.stderr.strip()}")

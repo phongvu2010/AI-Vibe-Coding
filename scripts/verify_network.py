@@ -14,9 +14,17 @@ import urllib.error
 import urllib.request
 
 # Ensure UTF-8 console output on Windows to prevent UnicodeEncodeError
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 
@@ -27,7 +35,9 @@ def is_port_open(host: str, port: int, timeout: float = 1.0) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
-def check_http_endpoint(url: str, headers: dict[str, str] | None = None) -> tuple[bool, int, str]:
+def check_http_endpoint(
+    url: str, headers: dict[str, str] | None = None
+) -> tuple[bool, int, str]:
     """Test HTTP endpoint status code and response."""
     req = urllib.request.Request(url, headers=headers or {})
     try:
@@ -54,7 +64,9 @@ def main() -> int:
     if backend_open:
         print(f"    ✅ Port {backend_port} is OPEN and listening.")
         # Test /health
-        ok, status, body = check_http_endpoint(f"http://{backend_host}:{backend_port}/health")
+        ok, status, body = check_http_endpoint(
+            f"http://{backend_host}:{backend_port}/health"
+        )
         if ok and status == 200:
             print(f"    ✅ GET /health: 200 OK -> {body.strip()}")
         else:
@@ -73,7 +85,9 @@ def main() -> int:
         else:
             print(f"    ⚠️ CORS check status: {status_cors}")
     else:
-        print(f"    ℹ️ Port {backend_port} is not currently running (start with: uvicorn backend.app.main:app --reload)")
+        print(
+            f"    ℹ️ Port {backend_port} is not currently running (start with: uvicorn backend.app.main:app --reload)"
+        )
 
     # 2. Check Frontend Port 3000 / 3001
     frontend_host = "127.0.0.1"
@@ -86,7 +100,9 @@ def main() -> int:
     elif p3001_open:
         print("    ✅ Port 3001 is OPEN (Fallback Next.js port).")
     else:
-        print("    ℹ️ Frontend is not currently running (start with: npm --prefix src/frontend run dev)")
+        print(
+            "    ℹ️ Frontend is not currently running (start with: npm --prefix src/frontend run dev)"
+        )
 
     # 3. Check Database Port 5432
     db_host = "127.0.0.1"
@@ -97,7 +113,9 @@ def main() -> int:
         print(f"    ✅ Port {db_port} is OPEN (PostgreSQL active).")
     else:
         print(f"    ℹ️ Port {db_port} is not listening locally.")
-        print("       (Note: Automated Pytest runs completely isolated using SQLite in-memory without needing PG)")
+        print(
+            "       (Note: Automated Pytest runs completely isolated using SQLite in-memory without needing PG)"
+        )
 
     # 4. Check Environment Variables
     print("\n[4] Environment Variables Alignment:")

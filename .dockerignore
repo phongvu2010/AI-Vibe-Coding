@@ -40,7 +40,7 @@ yarn-error.log*
 
 # Documentation, Specs & AI Prompts (prevent leaking into production containers)
 docs/
-.agents/
+.agent/
 templates/specs/
 
 # Checkpoints, Snapshots & Workspaces

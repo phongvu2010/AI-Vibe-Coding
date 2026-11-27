@@ -23,9 +23,17 @@ import sys
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -52,15 +60,25 @@ def check_status() -> bool:
     print("🧹 AI-Vibe-Coding — Trạng Thái Bộ Khung Mã Nguồn (Codebase Skeleton)")
     print("=" * 68)
     if existing_demos:
-        print(f"📌 Trạng thái hiện tại: [DEMO MODE] ({len(existing_demos)}/{len(DEMO_FILES)} tệp demo có mặt)")
-        print("   Các thành phần mẫu: User Model, User Repository, UserCard UI, User Schemas, Mock Fixtures.")
-        print("   👉 Để đưa về trạng thái sạch Day-0 cho dự án mới: python scripts/clean_skeleton.py --reset")
+        print(
+            f"📌 Trạng thái hiện tại: [DEMO MODE] ({len(existing_demos)}/{len(DEMO_FILES)} tệp demo có mặt)"
+        )
+        print(
+            "   Các thành phần mẫu: User Model, User Repository, UserCard UI, User Schemas, Mock Fixtures."
+        )
+        print(
+            "   👉 Để đưa về trạng thái sạch Day-0 cho dự án mới: python scripts/clean_skeleton.py --reset"
+        )
         print("=" * 68)
         return True
     else:
         print("📌 Trạng thái hiện tại: [CLEAN SKELETON MODE] (Day-0 Pristine)")
-        print("   Thư mục src/ hoàn toàn sạch sẽ, sẵn sàng tiếp nhận đề bài mới từ Client Brief.")
-        print("   👉 Để khôi phục lại code mẫu demo: python scripts/clean_skeleton.py --restore")
+        print(
+            "   Thư mục src/ hoàn toàn sạch sẽ, sẵn sàng tiếp nhận đề bài mới từ Client Brief."
+        )
+        print(
+            "   👉 Để khôi phục lại code mẫu demo: python scripts/clean_skeleton.py --restore"
+        )
         print("=" * 68)
         return False
 
@@ -70,14 +88,21 @@ def reset_to_clean_skeleton() -> bool:
     print("📸 [1/3] Đang tự động tạo bản chụp an toàn trước khi dọn dẹp (Snapshot)...")
     try:
         subprocess.run(
-            [sys.executable, str(ROOT_DIR / "scripts" / "snapshot.py"), "take", "before_clean_skeleton"],
+            [
+                sys.executable,
+                str(ROOT_DIR / "scripts" / "snapshot.py"),
+                "take",
+                "before_clean_skeleton",
+            ],
             cwd=str(ROOT_DIR),
             check=False,
         )
     except Exception as e:
         print(f"⚠️ Cảnh báo tạo snapshot: {e}")
 
-    print("🧹 [2/3] Đang loại bỏ các tệp mẫu demo (User entity, mock fixtures, demo migrations)...")
+    print(
+        "🧹 [2/3] Đang loại bỏ các tệp mẫu demo (User entity, mock fixtures, demo migrations)..."
+    )
     removed_count = 0
     for f in DEMO_FILES:
         if f.exists():
@@ -138,10 +163,12 @@ api_router.include_router(health.router, tags=["system"])
 # from src.backend.app.api.v1.endpoints import items
 # api_router.include_router(items.router, prefix="/items", tags=["items"])
 '''
-    (SRC_DIR / "backend" / "app" / "api" / "v1" / "router.py").write_text(clean_router, encoding="utf-8")
+    (SRC_DIR / "backend" / "app" / "api" / "v1" / "router.py").write_text(
+        clean_router, encoding="utf-8"
+    )
 
     # Frontend types/index.ts
-    clean_types = '''// Universal TypeScript Definitions for AI-Vibe-Coding (Day-0 Clean Skeleton)
+    clean_types = """// Universal TypeScript Definitions for AI-Vibe-Coding (Day-0 Clean Skeleton)
 export interface BaseEntity {
   id: string;
   created_at: string;
@@ -153,11 +180,13 @@ export interface ApiErrorResponse {
   code?: string;
   status_code?: number;
 }
-'''
-    (SRC_DIR / "frontend" / "src" / "types" / "index.ts").write_text(clean_types, encoding="utf-8")
+"""
+    (SRC_DIR / "frontend" / "src" / "types" / "index.ts").write_text(
+        clean_types, encoding="utf-8"
+    )
 
     # Frontend page.tsx
-    clean_page = '''import React from "react";
+    clean_page = """import React from "react";
 
 export default function Home() {
   return (
@@ -178,11 +207,15 @@ export default function Home() {
     </main>
   );
 }
-'''
-    (SRC_DIR / "frontend" / "src" / "app" / "page.tsx").write_text(clean_page, encoding="utf-8")
+"""
+    (SRC_DIR / "frontend" / "src" / "app" / "page.tsx").write_text(
+        clean_page, encoding="utf-8"
+    )
 
     print(f"✔ Đã loại bỏ {removed_count} tệp demo.")
-    print("✔ Mã nguồn src/ đã được đưa về trạng thái Clean Skeleton Day-0 hoàn toàn sạch sẽ!")
+    print(
+        "✔ Mã nguồn src/ đã được đưa về trạng thái Clean Skeleton Day-0 hoàn toàn sạch sẽ!"
+    )
     print("👉 Bạn có thể khôi phục lại code demo bất kỳ lúc nào qua lệnh:")
     print("   python scripts/clean_skeleton.py --restore")
     return True
@@ -193,7 +226,12 @@ def restore_demo() -> bool:
     print("🔄 Đang khôi phục lại mã nguồn từ snapshot 'before_clean_skeleton'...")
     try:
         res = subprocess.run(
-            [sys.executable, str(ROOT_DIR / "scripts" / "snapshot.py"), "restore", "before_clean_skeleton"],
+            [
+                sys.executable,
+                str(ROOT_DIR / "scripts" / "snapshot.py"),
+                "restore",
+                "before_clean_skeleton",
+            ],
             cwd=str(ROOT_DIR),
             check=False,
             capture_output=True,
@@ -212,10 +250,20 @@ def restore_demo() -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Clean Skeleton Reset cho AI-Vibe-Coding")
-    parser.add_argument("--status", action="store_true", help="Kiểm tra trạng thái skeleton hiện tại")
-    parser.add_argument("--reset", action="store_true", help="Dọn sạch demo, đưa src/ về trạng thái Day-0 Clean Skeleton")
-    parser.add_argument("--restore", action="store_true", help="Khôi phục lại demo từ snapshot trước đó")
+    parser = argparse.ArgumentParser(
+        description="Clean Skeleton Reset cho AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--status", action="store_true", help="Kiểm tra trạng thái skeleton hiện tại"
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Dọn sạch demo, đưa src/ về trạng thái Day-0 Clean Skeleton",
+    )
+    parser.add_argument(
+        "--restore", action="store_true", help="Khôi phục lại demo từ snapshot trước đó"
+    )
     args = parser.parse_args()
 
     if args.reset:

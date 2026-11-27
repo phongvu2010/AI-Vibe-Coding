@@ -51,14 +51,22 @@ def run_migrations(database_url: str | None = None) -> bool:
     except Exception as e:
         error_msg = str(e).lower()
         # Nếu bảng đã tồn tại sẵn (schema đã đồng bộ trước đó), tự động stamp head để sửa lỗi lệch revision
-        if "already exists" in error_msg or ("table" in error_msg and "exists" in error_msg):
-            logger.warning("Table already exists in database. Attempting automatic self-healing via 'stamp head'...")
+        if "already exists" in error_msg or (
+            "table" in error_msg and "exists" in error_msg
+        ):
+            logger.warning(
+                "Table already exists in database. Attempting automatic self-healing via 'stamp head'..."
+            )
             try:
                 command.stamp(cfg, "head")
-                logger.info("Successfully self-healed database schema by stamping revision to 'head'.")
+                logger.info(
+                    "Successfully self-healed database schema by stamping revision to 'head'."
+                )
                 return True
             except Exception as stamp_err:
-                logger.error(f"Failed to self-heal migration via stamp head: {stamp_err}")
+                logger.error(
+                    f"Failed to self-heal migration via stamp head: {stamp_err}"
+                )
                 return False
         else:
             logger.warning(f"Could not apply migrations automatically: {e}")
@@ -91,7 +99,11 @@ def check_migration_status() -> dict[str, Any]:
         }
 
     versions_dir = ini_path.parent / "src" / "db" / "migrations" / "versions"
-    rev_files = [f for f in versions_dir.glob("*.py") if f.name != "__init__.py"] if versions_dir.exists() else []
+    rev_files = (
+        [f for f in versions_dir.glob("*.py") if f.name != "__init__.py"]
+        if versions_dir.exists()
+        else []
+    )
     sorted_revs = sorted([f.stem for f in rev_files])
     latest = sorted_revs[-1] if sorted_revs else None
 

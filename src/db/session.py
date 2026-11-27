@@ -4,8 +4,7 @@ from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5432/vibe_db"
+    "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/vibe_db"
 )
 
 # Chuyển đổi cờ phù hợp cho SQLite và Supavisor / PgBouncer
@@ -55,4 +54,3 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 # Alias for compatibility across all subagent conventions
 get_db_session = get_db
-

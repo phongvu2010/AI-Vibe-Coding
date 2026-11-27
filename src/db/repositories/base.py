@@ -7,8 +7,10 @@ from src.db.base import Base
 
 ModelType = TypeVar("ModelType", bound=Base)
 
+
 class BaseRepository(Generic[ModelType]):
     """Generic Async Repository mẫu cho mọi thực thể cơ sở dữ liệu"""
+
     def __init__(self, model: type[ModelType], session: AsyncSession):
         self.model = model
         self.session = session

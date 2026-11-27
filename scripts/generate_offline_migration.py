@@ -29,7 +29,9 @@ def find_current_head(versions_dir: Path) -> str:
         if not rev_match:
             rev_match = re.search(r"revision\s*=\s*['\"]([^'\"]+)['\"]", content)
         if not down_match:
-            down_match = re.search(r"down_revision\s*=\s*(['\"][^'\"]+['\"]|None)", content)
+            down_match = re.search(
+                r"down_revision\s*=\s*(['\"][^'\"]+['\"]|None)", content
+            )
 
         if rev_match:
             rev_id = rev_match.group(1)

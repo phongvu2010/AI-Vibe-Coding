@@ -7,6 +7,7 @@ from app.repositories.catalog_repo import CatalogRepository
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
 
+
 @router.get("", response_model=List[CatalogItemResponse])
 def get_catalog(db: Session = Depends(get_db)):
     repo = CatalogRepository(db)

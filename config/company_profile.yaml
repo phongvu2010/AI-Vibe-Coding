@@ -76,8 +76,8 @@ team_modes:
   lean_7_agents:
     description: "Đội ngũ ma trận tinh gọn kế thừa từ AI-Team-Dev (7 subagents) tối ưu cho MVP, nhà phát triển độc lập & tiết kiệm token."
     subagents:
-      - ba
-      - planner
+      - lead-ba
+      - tech-planner
       - db-dev
       - backend-dev
       - frontend-dev

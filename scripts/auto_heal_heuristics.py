@@ -35,27 +35,40 @@ class HeuristicAutoPatcher:
         """Chèn câu lệnh import vào sau docstring của module nếu có."""
         if import_stmt in content:
             return content
-        docstring_match = re.match(r'^(?:#[^\n]*\n|\s*)*("""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\')\s*\n', content)
+        docstring_match = re.match(
+            r'^(?:#[^\n]*\n|\s*)*("""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\')\s*\n', content
+        )
         if docstring_match:
             end_pos = docstring_match.end()
             return content[:end_pos] + import_stmt + "\n" + content[end_pos:]
         return import_stmt + "\n" + content
 
     def patch_hardcoded_secrets(self, content: str) -> Tuple[str, bool]:
-        """Chuyển đổi hardcoded secrets thành biến môi trường có giá trị mặc định."""
+        """Chuyển đổi hardcoded secrets thành os.getenv() với fallback rỗng (không giữ secret trong code)."""
         patched = False
         new_content = content
 
-        # Mẫu 1: SECRET_KEY = "plain_string"
-        pattern = r'(SECRET_KEY\s*:\s*str\s*=\s*)"([^"]{10,})"'
-        if re.search(pattern, new_content):
-            new_content = re.sub(pattern, r'\1os.getenv("SECRET_KEY", "\2")', new_content)
+        # Mẫu 1: <SECRET_VAR>: str = "plain_string"
+        pattern_typed = r'\b((?:SECRET_KEY|JWT_SECRET|API_KEY|ACCESS_TOKEN_SECRET|DB_PASSWORD)\s*:\s*str\s*=\s*)"([^"]{10,})"'
+        if re.search(pattern_typed, new_content):
+
+            def _replace_typed(m: re.Match) -> str:
+                var_name = m.group(1).split(":")[0].strip()
+                return f'{m.group(1)}os.getenv("{var_name}", "")'
+
+            new_content = re.sub(pattern_typed, _replace_typed, new_content)
             new_content = self._inject_import(new_content, "import os")
             patched = True
 
-        pattern_raw = r'(SECRET_KEY\s*=\s*)"([^"]{10,})"'
-        if not patched and re.search(pattern_raw, new_content) and "os.getenv" not in new_content:
-            new_content = re.sub(pattern_raw, r'SECRET_KEY = os.getenv("SECRET_KEY", "\2")', new_content)
+        # Mẫu 2: <SECRET_VAR> = "plain_string"
+        pattern_raw = r'\b(SECRET_KEY|JWT_SECRET|API_KEY|ACCESS_TOKEN_SECRET|DB_PASSWORD)\s*=\s*"([^"]{10,})"'
+        if re.search(pattern_raw, new_content):
+
+            def _replace_raw(m: re.Match) -> str:
+                var_name = m.group(1).strip()
+                return f'{var_name} = os.getenv("{var_name}", "")'
+
+            new_content = re.sub(pattern_raw, _replace_raw, new_content)
             new_content = self._inject_import(new_content, "import os")
             patched = True
 
@@ -67,12 +80,12 @@ class HeuristicAutoPatcher:
         new_content = content
 
         # Thay thế các pattern sinh ID tuần tự dễ bị trùng khi chạy test song song
-        if "order_id = f\"ORD_{" in new_content or "id = f\"ITEM_{" in new_content:
+        if 'order_id = f"ORD_{' in new_content or 'id = f"ITEM_{' in new_content:
             new_content = self._inject_import(new_content, "import uuid")
             new_content = re.sub(
                 r'order_id\s*=\s*f"ORD_\{[^}]+\}"',
                 'order_id = f"ORD_{uuid.uuid4().hex[:8].upper()}"',
-                new_content
+                new_content,
             )
             patched = True
 
@@ -82,13 +95,16 @@ class HeuristicAutoPatcher:
         """Bổ sung các origin chuẩn vào CORS nếu bị thiếu."""
         patched = False
         new_content = content
-        required_origins = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8081"]
+        required_origins = [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:8081",
+        ]
 
         for origin in required_origins:
             if "CORS_ORIGINS" in new_content and origin not in new_content:
                 new_content = new_content.replace(
-                    'CORS_ORIGINS = [',
-                    f'CORS_ORIGINS = ["{origin}", '
+                    "CORS_ORIGINS = [", f'CORS_ORIGINS = ["{origin}", '
                 )
                 patched = True
 
@@ -100,12 +116,14 @@ class HeuristicAutoPatcher:
         new_content = content
 
         if "datetime.utcnow()" in new_content:
-            new_content = new_content.replace("datetime.utcnow()", "datetime.now(timezone.utc)")
+            new_content = new_content.replace(
+                "datetime.utcnow()", "datetime.now(timezone.utc)"
+            )
             if "timezone" not in new_content and "from datetime import" in new_content:
                 new_content = re.sub(
-                    r'from datetime import ([^\n]+)',
-                    r'from datetime import \1, timezone',
-                    new_content
+                    r"from datetime import ([^\n]+)",
+                    r"from datetime import \1, timezone",
+                    new_content,
                 )
             patched = True
 
@@ -118,21 +136,26 @@ class HeuristicAutoPatcher:
 
         if "class Config:" in new_content and "orm_mode = True" in new_content:
             new_content = re.sub(
-                r'class Config:\s*\n\s*orm_mode\s*=\s*True',
-                'model_config = ConfigDict(from_attributes=True)',
-                new_content
+                r"class Config:\s*\n\s*orm_mode\s*=\s*True",
+                "model_config = ConfigDict(from_attributes=True)",
+                new_content,
             )
-            if "ConfigDict" not in new_content and "from pydantic import" in new_content:
+            if (
+                "ConfigDict" not in new_content
+                and "from pydantic import" in new_content
+            ):
                 new_content = re.sub(
-                    r'from pydantic import ([^\n]+)',
-                    r'from pydantic import \1, ConfigDict',
-                    new_content
+                    r"from pydantic import ([^\n]+)",
+                    r"from pydantic import \1, ConfigDict",
+                    new_content,
                 )
             patched = True
 
         return new_content, patched
 
-    def patch_file_content(self, content: str, file_path_str: str = "", issue_desc: str = "") -> Tuple[str, bool]:
+    def patch_file_content(
+        self, content: str, file_path_str: str = "", issue_desc: str = ""
+    ) -> Tuple[str, bool]:
         """Áp dụng bản vá heuristic trực tiếp trên chuỗi nội dung file in-memory."""
         current = content
         any_patched = False
@@ -144,7 +167,12 @@ class HeuristicAutoPatcher:
             any_patched = any_patched or p
 
         # 2. Collision / Integrity fix
-        if not issue_desc or "unique" in desc_lower or "integrity" in desc_lower or "duplicate" in desc_lower:
+        if (
+            not issue_desc
+            or "unique" in desc_lower
+            or "integrity" in desc_lower
+            or "duplicate" in desc_lower
+        ):
             current, p = self.patch_uuid_collision(current)
             any_patched = any_patched or p
 
@@ -159,7 +187,12 @@ class HeuristicAutoPatcher:
             any_patched = any_patched or p
 
         # 5. Pydantic v2 fix
-        if not issue_desc or "pydantic" in desc_lower or "orm_mode" in desc_lower or "config" in desc_lower:
+        if (
+            not issue_desc
+            or "pydantic" in desc_lower
+            or "orm_mode" in desc_lower
+            or "config" in desc_lower
+        ):
             current, p = self.patch_pydantic_v2(current)
             any_patched = any_patched or p
 
@@ -171,7 +204,9 @@ class HeuristicAutoPatcher:
             return False
 
         content = file_path.read_text(encoding="utf-8")
-        current, any_patched = self.patch_file_content(content, str(file_path), issue_desc)
+        current, any_patched = self.patch_file_content(
+            content, str(file_path), issue_desc
+        )
 
         if any_patched and current != content:
             file_path.write_text(current, encoding="utf-8")
@@ -202,11 +237,23 @@ class HeuristicAutoPatcher:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Deterministic Rule-Based Auto-Healing cho AI-Vibe-Coding")
-    parser.add_argument("--scan", action="store_true", help="Quét và báo cáo các file có thể tự vá lỗi mà không ghi đè")
-    parser.add_argument("--apply", action="store_true", help="Quét và tự động ghi đè bản vá lên toàn bộ codebase src/")
+    parser = argparse.ArgumentParser(
+        description="Deterministic Rule-Based Auto-Healing cho AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--scan",
+        action="store_true",
+        help="Quét và báo cáo các file có thể tự vá lỗi mà không ghi đè",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Quét và tự động ghi đè bản vá lên toàn bộ codebase src/",
+    )
     parser.add_argument("--file", type=str, help="Đường dẫn file cụ thể cần vá")
-    parser.add_argument("--issue", type=str, default="", help="Mô tả lỗi từ test runner hoặc linter")
+    parser.add_argument(
+        "--issue", type=str, default="", help="Mô tả lỗi từ test runner hoặc linter"
+    )
 
     args = parser.parse_args()
     patcher = HeuristicAutoPatcher()
@@ -217,16 +264,22 @@ def main():
             target = BASE_DIR / target
         success = patcher.patch_file(target, args.issue)
         if success:
-            print(f"✔ Đã áp dụng bản vá Heuristic thành công cho: {target.relative_to(BASE_DIR)}")
+            print(
+                f"✔ Đã áp dụng bản vá Heuristic thành công cho: {target.relative_to(BASE_DIR)}"
+            )
             sys.exit(0)
         else:
-            print(f"ℹ Không có bản vá Heuristic nào phù hợp cho: {target.relative_to(BASE_DIR)}")
+            print(
+                f"ℹ Không có bản vá Heuristic nào phù hợp cho: {target.relative_to(BASE_DIR)}"
+            )
             sys.exit(1)
 
     if args.scan:
         files = patcher.scan_and_auto_heal(dry_run=True)
         if files:
-            print(f"🔍 Phát hiện {len(files)} file có thể tự vá lỗi bằng Heuristic Rules:")
+            print(
+                f"🔍 Phát hiện {len(files)} file có thể tự vá lỗi bằng Heuristic Rules:"
+            )
             for f in files:
                 print(f"  - {f}")
         else:

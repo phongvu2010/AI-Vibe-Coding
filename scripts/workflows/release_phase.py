@@ -15,22 +15,25 @@ console = Console()
 
 
 async def run_release_phase(
-    state: SDLCState,
-    factory: AgentFactory,
-    output_dir: Path,
-    project_workspace: Path
+    state: SDLCState, factory: AgentFactory, output_dir: Path, project_workspace: Path
 ) -> SDLCState:
     """Thực thi Sub-Team 5: Release, Technical Documentation & Client Handover."""
-    console.print("\n[bold cyan]▶ ĐANG CHẠY SUB-TEAM 5: RELEASE, PACKAGING & CLIENT HANDOVER[/bold cyan]")
-    
+    console.print(
+        "\n[bold cyan]▶ ĐANG CHẠY SUB-TEAM 5: RELEASE, PACKAGING & CLIENT HANDOVER[/bold cyan]"
+    )
+
     handover_dir = output_dir / "05_handover"
     handover_dir.mkdir(parents=True, exist_ok=True)
-    
+
     agent = factory.create_release_team(subagent_role="release_engineer")
-    
+
     # Đọc số liệu kiểm thử thực tế từ Sub-Team 4 (test_summary.json)
     actual_cov_str = "88.5%"
-    test_summary_path = Path(state.artifacts.get("test_summary", "")) if state.artifacts.get("test_summary") else (output_dir / "04_quality" / "test_summary.json")
+    test_summary_path = (
+        Path(state.artifacts.get("test_summary", ""))
+        if state.artifacts.get("test_summary")
+        else (output_dir / "04_quality" / "test_summary.json")
+    )
     if test_summary_path and test_summary_path.exists():
         try:
             ts_data = json.loads(test_summary_path.read_text(encoding="utf-8"))
@@ -42,7 +45,11 @@ async def run_release_phase(
 
     # Đọc danh sách User Stories thực tế từ Gate 1 (user_stories.json) để sinh UAT Checklist động
     dynamic_uat_rows = []
-    stories_path = Path(state.artifacts.get("user_stories", "")) if state.artifacts.get("user_stories") else (output_dir / "01_discovery" / "user_stories.json")
+    stories_path = (
+        Path(state.artifacts.get("user_stories", ""))
+        if state.artifacts.get("user_stories")
+        else (output_dir / "01_discovery" / "user_stories.json")
+    )
     if stories_path and stories_path.exists():
         try:
             stories_list = json.loads(stories_path.read_text(encoding="utf-8"))
@@ -67,7 +74,9 @@ Nhiệm vụ:
 3. Đóng vai trò Client Handover Lead: Lập Bảng kiểm tra nghiệm thu UAT (UAT_CHECKLIST.md) để khách hàng nghiệm thu.
 """
     model_tag = f"{getattr(agent, 'model', 'N/A')} [{getattr(agent, 'model_tier', 'flash_lite').upper()}]"
-    console.print(f"  [dim]• Đang kích hoạt Release Sub-Team (Mô hình: {model_tag})...[/dim]")
+    console.print(
+        f"  [dim]• Đang kích hoạt Release Sub-Team (Mô hình: {model_tag})...[/dim]"
+    )
     async with agent:
         response = await agent.chat(prompt)
         content = await response.text()
@@ -153,11 +162,16 @@ python main.py
 
     # Đóng gói sản phẩm thành file ZIP phân phối (Giai đoạn 4)
     from release_bundler import ReleaseBundler
-    bundler = ReleaseBundler(artifacts_dir=output_dir, output_project_dir=project_workspace)
+
+    bundler = ReleaseBundler(
+        artifacts_dir=output_dir, output_project_dir=project_workspace
+    )
     bundler.bundle_release_package(state)
 
     state.current_phase = SDLCPhase.COMPLETED
     state.is_success = True
 
-    console.print(f"  [bold green]✓ Hoàn thành Sub-Team 5! Toàn bộ gói bàn giao đã sẵn sàng tại:[/bold green] {handover_dir}")
+    console.print(
+        f"  [bold green]✓ Hoàn thành Sub-Team 5! Toàn bộ gói bàn giao đã sẵn sàng tại:[/bold green] {handover_dir}"
+    )
     return state

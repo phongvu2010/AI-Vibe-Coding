@@ -2,6 +2,7 @@ from sqlalchemy import String, Float, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
+
 class CatalogItemModel(Base):
     __tablename__ = "catalog_items"
 

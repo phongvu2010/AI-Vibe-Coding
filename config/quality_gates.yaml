@@ -8,7 +8,7 @@ quality_gates:
     blocking: true
     artifacts_to_review:
       - "docs/specs/{slug}/prd.md"
-      - "docs/specs/{slug}/ui_concept.md"
+      - "docs/specs/{slug}/ui_ux_spec.md"
     checklist:
       - id: "G1-01"
         item: "T-Shirt sizing rõ ràng (Atomic Size S/M hoặc Epic decomposed)"

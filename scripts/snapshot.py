@@ -25,9 +25,17 @@ import tarfile
 from pathlib import Path
 
 # Đảm bảo console UTF-8 trên Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -98,7 +106,9 @@ def create_snapshot(tag: str = "auto", as_dir: bool = False) -> Path:
         LIVE_DIR.mkdir(parents=True, exist_ok=True)
         target_dir = LIVE_DIR / f"{safe_name}_{timestamp}"
         target_dir.mkdir(parents=True, exist_ok=True)
-        print(f"📁 [LIVE SNAPSHOT] Đang sao chép thư mục sống vào: {target_dir.name}...")
+        print(
+            f"📁 [LIVE SNAPSHOT] Đang sao chép thư mục sống vào: {target_dir.name}..."
+        )
         for item in INCLUDE_DIRS:
             item_path = ROOT_DIR / item
             if item_path.exists():
@@ -110,10 +120,14 @@ def create_snapshot(tag: str = "auto", as_dir: bool = False) -> Path:
             f"Type: Live Directory\n"
             f"Created At: {datetime.datetime.now().isoformat()}\n"
             f"Timestamp: {timestamp}\n",
-            encoding="utf-8"
+            encoding="utf-8",
         )
-        print(f"✅ [LIVE SNAPSHOT COMPLETED] Đã lưu tại: {target_dir.relative_to(ROOT_DIR)}")
-        print(f"👉 Xem diff với hiện tại: python scripts/snapshot.py diff {target_dir.name}")
+        print(
+            f"✅ [LIVE SNAPSHOT COMPLETED] Đã lưu tại: {target_dir.relative_to(ROOT_DIR)}"
+        )
+        print(
+            f"👉 Xem diff với hiện tại: python scripts/snapshot.py diff {target_dir.name}"
+        )
         return target_dir
     else:
         ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
@@ -133,7 +147,9 @@ def create_snapshot(tag: str = "auto", as_dir: bool = False) -> Path:
                 if item_path.exists():
                     tar.add(item_path, arcname=item, filter=filter_tar)
 
-        print(f"✅ [ARCHIVE SNAPSHOT COMPLETED] Đã lưu tại: {archive_path.relative_to(ROOT_DIR)}")
+        print(
+            f"✅ [ARCHIVE SNAPSHOT COMPLETED] Đã lưu tại: {archive_path.relative_to(ROOT_DIR)}"
+        )
         return archive_path
 
 
@@ -152,24 +168,39 @@ def list_snapshots():
 
     # 1. Live Directory Snapshots
     if LIVE_DIR.exists():
-        live_snaps = sorted([d for d in LIVE_DIR.iterdir() if d.is_dir() and not d.name.startswith(".")],
-                            key=lambda d: d.stat().st_mtime, reverse=True)
+        live_snaps = sorted(
+            [
+                d
+                for d in LIVE_DIR.iterdir()
+                if d.is_dir() and not d.name.startswith(".")
+            ],
+            key=lambda d: d.stat().st_mtime,
+            reverse=True,
+        )
         if live_snaps:
             has_any = True
-            print("  --- 📁 LIVE DIRECTORY SNAPSHOTS (.snapshots/ - Hỗ trợ Diff & Browse) ---")
+            print(
+                "  --- 📁 LIVE DIRECTORY SNAPSHOTS (.snapshots/ - Hỗ trợ Diff & Browse) ---"
+            )
             for s in live_snaps:
-                mtime = datetime.datetime.fromtimestamp(s.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+                mtime = datetime.datetime.fromtimestamp(s.stat().st_mtime).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
                 print(f"  [{idx:2d}] (DIR) {s.name:<45} (Tạo lúc: {mtime})")
                 idx += 1
 
     # 2. Archive Snapshots
     if ARCHIVE_DIR.exists():
-        tar_snaps = sorted(ARCHIVE_DIR.glob("*.tar.gz"), key=lambda f: f.stat().st_mtime, reverse=True)
+        tar_snaps = sorted(
+            ARCHIVE_DIR.glob("*.tar.gz"), key=lambda f: f.stat().st_mtime, reverse=True
+        )
         if tar_snaps:
             has_any = True
             print("  --- 📦 COMPRESSED ARCHIVES (dist/snapshots/*.tar.gz) ---")
             for s in tar_snaps:
-                mtime = datetime.datetime.fromtimestamp(s.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+                mtime = datetime.datetime.fromtimestamp(s.stat().st_mtime).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
                 size_kb = s.stat().st_size / 1024
                 print(f"  [{idx:2d}] (TAR) {s.name:<45} ({size_kb:6.1f} KB | {mtime})")
                 idx += 1
@@ -197,6 +228,7 @@ def diff_snapshot(target_name: str):
     print(f"\n🔍 [DIFF] So sánh hiện tại với Snapshot: '{target_dir.name}'...")
 
     import filecmp
+
     modified, added, deleted = [], [], []
 
     for root, dirs, files in os.walk(target_dir):
@@ -227,7 +259,9 @@ def diff_snapshot(target_name: str):
                 if not p1.exists():
                     added.append(str(rel / f))
 
-    print(f"📊 Kết quả đối soát: {len(modified)} sửa đổi, {len(added)} tạo mới, {len(deleted)} bị xóa.")
+    print(
+        f"📊 Kết quả đối soát: {len(modified)} sửa đổi, {len(added)} tạo mới, {len(deleted)} bị xóa."
+    )
     for m in modified[:15]:
         print(f"  📝 [MODIFIED] {m}")
     for a in added[:15]:
@@ -243,7 +277,9 @@ def restore_snapshot(target_name: str) -> bool:
     # 1. Kiểm tra live directory trước
     target_live = None
     if LIVE_DIR.exists():
-        matches = [d for d in LIVE_DIR.iterdir() if d.is_dir() and target_name in d.name]
+        matches = [
+            d for d in LIVE_DIR.iterdir() if d.is_dir() and target_name in d.name
+        ]
         if matches:
             target_live = matches[0]
 
@@ -258,7 +294,9 @@ def restore_snapshot(target_name: str) -> bool:
         print(f"❌ Không tìm thấy bản snapshot nào khớp với từ khóa: '{target_name}'")
         return False
 
-    print("🛡️ [Safety Precaution] Đang tự động lưu snapshot dự phòng 'pre_restore_backup'...")
+    print(
+        "🛡️ [Safety Precaution] Đang tự động lưu snapshot dự phòng 'pre_restore_backup'..."
+    )
     create_snapshot("pre_restore_backup", as_dir=False)
 
     if target_live:
@@ -271,7 +309,9 @@ def restore_snapshot(target_name: str) -> bool:
                     if dst_item.exists():
                         shutil.rmtree(dst_item, ignore_errors=True)
                     shutil.copytree(src_item, dst_item, dirs_exist_ok=True)
-            print(f"✅ [ROLLBACK COMPLETED] Khôi phục thành công từ Live Snapshot: {target_live.name}!")
+            print(
+                f"✅ [ROLLBACK COMPLETED] Khôi phục thành công từ Live Snapshot: {target_live.name}!"
+            )
             return True
         except Exception as e:
             print(f"❌ Lỗi khi khôi phục snapshot: {e}")
@@ -281,7 +321,9 @@ def restore_snapshot(target_name: str) -> bool:
         try:
             with tarfile.open(target_tar, "r:gz") as tar:
                 tar.extractall(path=ROOT_DIR)
-            print(f"✅ [ROLLBACK COMPLETED] Khôi phục thành công từ Archive: {target_tar.name}!")
+            print(
+                f"✅ [ROLLBACK COMPLETED] Khôi phục thành công từ Archive: {target_tar.name}!"
+            )
             return True
         except Exception as e:
             print(f"❌ Lỗi khi khôi phục archive: {e}")
@@ -292,7 +334,9 @@ def clean_snapshots(keep_latest: int = 3, clean_all: bool = False) -> None:
     """Xóa các bản snapshot cũ."""
     # Clean archives
     if ARCHIVE_DIR.exists():
-        archives = sorted(ARCHIVE_DIR.glob("*.tar.gz"), key=lambda f: f.stat().st_mtime, reverse=True)
+        archives = sorted(
+            ARCHIVE_DIR.glob("*.tar.gz"), key=lambda f: f.stat().st_mtime, reverse=True
+        )
         to_del = archives if clean_all else archives[keep_latest:]
         for a in to_del:
             print(f"🗑️ Đang xóa archive snapshot cũ: {a.name}")
@@ -300,8 +344,15 @@ def clean_snapshots(keep_latest: int = 3, clean_all: bool = False) -> None:
 
     # Clean live directories
     if LIVE_DIR.exists():
-        live_dirs = sorted([d for d in LIVE_DIR.iterdir() if d.is_dir() and not d.name.startswith(".")],
-                           key=lambda d: d.stat().st_mtime, reverse=True)
+        live_dirs = sorted(
+            [
+                d
+                for d in LIVE_DIR.iterdir()
+                if d.is_dir() and not d.name.startswith(".")
+            ],
+            key=lambda d: d.stat().st_mtime,
+            reverse=True,
+        )
         to_del_dir = live_dirs if clean_all else live_dirs[keep_latest:]
         for d in to_del_dir:
             print(f"🗑️ Đang xóa live snapshot cũ: {d.name}")
@@ -311,19 +362,29 @@ def clean_snapshots(keep_latest: int = 3, clean_all: bool = False) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Chụp ảnh nhanh & khôi phục an toàn (Snapshot & Rollback).")
+    parser = argparse.ArgumentParser(
+        description="Chụp ảnh nhanh & khôi phục an toàn (Snapshot & Rollback)."
+    )
     subparsers = parser.add_subparsers(dest="command")
 
     # take
     take_parser = subparsers.add_parser("take", help="Tạo snapshot mới")
-    take_parser.add_argument("name", nargs="?", default="manual", help="Tag tên snapshot")
-    take_parser.add_argument("--dir", action="store_true", help="Lưu dạng thư mục sống uncompressed (.snapshots/)")
+    take_parser.add_argument(
+        "name", nargs="?", default="manual", help="Tag tên snapshot"
+    )
+    take_parser.add_argument(
+        "--dir",
+        action="store_true",
+        help="Lưu dạng thư mục sống uncompressed (.snapshots/)",
+    )
 
     # list
     subparsers.add_parser("list", help="Liệt kê danh sách snapshot")
 
     # diff
-    diff_parser = subparsers.add_parser("diff", help="So sánh thay đổi với live snapshot")
+    diff_parser = subparsers.add_parser(
+        "diff", help="So sánh thay đổi với live snapshot"
+    )
     diff_parser.add_argument("name", help="Tên hoặc từ khóa snapshot cần diff")
 
     # restore
@@ -332,11 +393,23 @@ def main():
 
     # clean
     clean_parser = subparsers.add_parser("clean", help="Dọn dẹp snapshot cũ")
-    clean_parser.add_argument("--keep", type=int, default=3, help="Số bản snapshot mới nhất giữ lại")
-    clean_parser.add_argument("--all", action="store_true", help="Xóa sạch toàn bộ snapshots")
+    clean_parser.add_argument(
+        "--keep", type=int, default=3, help="Số bản snapshot mới nhất giữ lại"
+    )
+    clean_parser.add_argument(
+        "--all", action="store_true", help="Xóa sạch toàn bộ snapshots"
+    )
 
     # Cú pháp ngắn: python scripts/snapshot.py [tag]
-    if len(sys.argv) > 1 and sys.argv[1] not in ["take", "list", "diff", "restore", "clean", "-h", "--help"]:
+    if len(sys.argv) > 1 and sys.argv[1] not in [
+        "take",
+        "list",
+        "diff",
+        "restore",
+        "clean",
+        "-h",
+        "--help",
+    ]:
         create_snapshot(sys.argv[1], as_dir=False)
         return
 

@@ -175,7 +175,7 @@ AI-Vibe-Coding/
 ├── alembic.ini                              # Cấu hình database migrations
 ├── .env.example                             # Biến môi trường mẫu
 │
-├── .agents/                                 # Hệ sinh thái Native Antigravity 2.0
+├── .agent/                                 # Hệ sinh thái Native Antigravity 2.0
 │   ├── agents/                              # 15 Subagents chuyên trách (.md) + 5 Squad Orchestrators
 │   ├── rules/                               # Quy chuẩn code, an ninh, review criteria
 │   └── skills/                              # Kỹ năng nghiệp vụ chuyên biệt (SKILL.md)

@@ -26,9 +26,17 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # Đảm bảo console UTF-8 trên Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 try:
@@ -41,6 +49,7 @@ try:
     from rich.panel import Panel
     from rich.prompt import Prompt
     from rich.table import Table
+
     console = Console()
     HAS_RICH = True
 except ImportError:
@@ -107,7 +116,7 @@ def generate_gate_review(
     feature_slug: str = "default",
     status: str = "PENDING",
     reviewer: str = "Product Owner / Tech Lead",
-    feedback: str = ""
+    feedback: str = "",
 ) -> Path:
     normalized_key = GATE_MAP.get(str(gate_key_input).lower(), "gate_1_client_signoff")
     gates_config = load_quality_gates()
@@ -129,17 +138,29 @@ def generate_gate_review(
         status_icon = "✅ Sẵn sàng" if exists else "⚠️ Chưa tạo"
         size_str = f"{p.stat().st_size:,} bytes" if exists else "N/A"
         rel_path = p.relative_to(BASE_DIR) if p.is_relative_to(BASE_DIR) else p
-        artifact_rows.append(f"| {idx} | [{p.name}]({rel_path}) | `{rel_path}` | {size_str} | {status_icon} |")
+        artifact_rows.append(
+            f"| {idx} | [{p.name}]({rel_path}) | `{rel_path}` | {size_str} | {status_icon} |"
+        )
 
-    table_md = "\n".join(artifact_rows) if artifact_rows else "| - | Không có artifact cụ thể | - | - | - |"
+    table_md = (
+        "\n".join(artifact_rows)
+        if artifact_rows
+        else "| - | Không có artifact cụ thể | - | - | - |"
+    )
 
     checklist_rows = []
     for item in checklist:
         checked = "x" if status == "APPROVED" else " "
         mandatory_tag = " *(Bắt buộc)*" if item.get("mandatory") else ""
-        checklist_rows.append(f"- [{checked}] **[{item.get('id', 'ITEM')}]** {item.get('item', '')}{mandatory_tag}")
+        checklist_rows.append(
+            f"- [{checked}] **[{item.get('id', 'ITEM')}]** {item.get('item', '')}{mandatory_tag}"
+        )
 
-    checklist_md = "\n".join(checklist_rows) if checklist_rows else "- [ ] Tiêu chuẩn kiểm tra đạt yêu cầu"
+    checklist_md = (
+        "\n".join(checklist_rows)
+        if checklist_rows
+        else "- [ ] Tiêu chuẩn kiểm tra đạt yêu cầu"
+    )
 
     now_iso = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -185,7 +206,9 @@ def generate_gate_review(
     return target_file
 
 
-def run_interactive_review(gate_key_input: str, feature_slug: str, reviewer: str = "Tech Lead") -> Tuple[str, str]:
+def run_interactive_review(
+    gate_key_input: str, feature_slug: str, reviewer: str = "Tech Lead"
+) -> Tuple[str, str]:
     """Chạy quy trình phê duyệt tương tác Human-in-the-Loop trực tiếp từ Terminal."""
     normalized_key = GATE_MAP.get(str(gate_key_input).lower(), "gate_1_client_signoff")
     gates_config = load_quality_gates()
@@ -219,21 +242,34 @@ def run_interactive_review(gate_key_input: str, feature_slug: str, reviewer: str
 
     if choice == "1":
         if HAS_RICH and console:
-            feedback = Prompt.ask("Ghi chú phê duyệt", default="Đã phê duyệt, đạt chuẩn kỹ thuật.")
+            feedback = Prompt.ask(
+                "Ghi chú phê duyệt", default="Đã phê duyệt, đạt chuẩn kỹ thuật."
+            )
         else:
-            feedback = input("Ghi chú phê duyệt [Đã phê duyệt, đạt chuẩn kỹ thuật]: ").strip() or "Đã phê duyệt, đạt chuẩn kỹ thuật."
+            feedback = (
+                input("Ghi chú phê duyệt [Đã phê duyệt, đạt chuẩn kỹ thuật]: ").strip()
+                or "Đã phê duyệt, đạt chuẩn kỹ thuật."
+            )
         status = "APPROVED"
     elif choice == "2":
         if HAS_RICH and console:
             feedback = Prompt.ask("Nội dung yêu cầu sửa đổi chi tiết")
         else:
-            feedback = input("Nội dung yêu cầu sửa đổi chi tiết: ").strip() or "Cần điều chỉnh theo phản hồi của Tech Lead."
+            feedback = (
+                input("Nội dung yêu cầu sửa đổi chi tiết: ").strip()
+                or "Cần điều chỉnh theo phản hồi của Tech Lead."
+            )
         status = "REVISION_REQUESTED"
     else:
         if HAS_RICH and console:
-            feedback = Prompt.ask("Lý do từ chối", default="Không đạt tiêu chí nghiệm thu.")
+            feedback = Prompt.ask(
+                "Lý do từ chối", default="Không đạt tiêu chí nghiệm thu."
+            )
         else:
-            feedback = input("Lý do từ chối [Không đạt tiêu chí nghiệm thu]: ").strip() or "Không đạt tiêu chí nghiệm thu."
+            feedback = (
+                input("Lý do từ chối [Không đạt tiêu chí nghiệm thu]: ").strip()
+                or "Không đạt tiêu chí nghiệm thu."
+            )
         status = "REJECTED"
 
     # Sinh review markdown
@@ -242,20 +278,31 @@ def run_interactive_review(gate_key_input: str, feature_slug: str, reviewer: str
         feature_slug=feature_slug,
         status=status,
         reviewer=reviewer,
-        feedback=feedback
+        feedback=feedback,
     )
 
     # Tự động lưu checkpoint
     checkpoint_script = BASE_DIR / "scripts" / "checkpoint.py"
     if checkpoint_script.exists():
         try:
-            subprocess.run([
-                sys.executable, str(checkpoint_script), "save",
-                "--phase", f"gate_{gate_num}",
-                "--status", status,
-                "--note", f"Gate {gate_num} {status}: {feedback[:50]}"
-            ], capture_output=True, text=True)
-            print(f"💾 Đã tự động lưu Checkpoint cho Gate {gate_num} (Trạng thái: {status})")
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(checkpoint_script),
+                    "save",
+                    "--phase",
+                    f"gate_{gate_num}",
+                    "--status",
+                    status,
+                    "--note",
+                    f"Gate {gate_num} {status}: {feedback[:50]}",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            print(
+                f"💾 Đã tự động lưu Checkpoint cho Gate {gate_num} (Trạng thái: {status})"
+            )
         except Exception as e:
             print(f"⚠️ Không thể lưu checkpoint tự động: {e}")
 
@@ -263,21 +310,40 @@ def run_interactive_review(gate_key_input: str, feature_slug: str, reviewer: str
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sinh biên bản Gate Review & Duyệt tương tác cho AI-Vibe-Coding")
-    parser.add_argument("--gate", required=True, help="Số thứ tự hoặc mã Gate (1, 2, 3 hoặc gate_1_client_signoff)")
-    parser.add_argument("--feature", default="motocare-booking", help="Slug của feature/specs")
-    parser.add_argument("--status", choices=["PENDING", "APPROVED", "REVISION_REQUESTED", "REJECTED"], default="PENDING", help="Trạng thái phê duyệt")
-    parser.add_argument("--reviewer", default="Product Owner / Tech Lead", help="Tên hoặc vai trò người ký duyệt")
+    parser = argparse.ArgumentParser(
+        description="Sinh biên bản Gate Review & Duyệt tương tác cho AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--gate",
+        required=True,
+        help="Số thứ tự hoặc mã Gate (1, 2, 3 hoặc gate_1_client_signoff)",
+    )
+    parser.add_argument(
+        "--feature", default="motocare-booking", help="Slug của feature/specs"
+    )
+    parser.add_argument(
+        "--status",
+        choices=["PENDING", "APPROVED", "REVISION_REQUESTED", "REJECTED"],
+        default="PENDING",
+        help="Trạng thái phê duyệt",
+    )
+    parser.add_argument(
+        "--reviewer",
+        default="Product Owner / Tech Lead",
+        help="Tên hoặc vai trò người ký duyệt",
+    )
     parser.add_argument("--feedback", default="", help="Nội dung nhận xét / phản hồi")
-    parser.add_argument("--interactive", action="store_true", help="Chạy chế độ duyệt tương tác trực tiếp trên Terminal")
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Chạy chế độ duyệt tương tác trực tiếp trên Terminal",
+    )
 
     args = parser.parse_args()
 
     if args.interactive:
         run_interactive_review(
-            gate_key_input=args.gate,
-            feature_slug=args.feature,
-            reviewer=args.reviewer
+            gate_key_input=args.gate, feature_slug=args.feature, reviewer=args.reviewer
         )
     else:
         generate_gate_review(
@@ -285,7 +351,7 @@ def main():
             feature_slug=args.feature,
             status=args.status,
             reviewer=args.reviewer,
-            feedback=args.feedback
+            feedback=args.feedback,
         )
 
 

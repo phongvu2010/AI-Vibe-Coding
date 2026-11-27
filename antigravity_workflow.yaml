@@ -1,25 +1,29 @@
 version: "2.0"
 pipeline_name: "ai_vibe_coding_automated_flow"
-description: "Pipeline tự động hóa phát triển Full-Stack theo template AI-Vibe-Coding"
+description: "Pipeline tự động hóa phát triển Full-Stack theo template AI-Vibe-Coding (đồng bộ RACI AGENTS.md)"
 
 # Thiết lập ngữ cảnh chung áp dụng cho mọi Agent
 global_rules:
-  - ".agents/rules/coding_standards.md"
-  - ".agents/rules/security_guardrails.md"
-  - ".agents/rules/review_criteria.md"
+  - ".agent/rules/coding_standards.md"
+  - ".agent/rules/security_guardrails.md"
+  - ".agent/rules/review_criteria.md"
 
 stages:
-  # Giai đoạn 1: Làm rõ yêu cầu & Giao diện
+  # Giai đoạn 1: Làm rõ yêu cầu & Giao diện (Sub-Team 1)
   - stage_id: "discovery"
     name: "Requirements & Specification"
     agents:
+      - id: "account_lead"
+        role_file: ".agent/agents/account-lead.md"
+        input: "context.user_brief"
       - id: "lead_ba"
-        role_file: ".agents/agents/lead-ba.md"
-        skill_dir: ".agents/skills/requirement_elicitation"
+        role_file: ".agent/agents/lead-ba.md"
+        skill_dir: ".agent/skills/requirement_elicitation"
+        depends_on: ["account_lead"]
         input: "context.user_brief"
         output_file: "docs/specs/${feature_name}/prd.md"
       - id: "uiux_designer"
-        role_file: ".agents/agents/uiux-designer.md"
+        role_file: ".agent/agents/uiux-designer.md"
         depends_on: ["lead_ba"]
         input: "docs/specs/${feature_name}/prd.md"
         output_file: "docs/specs/${feature_name}/ui_ux_spec.md"
@@ -29,77 +33,102 @@ stages:
         - "docs/specs/${feature_name}/prd.md"
         - "docs/specs/${feature_name}/ui_ux_spec.md"
 
-  # Giai đoạn 2: Thiết kế kỹ thuật & Khóa Contract
+  # Giai đoạn 2: Thiết kế kỹ thuật & Khóa Contract (Sub-Team 2)
   - stage_id: "architecture"
     name: "Architecture & API Contract Design"
     agents:
       - id: "system_architect"
-        role_file: ".agents/agents/system-architect.md"
-        input: 
+        role_file: ".agent/agents/system-architect.md"
+        input:
           - "docs/specs/${feature_name}/prd.md"
           - "docs/specs/${feature_name}/ui_ux_spec.md"
         output_files:
-          - "docs/specs/${feature_name}/plan.md"
-          - "docs/specs/openapi.json"
-      - id: "db_dev"
-        role_file: ".agents/agents/db-dev.md"
-        skill_dir: ".agents/skills/db_sqlalchemy_alembic"
+          - "docs/specs/${feature_name}/erd.mermaid"
+      - id: "security_architect"
+        role_file: ".agent/agents/security-architect.md"
+        skill_dir: ".agent/skills/threat_modeling_stride"
         depends_on: ["system_architect"]
-        input: "docs/specs/${feature_name}/plan.md"
-        action: "generate_migrations"
-    gate:
-      type: "shell_command"
-      commands:
-        - "python scripts/verify_contracts.py"
-        - "python scripts/verify_migrations.py"
-      on_failure: "retry_agent:system_architect"
-
-  # Giai đoạn 3: Viết mã nguồn (Dev Squad)
-  - stage_id: "implementation"
-    name: "Full-Stack Development"
-    agents:
-      - id: "backend_dev"
-        role_file: ".agents/agents/backend-dev.md"
-        skill_dir: ".agents/skills/backend_fastapi_clean"
         input:
-          - "docs/specs/openapi.json"
+          - "docs/specs/${feature_name}/prd.md"
+          - "docs/specs/${feature_name}/erd.mermaid"
+        output_files:
+          - "docs/specs/${feature_name}/security_architecture.md"
+      - id: "tech_planner"
+        role_file: ".agent/agents/tech-planner.md"
+        skill_dir: ".agent/skills/contract_synchronizer"
+        depends_on: ["system_architect", "security_architect"]
+        input:
+          - "docs/specs/${feature_name}/prd.md"
+          - "docs/specs/${feature_name}/erd.mermaid"
+          - "docs/specs/${feature_name}/security_architecture.md"
+        output_files:
           - "docs/specs/${feature_name}/plan.md"
-        targets:
-          - "src/backend/app/"
-          - "src/db/models/"
-      - id: "frontend_dev"
-        role_file: ".agents/agents/frontend-dev.md"
-        skill_dir: ".agents/skills/frontend_nextjs_tailwind"
+          - "docs/specs/${feature_name}/openapi.yaml"
+    gate:
+      type: "file_exists"
+      required_files:
+        - "docs/specs/${feature_name}/plan.md"
+        - "docs/specs/${feature_name}/openapi.yaml"
+        - "docs/specs/${feature_name}/erd.mermaid"
+
+  # Giai đoạn 3: Viết mã nguồn 2-Wave (Sub-Team 3 - Strict Path Partitioning)
+  - stage_id: "implementation"
+    name: "Full-Stack Development (Wave 1 Parallel -> Wave 2 Integration)"
+    agents:
+      - id: "db_dev"
+        role_file: ".agent/agents/db-dev.md"
+        skill_dir: ".agent/skills/db_sqlalchemy_alembic"
         input:
-          - "docs/specs/openapi.json"
+          - "docs/specs/${feature_name}/plan.md"
+          - "docs/specs/${feature_name}/erd.mermaid"
+        targets:
+          - "src/db/"
+      - id: "frontend_dev"
+        role_file: ".agent/agents/frontend-dev.md"
+        skill_dir: ".agent/skills/frontend_nextjs_tailwind"
+        input:
+          - "docs/specs/${feature_name}/openapi.yaml"
+          - "docs/specs/${feature_name}/plan.md"
           - "docs/specs/${feature_name}/ui_ux_spec.md"
         targets:
-          - "src/frontend/src/"
+          - "src/frontend/"
+          - "src/mobile/"
+      - id: "backend_dev"
+        role_file: ".agent/agents/backend-dev.md"
+        skill_dir: ".agent/skills/backend_fastapi_clean"
+        depends_on: ["db_dev"]
+        input:
+          - "docs/specs/${feature_name}/openapi.yaml"
+          - "docs/specs/${feature_name}/plan.md"
+        targets:
+          - "src/backend/"
     gate:
       type: "shell_command"
       commands:
-        - "pytest src/backend/tests"
-        - "python scripts/verify_contracts.py"
+        - "python scripts/verify_contracts.py ${feature_name}"
+        - "python scripts/verify_migrations.py"
+        - "pytest src/backend/tests src/db/tests"
       on_failure: "rollback_and_notify"
 
-  # Giai đoạn 4: Kiểm định & Đóng gói
+  # Giai đoạn 4: Kiểm định & Đóng gói (Sub-Team 4 & 5)
   - stage_id: "verification_and_release"
     name: "QA Review & Release"
     agents:
-      - id: "code_reviewer"
-        role_file: ".agents/agents/code-reviewer.md"
-        action: "audit_code_changes"
       - id: "qa_tester"
-        role_file: ".agents/agents/qa-tester.md"
-        skill_dir: ".agents/skills/test_runner_suite"
+        role_file: ".agent/agents/qa-tester.md"
+        skill_dir: ".agent/skills/test_runner_suite"
         action: "run_full_integration_tests"
+      - id: "code_reviewer"
+        role_file: ".agent/agents/code-reviewer.md"
+        depends_on: ["qa_tester"]
+        action: "audit_code_changes"
       - id: "release_engineer"
-        role_file: ".agents/agents/release-engineer.md"
-        skill_dir: ".agents/skills/release_packager"
+        role_file: ".agent/agents/release-engineer.md"
+        skill_dir: ".agent/skills/release_packager"
         depends_on: ["qa_tester", "code_reviewer"]
         action: "package_bundle"
     gate:
       type: "shell_command"
       commands:
         - "python scripts/smoke_test.py"
-        - "python scripts/bundle_release.py"
+        - "python scripts/bundle_release.py --feature ${feature_name}"

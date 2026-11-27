@@ -21,9 +21,17 @@ import sys
 from pathlib import Path
 
 # Đảm bảo console UTF-8 trên Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -67,7 +75,9 @@ def print_status() -> None:
         print("   • Nền tảng:  iOS & Android")
         print("   • Trạng thái: ✅ Đang hoạt động")
     else:
-        print("   • Trạng thái: ℹ️ Chưa kích hoạt (chạy: python scripts/setup_frontend.py --add-mobile)")
+        print(
+            "   • Trạng thái: ℹ️ Chưa kích hoạt (chạy: python scripts/setup_frontend.py --add-mobile)"
+        )
 
     print("\n" + "=" * 68)
 
@@ -126,10 +136,14 @@ def add_mobile() -> bool:
             else:
                 shutil.copy2(item, dest)
 
-        print("✅ Ứng dụng Mobile React Native (Expo + NativeWind) đã sẵn sàng tại src/mobile/!")
+        print(
+            "✅ Ứng dụng Mobile React Native (Expo + NativeWind) đã sẵn sàng tại src/mobile/!"
+        )
         print("👉 Bước tiếp theo:")
         print("   1. Cài đặt dependencies: npm --prefix src/mobile install")
-        print("   2. Khởi chạy app:        npm --prefix src/mobile run start (hoặc npx expo start)")
+        print(
+            "   2. Khởi chạy app:        npm --prefix src/mobile run start (hoặc npx expo start)"
+        )
         return True
     except Exception as e:
         print(f"❌ Lỗi khi thiết lập mobile: {e}")
@@ -137,10 +151,24 @@ def add_mobile() -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Quản lý cấu hình Frontend & Mobile cho AI-Vibe-Coding")
-    parser.add_argument("--status", action="store_true", help="Hiển thị trạng thái cấu hình client hiện tại")
-    parser.add_argument("--preset", choices=["nextjs", "vite"], help="Chuyển đổi preset Web frontend (nextjs hoặc vite)")
-    parser.add_argument("--add-mobile", action="store_true", help="Khởi tạo ứng dụng di động React Native trong src/mobile/")
+    parser = argparse.ArgumentParser(
+        description="Quản lý cấu hình Frontend & Mobile cho AI-Vibe-Coding"
+    )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Hiển thị trạng thái cấu hình client hiện tại",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=["nextjs", "vite"],
+        help="Chuyển đổi preset Web frontend (nextjs hoặc vite)",
+    )
+    parser.add_argument(
+        "--add-mobile",
+        action="store_true",
+        help="Khởi tạo ứng dụng di động React Native trong src/mobile/",
+    )
 
     args = parser.parse_args()
 

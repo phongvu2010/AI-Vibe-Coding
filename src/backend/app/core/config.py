@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev_secret_key_vibe_coding_antigravity_2026")
+    SECRET_KEY: str = os.getenv(
+        "SECRET_KEY", "dev_secret_key_vibe_coding_antigravity_2026"
+    )
 
     # API Prefix (hỗ trợ cả API_V1_STR và API_V1_PREFIX)
     API_V1_STR: str = os.getenv("API_V1_STR", os.getenv("API_V1_PREFIX", "/api/v1"))

@@ -128,7 +128,7 @@ help:
 	@echo ""
 	@echo "  --- 🧠 HỆ THỐNG & MÔ HÌNH AI ---"
 	@echo "  make models          : Hiển thị Ma Trận Phân Bổ Mô Hình AI & Tối Ưu Chi Phí Token"
-	@echo "  make agents-check    : Xác thực toàn bộ Subagents & Squad specs trong .agents/agents/"
+	@echo "  make agents-check    : Xác thực toàn bộ Subagents & Squad specs trong .agent/agents/"
 	@echo "  make agents-list     : Liệt kê danh sách và vai trò của các Subagents & Squads"
 	@echo ""
 	@echo "  --- 🐳 DOCKER & CONTAINERIZATION ---"

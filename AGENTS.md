@@ -77,12 +77,12 @@ Hệ thống cho phép Tech Lead linh hoạt lựa chọn 1 trong 3 chế độ 
 | Subagent ID | Tên vai trò | Thư mục sở hữu (Ownership) | Lệnh được phép (Whitelist) | Lệnh cấm tuyệt đối (Blacklist) | Model Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Tech Lead** | Main Agent (Orchestrator) | Toàn bộ dự án | `invoke_subagent`, `send_message`, `manage_subagents`, cập nhật `pyproject.toml`, `package.json`, `docker-compose.yml`, `git commit` | `git reset --hard`, `git push --force` | `inherit` |
-| **`account-lead`** | Client Liaison Lead | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `flash` |
-| **`lead-ba`** (`@ba`) | Principal BA | `docs/specs/<slug>/` | `ask_question`, `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `pro` |
-| **`uiux-designer`** | UI/UX Designer | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `flash` |
-| **`system-architect`**| System Architect | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `pro` |
-| **`security-architect`**| Security Specialist | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `pro` |
-| **`tech-planner`** (`@planner`)| Technical Planner | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm chạy shell commands, cấm sửa code | `pro` |
+| **`account-lead`** | Client Liaison Lead | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `flash` |
+| **`lead-ba`** (`@ba`) | Principal BA | `docs/specs/<slug>/` | `ask_question`, `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `pro` |
+| **`uiux-designer`** | UI/UX Designer | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `flash` |
+| **`system-architect`**| System Architect | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `pro` |
+| **`security-architect`**| Security Specialist | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `pro` |
+| **`tech-planner`** (`@planner`)| Technical Planner | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm chạy shell commands, cấm sửa code | `pro` |
 | **`db-dev`** | Database Specialist | `src/db/` | `python -m ruff check src/db/`, `python -m py_compile src/db/...`, `alembic` | Cấm `rm -rf`, cấm sửa `pyproject.toml`, cấm ghi file ngoài `src/db/` | `inherit` |
 | **`frontend-dev`** | Frontend & Mobile Dev | `src/frontend/`, `src/mobile/` | `npm --prefix src/frontend run typecheck`, `run lint`, `run build`, `npm --prefix src/mobile run typecheck`, `python scripts/setup_frontend.py` | Cấm `npm install` trần, cấm sửa `package.json`, cấm ghi file ngoài frontend/mobile | `inherit` |
 | **`backend-dev`** | Backend Specialist | `src/backend/` | `python -m ruff check src/backend/`, `python -m py_compile src/backend/...` | Cấm `pip install` trần, cấm sửa `pyproject.toml`, cấm ghi ngoài `src/backend/` | `inherit` |
@@ -90,8 +90,8 @@ Hệ thống cho phép Tech Lead linh hoạt lựa chọn 1 trong 3 chế độ 
 | **`qa-tester`** | Automated QA Tester | `docs/specs/`, `tests/` | `python scripts/smoke_test.py`, `python scripts/verify_contracts.py`, `python scripts/verify_migrations.py`, `pytest`, `npm run typecheck` | Cấm tự ý sửa đổi mã nguồn nghiệp vụ `src/` | `flash` |
 | **`code-reviewer`** | Principal Reviewer | `docs/specs/` | `git status --short`, `git diff --stat`, `git diff -- src/ docs/` | Cấm sửa code, cấm tạo git commit | `pro` |
 | **`release-engineer`**| Release Engineer | `dist/`, `scripts/` | `python scripts/bundle_release.py`, `git tag` | Cấm sửa code nghiệp vụ | `flash_lite`|
-| **`tech-writer`** | Technical Writer | `docs/specs/`, `docs/company/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm sửa code, cấm chạy lệnh shell | `flash_lite`|
-| **`handover-lead`** | Client Handover Lead | `docs/specs/<slug>/` | `view_file`, `write_to_file`, `replace_file_content` | Cấm sửa code, cấm chạy lệnh shell | `flash` |
+| **`tech-writer`** | Technical Writer | `docs/specs/`, `docs/company/` | `read_file`, `write_file`, `edit_file` | Cấm sửa code, cấm chạy lệnh shell | `flash_lite`|
+| **`handover-lead`** | Client Handover Lead | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` | Cấm sửa code, cấm chạy lệnh shell | `flash` |
 | **`fast-track-squad`** | Tactical Agile Squad | `src/` | `python scripts/verify_contracts.py`, `pytest`, `npm run typecheck`, sửa code trong `src/` | Cấm xóa volume dữ liệu, cấm `git reset --hard` | `flash` |
 
 ### 2.1. Rào Chắn Thực Thi Dòng Lệnh Phân Quyền (Role-Based Command Whitelist)
@@ -105,7 +105,7 @@ Hệ thống cho phép Tech Lead linh hoạt lựa chọn 1 trong 3 chế độ 
 
 Mỗi tác tử chỉ được phép thực thi các lệnh trong danh mục whitelist tương ứng:
 - **`lead-ba` / `ba` & `tech-planner` / `planner` & `account-lead` & `uiux-designer` & `system-architect` & `security-architect`**:
-  - Chỉ sử dụng công cụ phỏng vấn (`ask_question`) và công cụ đọc/ghi file: `view_file`, `write_to_file`, `replace_file_content`.
+  - Chỉ sử dụng công cụ phỏng vấn (`ask_question`) và công cụ đọc/ghi file: `read_file`, `write_file`, `edit_file`.
   - **Tuyệt đối KHÔNG chạy shell commands** làm biến đổi môi trường hoặc mã nguồn.
 - **`db-dev`** (Chỉ thao tác trong `src/db/`):
   - *Windows*: `.\.venv\Scripts\python.exe -m ruff check src/db/`, `.\.venv\Scripts\python.exe -m py_compile src/db/...`, `.\.venv\Scripts\python.exe scripts/verify_migrations.py`, `.\.venv\Scripts\python.exe src/db/seeds/runner.py`, `.\.venv\Scripts\alembic.exe ...`
@@ -169,19 +169,19 @@ Mọi tác tử (kể cả Orchestrator) **tuyệt đối không được phép 
 
 1. **Khởi động Subagent trên Antigravity 2.0**:
    - **Phương Thức 1 (Khuyến Nghị Natively — Triệu hồi Direct Persona qua `self`)**:
-     Tech Lead gọi `invoke_subagent` với `TypeName: "self"`, cấu hình `Role`, `Model` (theo `config/model_router.yaml`) và chỉ đạo subagent nạp vai trò persona cùng rào chắn từ `.agents/agents/<agent-id>.md`:
+     Tech Lead gọi `invoke_subagent` với `TypeName: "self"`, cấu hình `Role`, `Model` (theo `config/model_router.yaml`) và chỉ đạo subagent nạp vai trò persona cùng rào chắn từ `.agent/agents/<agent-id>.md`:
      ```python
      invoke_subagent(
          Subagents=[{
              "TypeName": "self",
              "Role": "Lead Business Analyst",
              "Model": "pro",
-             "Prompt": "Đảm nhiệm vai trò @lead-ba. Đọc cẩm nang tại .agents/agents/lead-ba.md và quy chuẩn .agents/rules/coding_standards.md. Nhiệm vụ: Phỏng vấn 1-3 câu hỏi P0 bằng ask_question và lập PRD cho feature <feature-slug>."
+             "Prompt": "Đảm nhiệm vai trò @lead-ba. Đọc cẩm nang tại .agent/agents/lead-ba.md và quy chuẩn .agent/rules/coding_standards.md. Nhiệm vụ: Phỏng vấn 1-3 câu hỏi P0 bằng ask_question và lập PRD cho feature <feature-slug>."
          }]
      )
      ```
    - **Phương Thức 2 (Dynamic Registration qua `define_subagent`)**:
-     Tech Lead đọc nội dung file `.agents/agents/<agent-id>.md` và gọi `define_subagent` để đăng ký định danh chính thức vào phiên làm việc trước khi gọi `invoke_subagent(TypeName="<agent-id>")`. Xác thực danh sách bằng: `python3 scripts/register_agents.py --validate`.
+     Tech Lead đọc nội dung file `.agent/agents/<agent-id>.md` và gọi `define_subagent` để đăng ký định danh chính thức vào phiên làm việc trước khi gọi `invoke_subagent(TypeName="<agent-id>")`. Xác thực danh sách bằng: `python3 scripts/register_agents.py --validate`.
 
 2. **Theo dõi Tiến độ & Quản Lý Hội Thoại (Squad Conversation ID Registry)**:
    - Antigravity 2.0 tự động kích hoạt resume khi subagent hoàn thành, Tech Lead KHÔNG polling lặp.
@@ -293,7 +293,7 @@ Khi người dùng đưa ra các yêu cầu **sửa lỗi khẩn cấp (bugfix),
            "TypeName": "self",
            "Role": "Tactical Agile Dev",
            "Model": "flash",
-           "Prompt": "Đảm nhiệm vai trò @fast-track-squad. Đọc cẩm nang tại .agents/agents/fast-track-squad.md. Thực hiện task: <mô tả task>. Bỏ qua Gate 1 & 2. Sửa trực tiếp tại src/, sau đó chạy 'python scripts/fast_track.py --verify' để kiểm định."
+           "Prompt": "Đảm nhiệm vai trò @fast-track-squad. Đọc cẩm nang tại .agent/agents/fast-track-squad.md. Thực hiện task: <mô tả task>. Bỏ qua Gate 1 & 2. Sửa trực tiếp tại src/, sau đó chạy 'python scripts/fast_track.py --verify' để kiểm định."
        }]
    )
    ```
@@ -308,7 +308,7 @@ Khi người dùng hoặc Tech Lead muốn kích hoạt nhanh một tác tử ch
 ### 5.1. Mẫu Dispatch cho Business Analyst (`@lead-ba` / `@ba` — Model: `pro`)
 ```markdown
 Đảm nhiệm vai trò @lead-ba (Business Analyst & Requirements Engineer).
-Đọc kỹ chỉ dẫn tại .agents/agents/lead-ba.md và quy tắc .agents/rules/coding_standards.md.
+Đọc kỹ chỉ dẫn tại .agent/agents/lead-ba.md và quy tắc .agent/rules/coding_standards.md.
 Nhiệm vụ:
 1. Tiếp nhận đề bài tính năng: <Mô tả tính năng hoặc đề bài từ khách hàng>.
 2. Nếu có điểm mờ, dùng ask_question đặt tối đa 1-3 câu hỏi P0 then chốt.
@@ -319,7 +319,7 @@ Nhiệm vụ:
 ### 5.2. Mẫu Dispatch cho Technical Planner (`@tech-planner` / `@planner` — Model: `pro`)
 ```markdown
 Đảm nhiệm vai trò @tech-planner (Technical Planner & Contract Architect).
-Đọc kỹ chỉ dẫn tại .agents/agents/tech-planner.md và PRD tại docs/specs/<feature-slug>/prd.md.
+Đọc kỹ chỉ dẫn tại .agent/agents/tech-planner.md và PRD tại docs/specs/<feature-slug>/prd.md.
 Nhiệm vụ:
 1. Thiết kế bản kế hoạch kỹ thuật tại docs/specs/<feature-slug>/plan.md.
 2. Thiết lập bảng Cross-Layer Data Contract Matrix (đồng bộ snake_case 100% giữa DB, Backend, Frontend).
@@ -330,7 +330,7 @@ Nhiệm vụ:
 ### 5.3. Mẫu Dispatch cho Database Specialist (`@db-dev` — Model: `inherit` / `flash`)
 ```markdown
 Đảm nhiệm vai trò @db-dev (Database Specialist Engineer).
-Đọc kỹ cẩm nang tại .agents/agents/db-dev.md, plan.md tại docs/specs/<feature-slug>/plan.md và coding_standards.md.
+Đọc kỹ cẩm nang tại .agent/agents/db-dev.md, plan.md tại docs/specs/<feature-slug>/plan.md và coding_standards.md.
 Nhiệm vụ tại Wave 1:
 1. Tạo Async SQLAlchemy 2.0 Models tại src/db/models/<name>.py (kế thừa UUIDPrimaryKeyMixin, TimestampMixin, mảng JSON default=list, snake_case).
 2. Tạo Repositories tại src/db/repositories/ và cập nhật __init__.py export đầy đủ.
@@ -349,7 +349,7 @@ Nhiệm vụ tại Wave 1:
 ### 5.4. Mẫu Dispatch cho Frontend Dev (`@frontend-dev` — Model: `inherit` / `flash`)
 ```markdown
 Đảm nhiệm vai trò @frontend-dev (Frontend & Mobile Specialist Engineer).
-Đọc kỹ cẩm nang tại .agents/agents/frontend-dev.md và plan.md tại docs/specs/<feature-slug>/plan.md.
+Đọc kỹ cẩm nang tại .agent/agents/frontend-dev.md và plan.md tại docs/specs/<feature-slug>/plan.md.
 Nhiệm vụ tại Wave 1 & Wave 2:
 1. Định nghĩa TypeScript types chuẩn snake_case khớp 100% với plan.md tại src/frontend/src/types/ (hoặc src/mobile/src/types/).
 2. Xây dựng Mock Fixtures phục vụ chạy thử độc lập tại src/frontend/src/lib/api/mocks/.
@@ -362,7 +362,7 @@ Nhiệm vụ tại Wave 1 & Wave 2:
 ```markdown
 Đảm nhiệm vai trò @backend-dev (Backend Specialist Engineer).
 Kích hoạt ngay sau khi vượt qua Handshake Gate.
-Đọc cẩm nang tại .agents/agents/backend-dev.md, plan.md và các models vừa tạo tại src/db/.
+Đọc cẩm nang tại .agent/agents/backend-dev.md, plan.md và các models vừa tạo tại src/db/.
 Nhiệm vụ:
 1. Xây dựng Pydantic v2 schemas (ConfigDict(from_attributes=True), snake_case 100%) tại src/backend/app/schemas/.
 2. Xây dựng Services nghiệp vụ tại src/backend/app/services/ tích hợp dependency injection AsyncSession.
@@ -373,7 +373,7 @@ Nhiệm vụ:
 ### 5.6. Mẫu Dispatch cho QA Tester (`@qa-tester` — Model: `flash`)
 ```markdown
 Đảm nhiệm vai trò @qa-tester (QA & Automated Testing Specialist).
-Đọc cẩm nang tại .agents/agents/qa-tester.md và plan.md.
+Đọc cẩm nang tại .agent/agents/qa-tester.md và plan.md.
 Nhiệm vụ:
 1. Chạy Universal Smoke Test: python scripts/smoke_test.py.
 2. Kiểm tra đồng bộ contract 3 tầng: python scripts/verify_contracts.py <feature-slug>.
@@ -386,7 +386,7 @@ Nhiệm vụ:
 ### 5.7. Mẫu Dispatch cho Code Reviewer (`@code-reviewer` — Model: `pro`)
 ```markdown
 Đảm nhiệm vai trò @code-reviewer (Principal Code Reviewer & Security Auditor).
-Đọc cẩm nang tại .agents/agents/code-reviewer.md và tiêu chuẩn tại .agents/rules/review_criteria.md.
+Đọc cẩm nang tại .agent/agents/code-reviewer.md và tiêu chuẩn tại .agent/rules/review_criteria.md.
 Nhiệm vụ:
 1. Quét biến động file: git status --short && git diff --stat.
 2. Thẩm định mã nguồn tiết kiệm token: git diff -- src/ docs/ ':!*package-lock.json' ':!*.lock' ':!*.min.*'.

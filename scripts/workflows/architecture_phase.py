@@ -22,26 +22,36 @@ async def run_architecture_phase(
     state: SDLCState,
     factory: AgentFactory,
     output_dir: Path,
-    revision_feedback: str = ""
+    revision_feedback: str = "",
 ) -> SDLCState:
     """Thực thi chuyên sâu Sub-Team 2: Architecture, Security & Planning với Structured Output."""
-    console.print("\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 2: ARCHITECTURE & TECHNICAL PLANNING[/bold cyan]")
-    
+    console.print(
+        "\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 2: ARCHITECTURE & TECHNICAL PLANNING[/bold cyan]"
+    )
+
     arch_dir = output_dir / "02_architecture"
     arch_dir.mkdir(parents=True, exist_ok=True)
-    
+
     agent = factory.create_architecture_team(
         state.tech_lead_profile,
         response_schema=ArchitectureResult,
-        subagent_role="system_architect"
+        subagent_role="system_architect",
     )
 
     target_platform = getattr(state, "platform", "auto")
-    platform_hint = f"\nNền tảng Frontend đã chốt: {target_platform.upper()} ({'React Vite / Next.js Web' if target_platform == 'web' else 'React Native Mobile'}). Hãy cấu hình trường frontend_mobile tương ứng." if target_platform in ("web", "mobile") else ""
+    platform_hint = (
+        f"\nNền tảng Frontend đã chốt: {target_platform.upper()} ({'React Vite / Next.js Web' if target_platform == 'web' else 'React Native Mobile'}). Hãy cấu hình trường frontend_mobile tương ứng."
+        if target_platform in ("web", "mobile")
+        else ""
+    )
 
     # Đọc tài liệu đã duyệt từ Gate 1 (PRD.md & user_stories.json) để giữ mạch ngữ cảnh liên tục (Living SDLC Context)
     prd_context = ""
-    prd_path = Path(state.artifacts.get("prd", "")) if state.artifacts.get("prd") else (output_dir / "01_discovery" / "PRD.md")
+    prd_path = (
+        Path(state.artifacts.get("prd", ""))
+        if state.artifacts.get("prd")
+        else (output_dir / "01_discovery" / "PRD.md")
+    )
     if prd_path and prd_path.exists():
         try:
             prd_context = f"\n--- TÀI LIỆU PRD ĐÃ DUYỆT TẠI GATE 1 ---\n{prd_path.read_text(encoding='utf-8')[:4000]}\n"
@@ -49,7 +59,11 @@ async def run_architecture_phase(
             prd_context = ""
 
     stories_context = ""
-    stories_path = Path(state.artifacts.get("user_stories", "")) if state.artifacts.get("user_stories") else (output_dir / "01_discovery" / "user_stories.json")
+    stories_path = (
+        Path(state.artifacts.get("user_stories", ""))
+        if state.artifacts.get("user_stories")
+        else (output_dir / "01_discovery" / "user_stories.json")
+    )
     if stories_path and stories_path.exists():
         try:
             stories_context = f"\n--- USER STORIES (GHERKIN) ĐÃ DUYỆT TẠI GATE 1 ---\n{stories_path.read_text(encoding='utf-8')[:3000]}\n"
@@ -73,21 +87,28 @@ Nhiệm vụ:
 Xuất dữ liệu đúng ArchitectureResult schema.
 """
     model_tag = f"{getattr(agent, 'model', 'N/A')} [{getattr(agent, 'model_tier', 'pro').upper()}]"
-    console.print(f"  [bold yellow]• Thiết kế Kiến trúc & Phân rã DAG Task (Mô hình: {model_tag})...[/bold yellow]")
+    console.print(
+        f"  [bold yellow]• Thiết kế Kiến trúc & Phân rã DAG Task (Mô hình: {model_tag})...[/bold yellow]"
+    )
     async with agent:
         resp = await agent.chat(prompt)
         arch_result: ArchitectureResult = await resp.structured_output()
 
     if not arch_result:
-        raise ValueError("Không thể sinh Structured Output cho Sub-Team 2 Architecture!")
+        raise ValueError(
+            "Không thể sinh Structured Output cho Sub-Team 2 Architecture!"
+        )
 
     # Cập nhật selected_tech_stack vào state
     state.selected_tech_stack = arch_result.tech_stack.model_dump()
 
     # 1. Ghi file architecture_design.md
     arch_doc_path = arch_dir / "architecture_design.md"
-    adrs_md = "\n\n".join(f"### {a.id}: {a.title}\n- **Bối cảnh:** {a.context}\n- **Quyết định:** {a.decision}\n- **Lợi ích:** {a.consequences}" for a in arch_result.adrs)
-    
+    adrs_md = "\n\n".join(
+        f"### {a.id}: {a.title}\n- **Bối cảnh:** {a.context}\n- **Quyết định:** {a.decision}\n- **Lợi ích:** {a.consequences}"
+        for a in arch_result.adrs
+    )
+
     arch_content = f"""# TÀI LIỆU THIẾT KẾ KIẾN TRÚC HỆ THỐNG (SYSTEM ARCHITECTURE)
 **Dự án:** {arch_result.project_name}
 **Phiên bản:** 1.0.0 (Release Candidate)
@@ -148,7 +169,10 @@ Xuất dữ liệu đúng ArchitectureResult schema.
 
     # 4. Ghi file security_architecture.md
     security_path = arch_dir / "security_architecture.md"
-    stride_rows = "\n".join(f"| **{s.get('threat', '')}** | {s.get('mitigation', '')} |" for s in arch_result.security_stride_matrix)
+    stride_rows = "\n".join(
+        f"| **{s.get('threat', '')}** | {s.get('mitigation', '')} |"
+        for s in arch_result.security_stride_matrix
+    )
     security_content = f"""# BẢO MẬT HỆ THỐNG & MÔ HÌNH STRIDE
 **Dự án:** {arch_result.project_name}
 
@@ -162,7 +186,10 @@ Xuất dữ liệu đúng ArchitectureResult schema.
 
     # 5. Ghi file task_backlog_dag.json & Khởi tạo DAG Engine
     tasks_path = arch_dir / "task_backlog_dag.json"
-    tasks_path.write_text(json.dumps(arch_result.tasks_backlog, indent=2, ensure_ascii=False), encoding="utf-8")
+    tasks_path.write_text(
+        json.dumps(arch_result.tasks_backlog, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
     # Khởi chạy và hiển thị Kế hoạch Wave qua DAG Engine
     dag_engine = DAGExecutionEngine(arch_result.tasks_backlog)
@@ -176,5 +203,7 @@ Xuất dữ liệu đúng ArchitectureResult schema.
     state.artifacts["tasks_dag"] = str(tasks_path)
     state.current_phase = SDLCPhase.GATE_2_ARCHITECTURE
 
-    console.print("  [bold green]✓ Sub-Team 2 hoàn tất Thiết kế Kiến trúc & Phân rã DAG Wave![/bold green]")
+    console.print(
+        "  [bold green]✓ Sub-Team 2 hoàn tất Thiết kế Kiến trúc & Phân rã DAG Wave![/bold green]"
+    )
     return state

@@ -31,7 +31,9 @@ def is_postgres_test_db() -> bool:
     return "postgresql" in TEST_DATABASE_URL or "postgres" in TEST_DATABASE_URL
 
 
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
     """Skip tests marked with `postgres_only` when executing against SQLite in-memory."""
     if not is_postgres_test_db():
         skip_pg = pytest.mark.skip(
@@ -142,7 +144,10 @@ async def async_client(
     If the test also requests `async_db_session` or `db_session`, `get_db` and `get_db_session`
     are automatically overridden to that in-memory SQLite session.
     """
-    if "async_db_session" in request.fixturenames or "db_session" in request.fixturenames:
+    if (
+        "async_db_session" in request.fixturenames
+        or "db_session" in request.fixturenames
+    ):
         db_session = request.getfixturevalue("async_db_session")
 
         async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -163,6 +168,7 @@ async def client(
     async_db_session: AsyncSession,
 ) -> AsyncGenerator[AsyncClient, None]:
     """HTTP async test client with `get_db` and `get_db_session` automatically overridden."""
+
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield async_db_session
 
@@ -184,14 +190,16 @@ async def client_with_db(
     Use this fixture for testing API routes that inject `Depends(get_db)` or `Depends(get_db_session)`
     to ensure all database interactions execute against the isolated in-memory SQLite database.
     """
+
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield async_db_session
 
     app.dependency_overrides[get_db] = _override_get_db
     app.dependency_overrides[get_db_session] = _override_get_db
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://testserver") as test_client:
+    async with AsyncClient(
+        transport=transport, base_url="http://testserver"
+    ) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()
-

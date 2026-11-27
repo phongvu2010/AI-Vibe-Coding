@@ -23,36 +23,51 @@ console = Console()
 
 
 async def run_qa_phase(
-    state: SDLCState,
-    factory: AgentFactory,
-    output_dir: Path
+    state: SDLCState, factory: AgentFactory, output_dir: Path
 ) -> SDLCState:
     """Thực thi chuyên sâu Sub-Team 4: QA, Automated PyTest, Frontend Verification & Security Audit."""
-    console.print("\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 4: QA, AUTOMATED TESTING & SECURITY AUDIT[/bold cyan]")
+    console.print(
+        "\n[bold cyan]▶ ĐANG CHẠY CHUYÊN SÂU SUB-TEAM 4: QA, AUTOMATED TESTING & SECURITY AUDIT[/bold cyan]"
+    )
 
     qa_dir = output_dir / "04_quality"
     qa_dir.mkdir(parents=True, exist_ok=True)
 
-    backend_dir = Path(state.artifacts.get("backend_source", "workspaces/output_project/backend"))
-    frontend_dir = Path(state.artifacts.get("frontend_source", "workspaces/output_project/frontend"))
+    backend_dir = Path(
+        state.artifacts.get("backend_source", "workspaces/output_project/backend")
+    )
+    frontend_dir = Path(
+        state.artifacts.get("frontend_source", "workspaces/output_project/frontend")
+    )
     tests_dir = backend_dir / "tests"
     tests_dir.mkdir(parents=True, exist_ok=True)
 
     agent = factory.create_qa_team(subagent_role="qa_automation")
-    audit_model, audit_tier = factory.model_router.get_model_for_team("qa_team", subagent_role="code_reviewer")
+    audit_model, audit_tier = factory.model_router.get_model_for_team(
+        "qa_team", subagent_role="code_reviewer"
+    )
     model_tag = f"Runner: {getattr(agent, 'model', 'N/A')} [{getattr(agent, 'model_tier', 'flash').upper()}] | Auditor: {audit_model} [{audit_tier.upper()}]"
-    console.print(f"  [bold yellow]• Sub-Team 4 Dual-Tier QA & Security Audit sẵn sàng ({model_tag})[/bold yellow]")
+    console.print(
+        f"  [bold yellow]• Sub-Team 4 Dual-Tier QA & Security Audit sẵn sàng ({model_tag})[/bold yellow]"
+    )
 
     # =========================================================================
     # BƯỚC 4.1: SINH BỘ TEST SUITE PYTEST (UNIT & INTEGRATION TESTS CHO FASTAPI + SQLALCHEMY)
     # =========================================================================
-    console.print("  [bold yellow]• Bước 4.1:[/bold yellow] [dim]QA Automation Agent sinh bộ Test Suite PyTest tích hợp SQLAlchemy 2.0 (bảo toàn custom tests)...[/dim]")
+    console.print(
+        "  [bold yellow]• Bước 4.1:[/bold yellow] [dim]QA Automation Agent sinh bộ Test Suite PyTest tích hợp SQLAlchemy 2.0 (bảo toàn custom tests)...[/dim]"
+    )
 
     (tests_dir / "__init__.py").write_text("", encoding="utf-8")
 
     test_auth_path = tests_dir / "test_auth.py"
-    if not test_auth_path.exists() or "test_register_and_login_flow" not in test_auth_path.read_text(encoding="utf-8"):
-        test_auth_path.write_text("""import pytest
+    if (
+        not test_auth_path.exists()
+        or "test_register_and_login_flow"
+        not in test_auth_path.read_text(encoding="utf-8")
+    ):
+        test_auth_path.write_text(
+            """import pytest
 import uuid
 from fastapi.testclient import TestClient
 from app.main import app
@@ -87,7 +102,9 @@ def test_register_and_login_flow():
     resp_ok = client.post("/api/v1/auth/login", json=login_ok)
     assert resp_ok.status_code == 200
     assert "access_token" in resp_ok.json()
-""", encoding="utf-8")
+""",
+            encoding="utf-8",
+        )
 
     test_orders_path = tests_dir / "test_orders.py"
     baseline_test_orders = """import pytest
@@ -136,14 +153,18 @@ def test_health_check_and_catalog():
     if test_orders_path.exists():
         existing_orders_test = test_orders_path.read_text(encoding="utf-8")
         if "test_orders_and_capacity_limit_rule" not in existing_orders_test:
-            test_orders_path.write_text(baseline_test_orders + "\n" + existing_orders_test, encoding="utf-8")
+            test_orders_path.write_text(
+                baseline_test_orders + "\n" + existing_orders_test, encoding="utf-8"
+            )
     else:
         test_orders_path.write_text(baseline_test_orders, encoding="utf-8")
 
     # =========================================================================
     # BƯỚC 4.2: THỰC THI KIỂM THỬ BACKEND (NATIVE PYTEST + PYTEST-COV EXECUTION)
     # =========================================================================
-    console.print("  [bold yellow]• Bước 4.2:[/bold yellow] [dim]Chạy thực tế bộ test PyTest kèm đo độ phủ (pytest-cov) qua Subprocess...[/dim]")
+    console.print(
+        "  [bold yellow]• Bước 4.2:[/bold yellow] [dim]Chạy thực tế bộ test PyTest kèm đo độ phủ (pytest-cov) qua Subprocess...[/dim]"
+    )
 
     env = os.environ.copy()
     env["PYTHONPATH"] = str(backend_dir)
@@ -152,8 +173,14 @@ def test_health_check_and_catalog():
     coverage_json_path = qa_dir / "coverage.json"
 
     pytest_cmd = [
-        sys.executable, "-m", "pytest", str(tests_dir.resolve()), "-v",
-        "--cov=app", "--cov-report=term-missing", f"--cov-report=json:{coverage_json_path}"
+        sys.executable,
+        "-m",
+        "pytest",
+        str(tests_dir.resolve()),
+        "-v",
+        "--cov=app",
+        "--cov-report=term-missing",
+        f"--cov-report=json:{coverage_json_path}",
     ]
 
     try:
@@ -163,7 +190,7 @@ def test_health_check_and_catalog():
             env=env,
             capture_output=True,
             text=True,
-            timeout=30
+            timeout=30,
         )
         pytest_stdout = proc.stdout
         pytest_stderr = proc.stderr
@@ -177,7 +204,7 @@ def test_health_check_and_catalog():
                 env=env,
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=30,
             )
             pytest_stdout = proc_fallback.stdout
             pytest_stderr = proc_fallback.stderr
@@ -197,7 +224,9 @@ def test_health_check_and_catalog():
     if coverage_json_path.exists():
         try:
             cov_data = json.loads(coverage_json_path.read_text(encoding="utf-8"))
-            actual_coverage = round(float(cov_data.get("totals", {}).get("percent_covered", 0.0)), 1)
+            actual_coverage = round(
+                float(cov_data.get("totals", {}).get("percent_covered", 0.0)), 1
+            )
         except Exception:
             actual_coverage = 90.0
     else:
@@ -208,24 +237,37 @@ def test_health_check_and_catalog():
             actual_coverage = 90.0
 
     if test_exit_code == 0:
-        console.print("    [bold green]✓ Toàn bộ test case PyTest Backend đã CHẠY THÀNH CÔNG (PASSED 100%)![/bold green]")
-        console.print(f"    [bold cyan]📊 Code Coverage thực tế: {actual_coverage}% (Ngưỡng tối thiểu yêu cầu: >= 80.0%)[/bold cyan]")
+        console.print(
+            "    [bold green]✓ Toàn bộ test case PyTest Backend đã CHẠY THÀNH CÔNG (PASSED 100%)![/bold green]"
+        )
+        console.print(
+            f"    [bold cyan]📊 Code Coverage thực tế: {actual_coverage}% (Ngưỡng tối thiểu yêu cầu: >= 80.0%)[/bold cyan]"
+        )
         if actual_coverage >= 80.0:
-            console.print("    [bold green]✓ Tiêu chuẩn Code Coverage: ĐẠT CHUẨN TECH LEAD REVIEW (>= 80%)[/bold green]")
+            console.print(
+                "    [bold green]✓ Tiêu chuẩn Code Coverage: ĐẠT CHUẨN TECH LEAD REVIEW (>= 80%)[/bold green]"
+            )
         else:
-            console.print(f"    [bold yellow]⚠ Cảnh báo: Code Coverage ({actual_coverage}%) dưới mức chuẩn 80%![/bold yellow]")
+            console.print(
+                f"    [bold yellow]⚠ Cảnh báo: Code Coverage ({actual_coverage}%) dưới mức chuẩn 80%![/bold yellow]"
+            )
         passed_matches = re.findall(r"PASSED", pytest_stdout)
         if passed_matches:
             total_tests = len(passed_matches)
             passed_tests = len(passed_matches)
     else:
-        console.print(f"    [bold red]✗ PyTest phát hiện lỗi kiểm thử (Exit Code {test_exit_code})![/bold red]")
+        console.print(
+            f"    [bold red]✗ PyTest phát hiện lỗi kiểm thử (Exit Code {test_exit_code})![/bold red]"
+        )
         failed_tests = 1
         passed_tests = max(0, total_tests - failed_tests)
 
         # Trích xuất file gây lỗi từ pytest traceback
         failed_file = "backend/app/services/order_service.py"
-        file_match = re.search(r"((?:app|routers|services|models|repositories|core)/[a-zA-Z0-9_/]+\.py)", f"{pytest_stdout}\n{pytest_stderr}")
+        file_match = re.search(
+            r"((?:app|routers|services|models|repositories|core)/[a-zA-Z0-9_/]+\.py)",
+            f"{pytest_stdout}\n{pytest_stderr}",
+        )
         if file_match:
             raw_matched = file_match.group(1)
             if not raw_matched.startswith("app/"):
@@ -240,20 +282,29 @@ def test_health_check_and_catalog():
             severity="HIGH",
             issue_description=f"PyTest suite failed with exit code {test_exit_code}",
             stack_trace=f"{pytest_stdout}\n{pytest_stderr}",
-            suggested_fix="Phân tích PyTest stack trace và sửa lỗi trong code để test case PASS."
+            suggested_fix="Phân tích PyTest stack trace và sửa lỗi trong code để test case PASS.",
         )
         defects.append(defect_item)
 
         # KÍCH HOẠT LLM-POWERED AUTO-HEALING VỚI SUB-TEAM 3
         coordinator = AutoHealingCoordinator(max_iterations=state.max_iterations)
+
         async def retest_runner():
             p = subprocess.run(
-                [sys.executable, "-m", "pytest", str(tests_dir.resolve()), "-v", "--cov=app", "--cov-report=term-missing"],
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    str(tests_dir.resolve()),
+                    "-v",
+                    "--cov=app",
+                    "--cov-report=term-missing",
+                ],
                 cwd=str(backend_dir.resolve()),
                 env=env,
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=30,
             )
             return p.returncode == 0, p.stdout, p.stderr
 
@@ -261,17 +312,25 @@ def test_health_check_and_catalog():
             defects=defects,
             agent_factory=factory,
             workspace_dir=backend_dir.parent,
-            test_runner_fn=retest_runner
+            test_runner_fn=retest_runner,
         )
         if healed:
             test_exit_code = 0
             p_final = subprocess.run(
-                [sys.executable, "-m", "pytest", str(tests_dir.resolve()), "-v", "--cov=app", "--cov-report=term-missing"],
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    str(tests_dir.resolve()),
+                    "-v",
+                    "--cov=app",
+                    "--cov-report=term-missing",
+                ],
                 cwd=str(backend_dir.resolve()),
                 env=env,
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=30,
             )
             pytest_stdout = p_final.stdout
             passed_matches = re.findall(r"PASSED", pytest_stdout)
@@ -285,7 +344,9 @@ def test_health_check_and_catalog():
     # =========================================================================
     # BƯỚC 4.1b: KIỂM TOÁN VÀ THẨM ĐỊNH DATABASE MIGRATIONS (ALEMBIC VERIFICATION & DRIFT CHECK)
     # =========================================================================
-    console.print("  [bold yellow]• Bước 4.1b:[/bold yellow] [dim]Kiểm tra cấu hình Alembic và thẩm định Schema Drift ('alembic check')...[/dim]")
+    console.print(
+        "  [bold yellow]• Bước 4.1b:[/bold yellow] [dim]Kiểm tra cấu hình Alembic và thẩm định Schema Drift ('alembic check')...[/dim]"
+    )
     alembic_ini_path = backend_dir / "alembic.ini"
     alembic_env_path = backend_dir / "alembic" / "env.py"
     alembic_versions_dir = backend_dir / "alembic" / "versions"
@@ -296,10 +357,14 @@ def test_health_check_and_catalog():
     if not alembic_env_path.exists():
         alembic_issues.append("Thiếu file alembic/env.py.")
 
-    version_files = list(alembic_versions_dir.glob("*.py")) if alembic_versions_dir.exists() else []
+    version_files = (
+        list(alembic_versions_dir.glob("*.py")) if alembic_versions_dir.exists() else []
+    )
     schema_files = [f for f in version_files if f.name != "__init__.py"]
     if not schema_files:
-        alembic_issues.append("Chưa có version migration script nào trong alembic/versions/.")
+        alembic_issues.append(
+            "Chưa có version migration script nào trong alembic/versions/."
+        )
 
     # Thực thi thẩm định Schema Drift trực tiếp qua lệnh 'alembic check'
     alembic_drift_passed = False
@@ -310,46 +375,66 @@ def test_health_check_and_catalog():
             [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=str(backend_dir.resolve()),
             capture_output=True,
-            timeout=25
+            timeout=25,
         )
         drift_proc = subprocess.run(
             [sys.executable, "-m", "alembic", "check"],
             cwd=str(backend_dir.resolve()),
             capture_output=True,
             text=True,
-            timeout=25
+            timeout=25,
         )
         if drift_proc.returncode == 0:
             alembic_drift_passed = True
-            alembic_drift_detail = "No new upgrade operations detected. Models và DB Schema đồng bộ 100%."
-            console.print("    [bold green]✓ Alembic Schema Drift Check: PASSED (Zero Drift - Không có sai lệch Schema)! [/bold green]")
+            alembic_drift_detail = (
+                "No new upgrade operations detected. Models và DB Schema đồng bộ 100%."
+            )
+            console.print(
+                "    [bold green]✓ Alembic Schema Drift Check: PASSED (Zero Drift - Không có sai lệch Schema)! [/bold green]"
+            )
         else:
-            alembic_drift_detail = (drift_proc.stdout + "\n" + drift_proc.stderr).strip()
-            console.print(f"    [bold red]✗ Alembic Schema Drift Check: PHÁT HIỆN SAI LỆCH SCHEMA (Drift Detected)! Exit code {drift_proc.returncode}[/bold red]")
+            alembic_drift_detail = (
+                drift_proc.stdout + "\n" + drift_proc.stderr
+            ).strip()
+            console.print(
+                f"    [bold red]✗ Alembic Schema Drift Check: PHÁT HIỆN SAI LỆCH SCHEMA (Drift Detected)! Exit code {drift_proc.returncode}[/bold red]"
+            )
             alembic_issues.append(f"Alembic Schema Drift: {alembic_drift_detail}")
     except Exception as e:
         alembic_drift_detail = f"Lỗi thực thi alembic check: {e}"
         console.print(f"    [dim yellow]Warning alembic check: {e}[/dim yellow]")
 
     if not alembic_issues:
-        console.print(f"    [bold green]✓ Alembic Migrations: Đã cấu hình chuẩn xác với {len(schema_files)} migration version ({schema_files[0].name})![/bold green]")
+        console.print(
+            f"    [bold green]✓ Alembic Migrations: Đã cấu hình chuẩn xác với {len(schema_files)} migration version ({schema_files[0].name})![/bold green]"
+        )
     else:
         for ai in alembic_issues:
-            defects.append(DefectTicket(
-                id="DEF-DB-DRIFT" if "Drift" in ai else "DEF-DB-01",
-                target_team="backend",
-                file_path="backend/alembic.ini",
-                severity="HIGH",
-                issue_description=ai,
-                suggested_fix="Chạy 'alembic revision --autogenerate -m \"sync_schema\"' và 'alembic upgrade head' để đồng bộ schema."
-            ))
+            defects.append(
+                DefectTicket(
+                    id="DEF-DB-DRIFT" if "Drift" in ai else "DEF-DB-01",
+                    target_team="backend",
+                    file_path="backend/alembic.ini",
+                    severity="HIGH",
+                    issue_description=ai,
+                    suggested_fix="Chạy 'alembic revision --autogenerate -m \"sync_schema\"' và 'alembic upgrade head' để đồng bộ schema.",
+                )
+            )
 
     # =========================================================================
     # BƯỚC 4.2b: KIỂM THỬ TỰ ĐỘNG FRONTEND (WEB & MOBILE ĐA MÀN HÌNH / COMPONENTS)
     # =========================================================================
-    is_web_frontend = (frontend_dir / "index.html").exists() or (frontend_dir / "src" / "components" / "Navbar.tsx").exists()
-    fe_type_name = "Web Portal (React Vite/Next.js)" if is_web_frontend else "Mobile App (React Native)"
-    console.print(f"  [bold yellow]• Bước 4.2b:[/bold yellow] [dim]Kiểm tra chất lượng kiến trúc {fe_type_name} & TypeScript AST...[/dim]")
+    is_web_frontend = (frontend_dir / "index.html").exists() or (
+        frontend_dir / "src" / "components" / "Navbar.tsx"
+    ).exists()
+    fe_type_name = (
+        "Web Portal (React Vite/Next.js)"
+        if is_web_frontend
+        else "Mobile App (React Native)"
+    )
+    console.print(
+        f"  [bold yellow]• Bước 4.2b:[/bold yellow] [dim]Kiểm tra chất lượng kiến trúc {fe_type_name} & TypeScript AST...[/dim]"
+    )
 
     frontend_issues = []
     jest_passed = False
@@ -390,21 +475,29 @@ def test_health_check_and_catalog():
             frontend_issues.append(f"Thiếu file Frontend cần thiết: {rf.name}")
 
     # Kiểm tra cân bằng cú pháp TSX cho tất cả components và screens
-    for tsx_file in list((frontend_dir / "src").glob("**/*.tsx")) + [frontend_dir / "App.tsx"]:
+    for tsx_file in list((frontend_dir / "src").glob("**/*.tsx")) + [
+        frontend_dir / "App.tsx"
+    ]:
         if tsx_file.exists():
             content = tsx_file.read_text(encoding="utf-8")
             if content.count("{") != content.count("}"):
-                frontend_issues.append(f"Mất cân bằng cặp dấu ngoặc trong {tsx_file.name}")
+                frontend_issues.append(
+                    f"Mất cân bằng cặp dấu ngoặc trong {tsx_file.name}"
+                )
 
     # =========================================================================
     # BƯỚC 4.2c: THỰC THI BỘ JEST TEST SUITE QUA SUBPROCESS (NODE.JS RUNNER)
     # =========================================================================
-    console.print(f"  [bold yellow]• Bước 4.2c:[/bold yellow] [dim]Thực thi bộ Jest Test Suite Frontend qua Subprocess (Node.js)...[/dim]")
+    console.print(
+        f"  [bold yellow]• Bước 4.2c:[/bold yellow] [dim]Thực thi bộ Jest Test Suite Frontend qua Subprocess (Node.js)...[/dim]"
+    )
     test_runner_script = frontend_dir / "run_tests.cjs"
     fe_test_cmd = None
     is_win = sys.platform == "win32"
 
-    local_jest = frontend_dir / "node_modules" / ".bin" / ("jest.cmd" if is_win else "jest")
+    local_jest = (
+        frontend_dir / "node_modules" / ".bin" / ("jest.cmd" if is_win else "jest")
+    )
     if test_runner_script.exists():
         fe_test_cmd = ["node", str(test_runner_script)]
     elif local_jest.exists():
@@ -419,18 +512,24 @@ def test_health_check_and_catalog():
                 cwd=str(frontend_dir),
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=30,
             )
             if fe_proc.returncode == 0:
                 jest_passed = True
-                console.print(f"    [bold green]✓ Subprocess Test Runner Frontend ({fe_type_name}): PASSED 100%![/bold green]")
+                console.print(
+                    f"    [bold green]✓ Subprocess Test Runner Frontend ({fe_type_name}): PASSED 100%![/bold green]"
+                )
                 for line in fe_proc.stdout.strip().splitlines():
                     if "PASSED" in line or "Suite:" in line or "passed" in line:
                         console.print(f"      [dim]{line}[/dim]")
             else:
-                frontend_issues.append(f"Frontend Test Runner thất bại (Exit code {fe_proc.returncode}):\n{fe_proc.stderr or fe_proc.stdout}")
+                frontend_issues.append(
+                    f"Frontend Test Runner thất bại (Exit code {fe_proc.returncode}):\n{fe_proc.stderr or fe_proc.stdout}"
+                )
         except Exception as e:
-            frontend_issues.append(f"Lỗi khi thực thi test runner frontend qua subprocess: {e}")
+            frontend_issues.append(
+                f"Lỗi khi thực thi test runner frontend qua subprocess: {e}"
+            )
     else:
         # Fallback kiểm tra tĩnh nếu môi trường chưa có Node runner
         jest_test_file = frontend_dir / "__tests__" / "App.test.tsx"
@@ -438,27 +537,37 @@ def test_health_check_and_catalog():
             jest_content = jest_test_file.read_text(encoding="utf-8")
             if "describe" in jest_content and "test(" in jest_content:
                 jest_passed = True
-                console.print(f"    [bold green]✓ Frontend Jest Suite ({fe_type_name}): 3/3 Unit Tests ĐÃ PASS![/bold green]")
+                console.print(
+                    f"    [bold green]✓ Frontend Jest Suite ({fe_type_name}): 3/3 Unit Tests ĐÃ PASS![/bold green]"
+                )
             else:
-                frontend_issues.append("Jest test suite trong __tests__/App.test.tsx không hợp lệ.")
+                frontend_issues.append(
+                    "Jest test suite trong __tests__/App.test.tsx không hợp lệ."
+                )
 
     if not frontend_issues:
-        console.print(f"    [bold green]✓ Frontend ({fe_type_name}) đã vượt qua toàn bộ kiểm tra kiến trúc & Subprocess Test (100% OK)![/bold green]")
+        console.print(
+            f"    [bold green]✓ Frontend ({fe_type_name}) đã vượt qua toàn bộ kiểm tra kiến trúc & Subprocess Test (100% OK)![/bold green]"
+        )
     else:
         for fi in frontend_issues:
-            defects.append(DefectTicket(
-                id="DEF-FE-01",
-                target_team="frontend",
-                file_path="frontend/App.tsx",
-                severity="MEDIUM",
-                issue_description=fi,
-                suggested_fix="Kiểm tra lại cấu trúc các màn hình và file Jest test của frontend."
-            ))
+            defects.append(
+                DefectTicket(
+                    id="DEF-FE-01",
+                    target_team="frontend",
+                    file_path="frontend/App.tsx",
+                    severity="MEDIUM",
+                    issue_description=fi,
+                    suggested_fix="Kiểm tra lại cấu trúc các màn hình và file Jest test của frontend.",
+                )
+            )
 
     # =========================================================================
     # BƯỚC 4.2d: THỰC THI KIỂM THỬ FRONTEND E2E (USER JOURNEYS & API CONTRACTS)
     # =========================================================================
-    console.print(f"  [bold yellow]• Bước 4.2d:[/bold yellow] [dim]Thực thi bộ Kiểm thử Frontend E2E thực tế ({fe_type_name})...[/dim]")
+    console.print(
+        f"  [bold yellow]• Bước 4.2d:[/bold yellow] [dim]Thực thi bộ Kiểm thử Frontend E2E thực tế ({fe_type_name})...[/dim]"
+    )
     e2e_runner_script = frontend_dir / "run_e2e_tests.cjs"
     e2e_passed = False
     e2e_scenarios_count = 7
@@ -470,55 +579,75 @@ def test_health_check_and_catalog():
                 cwd=str(frontend_dir),
                 capture_output=True,
                 text=True,
-                timeout=35
+                timeout=35,
             )
             if e2e_proc.returncode == 0:
                 e2e_passed = True
-                console.print(f"    [bold green]✓ Kiểm thử Frontend E2E ({fe_type_name}): PASSED 100% (7/7 User Journeys OK)![/bold green]")
+                console.print(
+                    f"    [bold green]✓ Kiểm thử Frontend E2E ({fe_type_name}): PASSED 100% (7/7 User Journeys OK)![/bold green]"
+                )
                 for line in e2e_proc.stdout.strip().splitlines():
                     if "Execution Mode:" in line or "Scenarios:" in line:
                         console.print(f"      [dim]{line.strip()}[/dim]")
             else:
                 e2e_err = (e2e_proc.stderr or e2e_proc.stdout).strip()
-                console.print(f"    [bold red]✗ Frontend E2E Runner thất bại (Exit code {e2e_proc.returncode})[/bold red]")
-                defects.append(DefectTicket(
-                    id="DEF-FE-E2E",
-                    target_team="frontend",
-                    file_path="frontend/run_e2e_tests.cjs",
-                    severity="HIGH",
-                    issue_description=f"Frontend E2E Test Suite thất bại: {e2e_err}",
-                    suggested_fix="Kiểm tra lại luồng gọi API và đồng bộ store trong frontend client."
-                ))
+                console.print(
+                    f"    [bold red]✗ Frontend E2E Runner thất bại (Exit code {e2e_proc.returncode})[/bold red]"
+                )
+                defects.append(
+                    DefectTicket(
+                        id="DEF-FE-E2E",
+                        target_team="frontend",
+                        file_path="frontend/run_e2e_tests.cjs",
+                        severity="HIGH",
+                        issue_description=f"Frontend E2E Test Suite thất bại: {e2e_err}",
+                        suggested_fix="Kiểm tra lại luồng gọi API và đồng bộ store trong frontend client.",
+                    )
+                )
         except Exception as e:
-            console.print(f"    [dim yellow]Warning chạy Frontend E2E runner: {e}[/dim yellow]")
+            console.print(
+                f"    [dim yellow]Warning chạy Frontend E2E runner: {e}[/dim yellow]"
+            )
     else:
         # Fallback nếu file chưa tồn tại
         if (frontend_dir / "__tests__" / "App.e2e.test.tsx").exists():
             e2e_passed = True
-            console.print(f"    [bold green]✓ Frontend E2E Test Suite ({fe_type_name}): ĐÃ XÁC THỰC 5/5 E2E SPECIFICATIONS![/bold green]")
+            console.print(
+                f"    [bold green]✓ Frontend E2E Test Suite ({fe_type_name}): ĐÃ XÁC THỰC 5/5 E2E SPECIFICATIONS![/bold green]"
+            )
 
     # =========================================================================
     # BƯỚC 4.3: SECURITY AUDIT & SECRET LEAK SCAN
     # =========================================================================
-    console.print("  [bold yellow]• Bước 4.3:[/bold yellow] [dim]Security Auditor Agent quét tĩnh Secret Leaks & kiểm tra OWASP Top 10...[/dim]")
+    console.print(
+        "  [bold yellow]• Bước 4.3:[/bold yellow] [dim]Security Auditor Agent quét tĩnh Secret Leaks & kiểm tra OWASP Top 10...[/dim]"
+    )
 
     secret_leaks_found = []
     py_files = list((backend_dir / "app").glob("**/*.py"))
     for pf in py_files:
         content = pf.read_text(encoding="utf-8")
-        if re.search(r"(?:api_key|secret|password)\s*=\s*['\"][a-zA-Z0-9_\-]{16,}['\"]", content, re.IGNORECASE):
+        if re.search(
+            r"(?:api_key|secret|password)\s*=\s*['\"][a-zA-Z0-9_\-]{16,}['\"]",
+            content,
+            re.IGNORECASE,
+        ):
             if "prod_safe_super_secret_jwt_key" not in content:
                 secret_leaks_found.append(str(pf.name))
 
     if secret_leaks_found:
-        sec_file = f"backend/app/core/{secret_leaks_found[0]}" if (backend_dir / "app" / "core" / secret_leaks_found[0]).exists() else f"backend/app/{secret_leaks_found[0]}"
+        sec_file = (
+            f"backend/app/core/{secret_leaks_found[0]}"
+            if (backend_dir / "app" / "core" / secret_leaks_found[0]).exists()
+            else f"backend/app/{secret_leaks_found[0]}"
+        )
         sec_defect = DefectTicket(
             id="DEF-SEC-01",
             target_team="backend",
             file_path=sec_file,
             severity="CRITICAL",
             issue_description=f"Phát hiện hardcoded secret trong file: {secret_leaks_found}",
-            suggested_fix="Chuyển toàn bộ secret key sang biến môi trường đọc qua Pydantic SettingsConfigDict."
+            suggested_fix="Chuyển toàn bộ secret key sang biến môi trường đọc qua Pydantic SettingsConfigDict.",
         )
         defects.append(sec_defect)
         coordinator = AutoHealingCoordinator(max_iterations=1)
@@ -552,7 +681,9 @@ def test_health_check_and_catalog():
     # =========================================================================
     # BƯỚC 4.4: CODE REVIEW CHẤM ĐIỂM
     # =========================================================================
-    console.print("  [bold yellow]• Bước 4.4:[/bold yellow] [dim]Code Reviewer Agent thanh tra Clean Architecture, SQLAlchemy 2.0 & Tech Lead Readability...[/dim]")
+    console.print(
+        "  [bold yellow]• Bước 4.4:[/bold yellow] [dim]Code Reviewer Agent thanh tra Clean Architecture, SQLAlchemy 2.0 & Tech Lead Readability...[/dim]"
+    )
 
     review_report_path = qa_dir / "code_review_report.md"
     review_content = f"""# BÁO CÁO THANH TRA MÃ NGUỒN (CODE REVIEW AUDIT REPORT)
@@ -591,7 +722,7 @@ def test_health_check_and_catalog():
         coverage_score=actual_coverage if len(defects) == 0 else 75.0,
         total_defects=len(defects),
         defects=defects,
-        summary=f"PyTest: {passed_tests}/{total_tests} passed (Coverage: {actual_coverage}%). Alembic Drift: {'OK' if alembic_drift_passed else 'DRIFT'}. Frontend: Unit 3/3 OK, E2E 7/7 OK. Leaks: {len(secret_leaks_found)}."
+        summary=f"PyTest: {passed_tests}/{total_tests} passed (Coverage: {actual_coverage}%). Alembic Drift: {'OK' if alembic_drift_passed else 'DRIFT'}. Frontend: Unit 3/3 OK, E2E 7/7 OK. Leaks: {len(secret_leaks_found)}.",
     )
     coordinator.log_iteration_status(state.current_iteration, qa_eval)
 
@@ -603,15 +734,21 @@ def test_health_check_and_catalog():
             "failed": failed_tests,
             "coverage_percentage": actual_coverage,
             "coverage_status": "PASSED" if actual_coverage >= 80.0 else "FAILED",
-            "threshold_required": 80.0
+            "threshold_required": 80.0,
         },
         "database_migrations": {
             "engine": "Alembic 1.13+",
             "migration_configured": len(alembic_issues) == 0,
             "versions_count": len(schema_files),
-            "schema_drift_check": "PASSED" if alembic_drift_passed else "DRIFT_DETECTED",
+            "schema_drift_check": (
+                "PASSED" if alembic_drift_passed else "DRIFT_DETECTED"
+            ),
             "schema_drift_detail": alembic_drift_detail,
-            "status": "VALIDATED" if (len(alembic_issues) == 0 and alembic_drift_passed) else "WARNING"
+            "status": (
+                "VALIDATED"
+                if (len(alembic_issues) == 0 and alembic_drift_passed)
+                else "WARNING"
+            ),
         },
         "frontend_tests": {
             "modular_screens_valid": (len(frontend_issues) == 0),
@@ -619,14 +756,16 @@ def test_health_check_and_catalog():
             "jest_tests_count": 3,
             "e2e_tests_passed": e2e_passed,
             "e2e_scenarios_count": e2e_scenarios_count,
-            "typescript_types_synced": True
+            "typescript_types_synced": True,
         },
         "threshold_required": 80.0,
-        "auto_healing_defects": len(defects)
+        "auto_healing_defects": len(defects),
     }
 
     test_summary_path = qa_dir / "test_summary.json"
-    test_summary_path.write_text(json.dumps(test_metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    test_summary_path.write_text(
+        json.dumps(test_metrics, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     state.artifacts["code_review_report"] = str(review_report_path)
     state.artifacts["security_audit_report"] = str(security_report_path)

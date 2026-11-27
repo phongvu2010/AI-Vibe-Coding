@@ -23,9 +23,17 @@ import sys
 from pathlib import Path
 
 # Đảm bảo console UTF-8 trên Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -35,6 +43,7 @@ try:
     from rich.console import Console
     from rich.panel import Panel
     from rich.table import Table
+
     console = Console()
     HAS_RICH = True
 except ImportError:
@@ -62,7 +71,11 @@ def run_script(script_name: str, args: list[str] = None) -> int:
     env = os.environ.copy()
     src_path = str(ROOT_DIR / "src")
     existing_pythonpath = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = f"{src_path}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else src_path
+    env["PYTHONPATH"] = (
+        f"{src_path}{os.pathsep}{existing_pythonpath}"
+        if existing_pythonpath
+        else src_path
+    )
 
     try:
         res = subprocess.run(cmd, cwd=str(ROOT_DIR), env=env)
@@ -87,35 +100,82 @@ def show_dashboard():
         """
         console.print(banner)
 
-        table = Table(title="Danh Sách Lệnh Thao Tác Nhanh (Unified Vibe CLI)", border_style="cyan")
+        table = Table(
+            title="Danh Sách Lệnh Thao Tác Nhanh (Unified Vibe CLI)",
+            border_style="cyan",
+        )
         table.add_column("Lệnh thực thi", style="bold yellow", width=28)
         table.add_column("Mô tả chức năng", style="white")
         table.add_column("Cơ chế bảo vệ / Sub-Team", style="green")
 
-        table.add_row("vibe dev", "Khởi chạy toàn bộ hệ thống phát triển Fullstack", "FastAPI :8000 + Web :3000")
-        table.add_row("vibe test", "Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)", "Ruff + Contract + Alembic + Pytest + TS")
-        table.add_row("vibe task \"<mô tả>\"", "Làn chạy cao tốc cho Micro-Tasks & Bugfix", "Tactical Fast-Track Squad (Impact Analysis)")
-        table.add_row("vibe new \"<tên>\"", "Khởi chạy quy trình phát triển dự án mới", "5 Sub-Teams (15 Agents) qua 3 HITL Gates")
-        table.add_row("vibe contract", "Xác thực và đối chiếu Hợp đồng Dữ liệu Đa tầng", "AST Cross-Layer Matching (100% snake_case)")
-        table.add_row("vibe heal", "Vá lỗi tự động Heuristic ngoại tuyến (0 Token)", "Secrets, datetime.now, Pydantic v2, CORS")
-        table.add_row("vibe fix-env", "Tự động sửa shebang đường dẫn môi trường .venv", "Cross-Platform Relocation Fixer")
-        table.add_row("vibe status", "Xem sức khỏe dự án, Checkpoints & Model Tiers", "State Synchronizer & Verification Trail")
+        table.add_row(
+            "vibe dev",
+            "Khởi chạy toàn bộ hệ thống phát triển Fullstack",
+            "FastAPI :8000 + Web :3000",
+        )
+        table.add_row(
+            "vibe test",
+            "Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)",
+            "Ruff + Contract + Alembic + Pytest + TS",
+        )
+        table.add_row(
+            'vibe task "<mô tả>"',
+            "Làn chạy cao tốc cho Micro-Tasks & Bugfix",
+            "Tactical Fast-Track Squad (Impact Analysis)",
+        )
+        table.add_row(
+            'vibe new "<tên>"',
+            "Khởi chạy quy trình phát triển dự án mới",
+            "5 Sub-Teams (15 Agents) qua 3 HITL Gates",
+        )
+        table.add_row(
+            "vibe contract",
+            "Xác thực và đối chiếu Hợp đồng Dữ liệu Đa tầng",
+            "AST Cross-Layer Matching (100% snake_case)",
+        )
+        table.add_row(
+            "vibe heal",
+            "Vá lỗi tự động Heuristic ngoại tuyến (0 Token)",
+            "Secrets, datetime.now, Pydantic v2, CORS",
+        )
+        table.add_row(
+            "vibe fix-env",
+            "Tự động sửa shebang đường dẫn môi trường .venv",
+            "Cross-Platform Relocation Fixer",
+        )
+        table.add_row(
+            "vibe status",
+            "Xem sức khỏe dự án, Checkpoints & Model Tiers",
+            "State Synchronizer & Verification Trail",
+        )
 
         console.print(table)
-        console.print("\n[dim]💡 Mẹo: Bạn cũng có thể dùng `make <target>` hoặc `.\\run.ps1 <command>` trên Windows.[/dim]\n")
+        console.print(
+            "\n[dim]💡 Mẹo: Bạn cũng có thể dùng `make <target>` hoặc `.\\run.ps1 <command>` trên Windows.[/dim]\n"
+        )
     else:
-        print("========================================================================")
-        print("                 AI-VIBE-CODING UNIFIED COMMAND LINE                    ")
-        print("========================================================================")
+        print(
+            "========================================================================"
+        )
+        print(
+            "                 AI-VIBE-CODING UNIFIED COMMAND LINE                    "
+        )
+        print(
+            "========================================================================"
+        )
         print("  vibe dev              : Khởi chạy toàn bộ hệ thống Fullstack")
         print("  vibe test             : Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)")
-        print("  vibe task \"<mô tả>\"   : Kích hoạt Fast-Track Squad cho micro-task/bugfix")
-        print("  vibe new \"<tên>\"      : Khởi chạy quy trình 5 Sub-Teams cho dự án mới")
+        print(
+            '  vibe task "<mô tả>"   : Kích hoạt Fast-Track Squad cho micro-task/bugfix'
+        )
+        print('  vibe new "<tên>"      : Khởi chạy quy trình 5 Sub-Teams cho dự án mới')
         print("  vibe contract         : Kiểm tra đối chiếu Hợp đồng Dữ liệu Đa tầng")
         print("  vibe heal             : Tự động vá lỗi Heuristic 0-Token")
         print("  vibe fix-env          : Sửa lỗi shebang đường dẫn .venv")
         print("  vibe status           : Xem sức khỏe dự án & Checkpoints")
-        print("========================================================================\n")
+        print(
+            "========================================================================\n"
+        )
 
 
 def main():
@@ -134,19 +194,25 @@ def main():
 
     elif command in ["task", "fast-track", "fix"]:
         if not extra_args:
-            print("❌ Vui lòng cung cấp mô tả task. Ví dụ: vibe task \"Sửa validation email trong UserService\"")
+            print(
+                '❌ Vui lòng cung cấp mô tả task. Ví dụ: vibe task "Sửa validation email trong UserService"'
+            )
             return 1
         # Nếu truyền chuỗi trực tiếp mà không có flag --task
         if not any(a.startswith("--task") for a in extra_args):
-            return run_script("fast_track.py", ["--task", extra_args[0]] + extra_args[1:])
+            return run_script(
+                "fast_track.py", ["--task", extra_args[0]] + extra_args[1:]
+            )
         return run_script("fast_track.py", extra_args)
 
     elif command in ["new", "sdlc", "project"]:
         if not extra_args:
-            print("❌ Vui lòng cung cấp tên dự án. Ví dụ: vibe new \"ECommerce_Portal\"")
+            print('❌ Vui lòng cung cấp tên dự án. Ví dụ: vibe new "ECommerce_Portal"')
             return 1
         if not any(a.startswith("--project") for a in extra_args):
-            return run_script("runner.py", ["--project", extra_args[0]] + extra_args[1:])
+            return run_script(
+                "runner.py", ["--project", extra_args[0]] + extra_args[1:]
+            )
         return run_script("runner.py", extra_args)
 
     elif command in ["contract", "contracts", "verify-contracts"]:

@@ -8,7 +8,7 @@ async def test_create_and_get_user(client: AsyncClient):
     payload = {
         "email": "test_engineer@vibe.dev",
         "full_name": "Test Engineer",
-        "is_active": True
+        "is_active": True,
     }
     create_res = await client.post("/api/v1/users", json=payload)
     assert create_res.status_code == 201
@@ -26,12 +26,13 @@ async def test_create_and_get_user(client: AsyncClient):
     assert fetched_data["id"] == user_id
     assert fetched_data["email"] == payload["email"]
 
+
 @pytest.mark.asyncio
 async def test_duplicate_email_error(client: AsyncClient):
     payload = {
         "email": "duplicate@vibe.dev",
         "full_name": "Duplicate User",
-        "is_active": True
+        "is_active": True,
     }
     res1 = await client.post("/api/v1/users", json=payload)
     assert res1.status_code == 201
@@ -52,6 +53,7 @@ async def test_list_users(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_get_nonexistent_user(client: AsyncClient):
     import uuid
+
     random_id = uuid.uuid4()
     res = await client.get(f"/api/v1/users/{random_id}")
     assert res.status_code == 404

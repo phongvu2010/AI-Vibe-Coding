@@ -36,8 +36,12 @@ class StatePersistence:
         """Lưu snapshot hiện tại của dự án vào đĩa."""
         path = self._get_checkpoint_path(state.project_name)
         data = state.model_dump(mode="json")
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        console.print(f"  [dim]💾 Đã lưu checkpoint tại Phase ({state.current_phase.value}): {path.name}[/dim]")
+        path.write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        console.print(
+            f"  [dim]💾 Đã lưu checkpoint tại Phase ({state.current_phase.value}): {path.name}[/dim]"
+        )
         return path
 
     def load_checkpoint(self, project_name: str) -> Optional[SDLCState]:
@@ -49,7 +53,9 @@ class StatePersistence:
             content = path.read_text(encoding="utf-8")
             data = json.loads(content)
             state = SDLCState.model_validate(data)
-            console.print(f"[bold green]✓ Khôi phục thành công checkpoint dự án '{project_name}' tại Phase [{state.current_phase.value}][/bold green]")
+            console.print(
+                f"[bold green]✓ Khôi phục thành công checkpoint dự án '{project_name}' tại Phase [{state.current_phase.value}][/bold green]"
+            )
             return state
         except Exception as e:
             console.print(f"[bold red]✗ Không thể đọc checkpoint: {e}[/bold red]")

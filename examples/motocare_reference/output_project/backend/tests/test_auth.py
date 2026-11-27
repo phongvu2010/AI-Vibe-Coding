@@ -5,13 +5,14 @@ from app.main import app
 
 client = TestClient(app)
 
+
 def test_register_and_login_flow():
     # 1. Đăng ký thành công (US-01 Happy Path)
     unique_phone = f"09{uuid.uuid4().int % 100000000:08d}"
     reg_payload = {
         "phone_number": unique_phone,
         "full_name": "Nguyễn Văn Test",
-        "password": "SecurePassword123!"
+        "password": "SecurePassword123!",
     }
     resp = client.post("/api/v1/auth/register", json=reg_payload)
     assert resp.status_code == 201

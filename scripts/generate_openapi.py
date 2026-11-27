@@ -31,5 +31,6 @@ def export_openapi():
 
     print(f"✅ [OPENAPI EXPORTER] Đã xuất bản file đặc tả tại: {output_path}")
 
+
 if __name__ == "__main__":
     export_openapi()

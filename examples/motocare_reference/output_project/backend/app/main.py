@@ -7,7 +7,7 @@ from app.routers import auth, orders, catalog, health
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Clean Architecture API cho MotoCare_Upgrade"
+    description="Clean Architecture API cho MotoCare_Upgrade",
 )
 
 app.add_middleware(
@@ -22,6 +22,7 @@ app.add_middleware(
 init_db()
 try:
     from app.core.migration_manager import run_migrations
+
     run_migrations()
 except Exception:
     pass

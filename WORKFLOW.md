@@ -460,7 +460,7 @@ Trên giao diện Antigravity 2.0, **Slash Commands** là các phím tắt trự
 | **`/goal`** | Cần triển khai trọn vẹn một tính năng từ A $\to$ Z (chạy qua đêm / không ngắt quãng) | **Giai đoạn 3 $\to$ 6: Full Pipeline** | Đặt mục tiêu bền bỉ: Đội Dev tự động phối hợp qua 2 Wave, tự sửa lỗi qua QA & Review, không dừng lại cho đến khi đạt 100% test passed & review approved. |
 | **`/boost`** | Bài toán thuật toán khó, thiết kế dữ liệu lớn hoặc kiến trúc phân tán | **Giai đoạn 1: Architecture (`system-architect`)** | Kích hoạt chu trình suy luận đa chiều (Deep Thinking & Multi-perspective) thẩm định rủi ro kỹ thuật. |
 | **`/compact`** | Phiên làm việc kéo dài, context window bị đầy sau nhiều lượt lặp | **Sau Giai đoạn 4 hoặc 5 (Giữa các Wave)** | Tóm tắt lịch sử thảo luận, lưu lại trạng thái quan trọng vào `docs/specs/<slug>/` và giải phóng bộ nhớ đệm token. |
-| **`/learn`** | Khi User điều chỉnh quy chuẩn code hoặc giải quyết một cấu hình đặc thù | **Bất kỳ lúc nào** | Ghi nhận hướng dẫn thành Rule vĩnh viễn trong `.agents/rules/` cho các phiên dev tiếp theo. |
+| **`/learn`** | Khi User điều chỉnh quy chuẩn code hoặc giải quyết một cấu hình đặc thù | **Bất kỳ lúc nào** | Ghi nhận hướng dẫn thành Rule vĩnh viễn trong `.agent/rules/` cho các phiên dev tiếp theo. |
 | **`/schedule`** | Chạy kiểm thử định kỳ, sao lưu database hoặc đồng bộ trạng thái tự động | **Vận hành & Bảo trì** | Thiết lập cronjob hoặc timer chạy ngầm độc lập qua nền tảng Antigravity 2.0. |
 
 ### 5.2. Kịch Bản Sử Dụng Điển Hình (Practical Scenarios)

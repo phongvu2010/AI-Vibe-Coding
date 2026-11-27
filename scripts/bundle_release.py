@@ -22,9 +22,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -93,7 +101,9 @@ def detect_latest_feature_slug() -> str | None:
     if not specs_dir.exists():
         return None
 
-    feature_dirs = [d for d in specs_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
+    feature_dirs = [
+        d for d in specs_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
+    ]
     if not feature_dirs:
         return None
 
@@ -106,7 +116,9 @@ def run_smoke_test() -> bool:
     print("⏳ Đang chạy kiểm thử smoke test kiểm chứng trước khi đóng gói...")
     smoke_script = ROOT_DIR / "scripts" / "smoke_test.py"
     if not smoke_script.exists():
-        print("  ⚠️ Không tìm thấy scripts/smoke_test.py, bỏ qua bước kiểm thử tự động.")
+        print(
+            "  ⚠️ Không tìm thấy scripts/smoke_test.py, bỏ qua bước kiểm thử tự động."
+        )
         return True
 
     try:
@@ -126,23 +138,25 @@ def calculate_sha256(file_path: Path) -> str:
     return sha256.hexdigest()
 
 
-def generate_uat_checklist(feature_slug: str | None, project_name: str, version: str) -> str:
+def generate_uat_checklist(
+    feature_slug: str | None, project_name: str, version: str
+) -> str:
     """Generate UAT Acceptance Checklist markdown content, dynamically extracting Gherkin scenarios from PRD/Plan if available."""
     slug_label = feature_slug or "Core System"
-    
+
     # Dynamic feature criteria extraction
     feature_rows = []
     if feature_slug:
         spec_dir = ROOT_DIR / "docs" / "specs" / feature_slug
         prd_file = spec_dir / "prd.md"
         plan_file = spec_dir / "plan.md"
-        
+
         target_content = ""
         if prd_file.exists():
             target_content = prd_file.read_text(encoding="utf-8")
         elif plan_file.exists():
             target_content = plan_file.read_text(encoding="utf-8")
-            
+
         if target_content:
             # 1. Search for Gherkin Scenarios: Scenario: [ID] - [Title]
             scenarios = re.findall(r"Scenario:\s*([^\n]+)", target_content)
@@ -151,10 +165,13 @@ def generate_uat_checklist(feature_slug: str | None, project_name: str, version:
                 feature_rows.append(
                     f"| **UAT-{idx:02d}** | {clean_sc} | Thực hiện luồng thao tác tương ứng theo tài liệu đặc tả | Giao diện phản hồi chính xác, không phát sinh lỗi HTTP | [ ] Đạt<br>[ ] Chưa đạt |"
                 )
-            
+
             # 2. If no scenarios found, search for BAC-xx or AC-xx table rows
             if not feature_rows:
-                ac_matches = re.findall(r"\|\s*\*\*?(BAC-\d+|AC-\d+)\*\*?\s*\|\s*([^\|]+)\s*\|", target_content)
+                ac_matches = re.findall(
+                    r"\|\s*\*\*?(BAC-\d+|AC-\d+)\*\*?\s*\|\s*([^\|]+)\s*\|",
+                    target_content,
+                )
                 for ac_id, ac_desc in ac_matches:
                     feature_rows.append(
                         f"| **{ac_id}** | {ac_desc.strip()} | Thao tác trên giao diện người dùng | Đáp ứng đúng quy tắc nghiệp vụ theo hợp đồng | [ ] Đạt<br>[ ] Chưa đạt |"
@@ -208,7 +225,9 @@ def generate_uat_checklist(feature_slug: str | None, project_name: str, version:
 """
 
 
-def generate_user_manual(feature_slug: str | None, project_name: str, version: str) -> str:
+def generate_user_manual(
+    feature_slug: str | None, project_name: str, version: str
+) -> str:
     """Generate User Manual and deployment guide."""
     return f"""# TÀI LIỆU HƯỚNG DẪN VẬN HÀNH & SỬ DỤNG (USER & OPS MANUAL)
 
@@ -320,7 +339,9 @@ def bundle_release(
     if not skip_tests:
         if not run_smoke_test():
             print("\n❌ CẢNH BÁO: Kiểm thử smoke test phát hiện lỗi!")
-            print("   Vui lòng sửa các lỗi trên hoặc chạy với cờ `--skip-tests` để bỏ qua.")
+            print(
+                "   Vui lòng sửa các lỗi trên hoặc chạy với cờ `--skip-tests` để bỏ qua."
+            )
             sys.exit(1)
         print("✔ Đã vượt qua toàn bộ các tầng kiểm thử tự động.")
     else:
@@ -351,7 +372,9 @@ def bundle_release(
 
     # Step 4: Write Documents
     uat_content = generate_uat_checklist(feature_slug, project_name, version)
-    (handover_docs_dir / "UAT_ACCEPTANCE_CHECKLIST.md").write_text(uat_content, encoding="utf-8")
+    (handover_docs_dir / "UAT_ACCEPTANCE_CHECKLIST.md").write_text(
+        uat_content, encoding="utf-8"
+    )
 
     manual_content = generate_user_manual(feature_slug, project_name, version)
     (handover_docs_dir / "USER_MANUAL.md").write_text(manual_content, encoding="utf-8")
@@ -381,7 +404,9 @@ def bundle_release(
         "included_specs": specs_included,
     }
     manifest_path = handover_docs_dir / "RELEASE_MANIFEST.json"
-    manifest_path.write_text(json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     # Step 6: Copy Clean Source Code
     print("📁 Đang trích xuất mã nguồn sạch...")
@@ -407,7 +432,9 @@ def bundle_release(
             shutil.copytree(
                 src_item,
                 dest_item,
-                ignore=lambda d, files: [f for f in files if not should_include_file(Path(d) / f)],
+                ignore=lambda d, files: [
+                    f for f in files if not should_include_file(Path(d) / f)
+                ],
                 dirs_exist_ok=True,
             )
 
@@ -447,11 +474,26 @@ def bundle_release(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Đóng gói thành phẩm dự án AI-Vibe-Coding.")
-    parser.add_argument("feature_slug", nargs="?", default=None, help="Mã tính năng (ví dụ: auth, booking-flow).")
-    parser.add_argument("--version", default="1.0.0", help="Phiên bản phát hành (mặc định: 1.0.0).")
-    parser.add_argument("--skip-tests", action="store_true", help="Bỏ qua bước kiểm thử tự động trước khi đóng gói.")
-    parser.add_argument("--output-dir", type=Path, default=None, help="Thư mục xuất thành phẩm.")
+    parser = argparse.ArgumentParser(
+        description="Đóng gói thành phẩm dự án AI-Vibe-Coding."
+    )
+    parser.add_argument(
+        "feature_slug",
+        nargs="?",
+        default=None,
+        help="Mã tính năng (ví dụ: auth, booking-flow).",
+    )
+    parser.add_argument(
+        "--version", default="1.0.0", help="Phiên bản phát hành (mặc định: 1.0.0)."
+    )
+    parser.add_argument(
+        "--skip-tests",
+        action="store_true",
+        help="Bỏ qua bước kiểm thử tự động trước khi đóng gói.",
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, default=None, help="Thư mục xuất thành phẩm."
+    )
 
     args = parser.parse_args()
     bundle_release(

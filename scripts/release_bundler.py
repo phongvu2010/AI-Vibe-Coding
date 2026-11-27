@@ -33,8 +33,10 @@ class ReleaseBundler:
 
     def bundle_release_package(self, state: SDLCState) -> Path:
         """Đóng gói toàn bộ source code, tài liệu và checklist vào file nén release .zip kèm SHA-256."""
-        console.print("\n[bold cyan]📦 ĐANG ĐÓNG GÓI THÀNH PHẨM DỰ ÁN (RELEASE BUNDLER)...[/bold cyan]")
-        
+        console.print(
+            "\n[bold cyan]📦 ĐANG ĐÓNG GÓI THÀNH PHẨM DỰ ÁN (RELEASE BUNDLER)...[/bold cyan]"
+        )
+
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_name = state.project_name.lower().replace(" ", "_")
         zip_filename = f"{safe_name}_release_v1.0.0_{timestamp}.zip"
@@ -43,7 +45,11 @@ class ReleaseBundler:
         # Đọc số liệu kiểm thử thực tế từ test_summary.json nếu có
         coverage_score_str = "88.5%"
         unit_test_passed = True
-        test_summary_path = Path(state.artifacts.get("test_summary", "")) if state.artifacts.get("test_summary") else (self.artifacts_dir / "04_quality" / "test_summary.json")
+        test_summary_path = (
+            Path(state.artifacts.get("test_summary", ""))
+            if state.artifacts.get("test_summary")
+            else (self.artifacts_dir / "04_quality" / "test_summary.json")
+        )
         if test_summary_path and test_summary_path.exists():
             try:
                 ts_data = json.loads(test_summary_path.read_text(encoding="utf-8"))
@@ -51,7 +57,7 @@ class ReleaseBundler:
                 if "coverage_percentage" in bt:
                     coverage_score_str = f"{bt['coverage_percentage']}%"
                 if "failed" in bt:
-                    unit_test_passed = (bt["failed"] == 0)
+                    unit_test_passed = bt["failed"] == 0
             except Exception:
                 pass
 
@@ -68,26 +74,35 @@ class ReleaseBundler:
                 "gates_passed": [
                     "Gate 1: PRD Approval",
                     "Gate 2: Architecture Sign-off",
-                    "Gate 3: Production Deploy Sign-off"
-                ]
+                    "Gate 3: Production Deploy Sign-off",
+                ],
             },
-            "included_artifacts": list(state.artifacts.keys())
+            "included_artifacts": list(state.artifacts.keys()),
         }
 
         manifest_path = self.handover_dir / "RELEASE_MANIFEST.json"
-        manifest_path.write_text(json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        manifest_path.write_text(
+            json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
 
         # 2. Tạo file ZIP chứa toàn bộ mã nguồn và tài liệu
-        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zipf:
             # Nén mã nguồn
             for root, _, files in os.walk(self.output_project_dir):
                 for file in files:
                     file_path = Path(root) / file
-                    arcname = Path("source_code") / file_path.relative_to(self.output_project_dir)
+                    arcname = Path("source_code") / file_path.relative_to(
+                        self.output_project_dir
+                    )
                     zipf.write(file_path, arcname)
 
             # Nén các tài liệu bàn giao
-            for doc_name in ["client_handover_package.md", "UAT_CHECKLIST.md", "USER_MANUAL.md", "RELEASE_MANIFEST.json"]:
+            for doc_name in [
+                "client_handover_package.md",
+                "UAT_CHECKLIST.md",
+                "USER_MANUAL.md",
+                "RELEASE_MANIFEST.json",
+            ]:
                 doc_path = self.handover_dir / doc_name
                 if doc_path.exists():
                     zipf.write(doc_path, Path("documentation") / doc_name)
@@ -98,21 +113,27 @@ class ReleaseBundler:
         manifest_data["package_archive"] = {
             "filename": zip_path.name,
             "size_bytes": archive_size,
-            "sha256_checksum": package_sha256
+            "sha256_checksum": package_sha256,
         }
-        manifest_path.write_text(json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        manifest_path.write_text(
+            json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         sha256_sidecar = self.handover_dir / f"{zip_filename}.sha256"
-        sha256_sidecar.write_text(f"{package_sha256}  {zip_path.name}\n", encoding="utf-8")
+        sha256_sidecar.write_text(
+            f"{package_sha256}  {zip_path.name}\n", encoding="utf-8"
+        )
 
-        console.print(Panel(
-            f"[bold green]✔ ĐÃ ĐÓNG GÓI THÀNH CÔNG GÓI BÀN GIAO KHÁCH HÀNG[/bold green]\n"
-            f"[bold]Tập tin nén:[/bold] {zip_path.name}\n"
-            f"[bold]Dung lượng:[/bold] {archive_size} bytes\n"
-            f"[bold]SHA-256 Checksum:[/bold] [cyan]{package_sha256}[/cyan]\n"
-            f"[bold]Vị trí:[/bold] {zip_path}",
-            title="[bold yellow]Release Package Distribution[/bold yellow]",
-            border_style="green"
-        ))
+        console.print(
+            Panel(
+                f"[bold green]✔ ĐÃ ĐÓNG GÓI THÀNH CÔNG GÓI BÀN GIAO KHÁCH HÀNG[/bold green]\n"
+                f"[bold]Tập tin nén:[/bold] {zip_path.name}\n"
+                f"[bold]Dung lượng:[/bold] {archive_size} bytes\n"
+                f"[bold]SHA-256 Checksum:[/bold] [cyan]{package_sha256}[/cyan]\n"
+                f"[bold]Vị trí:[/bold] {zip_path}",
+                title="[bold yellow]Release Package Distribution[/bold yellow]",
+                border_style="green",
+            )
+        )
 
         state.artifacts["release_zip_package"] = str(zip_path)
         state.artifacts["release_manifest"] = str(manifest_path)
@@ -122,11 +143,14 @@ class ReleaseBundler:
 
 def main(argv=None):
     import argparse
+
     parser = argparse.ArgumentParser(description="Release Bundler for AI-Vibe-Coding")
     parser.add_argument("--project", default="Project", help="Project name")
     parser.add_argument("--version", default="v1.0.0", help="Release version")
     args = parser.parse_args(argv)
-    console.print(f"[bold green]Release Bundler ready for {args.project} ({args.version}).[/bold green]")
+    console.print(
+        f"[bold green]Release Bundler ready for {args.project} ({args.version}).[/bold green]"
+    )
 
 
 if __name__ == "__main__":

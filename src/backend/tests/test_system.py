@@ -30,7 +30,9 @@ async def test_in_memory_db_session(async_db_session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_client_fixture_with_db(client: AsyncClient, async_db_session: AsyncSession) -> None:
+async def test_client_fixture_with_db(
+    client: AsyncClient, async_db_session: AsyncSession
+) -> None:
     """Verify `client` fixture works with automatic get_db_session override."""
     response = await client.get("/health")
     assert response.status_code == 200
@@ -48,7 +50,9 @@ async def test_db_dialect_fixture(db_dialect: str) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.postgres_only
-async def test_postgres_only_marker_skips_on_sqlite(async_db_session: AsyncSession) -> None:
+async def test_postgres_only_marker_skips_on_sqlite(
+    async_db_session: AsyncSession,
+) -> None:
     """Verify postgres_only test runs when on PostgreSQL or skips cleanly on SQLite."""
     # When on PostgreSQL, version() is a valid function. On SQLite this is automatically skipped.
     result = await async_db_session.execute(text("SELECT version()"))
@@ -56,7 +60,9 @@ async def test_postgres_only_marker_skips_on_sqlite(async_db_session: AsyncSessi
 
 
 @pytest.mark.asyncio
-async def test_cross_db_uuid_and_json_compatibility(async_db_session: AsyncSession) -> None:
+async def test_cross_db_uuid_and_json_compatibility(
+    async_db_session: AsyncSession,
+) -> None:
     """Verify cross-DB data types (Python UUID4 & JSON default list) work seamlessly on SQLite & Postgres."""
     # Simulate cross-DB schema attributes
     entity_id = uuid.uuid4()
@@ -72,4 +78,3 @@ async def test_cross_db_uuid_and_json_compatibility(async_db_session: AsyncSessi
     serialized = json.dumps(tags)
     deserialized = json.loads(serialized)
     assert deserialized == tags
-

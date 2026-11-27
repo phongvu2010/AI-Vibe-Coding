@@ -26,9 +26,17 @@ from typing import Optional
 import yaml
 
 # Đảm bảo UTF-8
-if hasattr(sys.stdout, "reconfigure") and sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stdout, "reconfigure")
+    and sys.stdout.encoding
+    and sys.stdout.encoding.lower() != "utf-8"
+):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure") and sys.stderr.encoding and sys.stderr.encoding.lower() != "utf-8":
+if (
+    hasattr(sys.stderr, "reconfigure")
+    and sys.stderr.encoding
+    and sys.stderr.encoding.lower() != "utf-8"
+):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -41,6 +49,7 @@ if str(BASE_DIR) not in sys.path:
 
 try:
     from dotenv import load_dotenv
+
     if (BASE_DIR / ".env").exists():
         load_dotenv(BASE_DIR / ".env")
 except ImportError:
@@ -82,7 +91,7 @@ class SDLCOrchestrator:
         base_dir: Path,
         hitl_enabled: bool = True,
         output_dir: Optional[Path] = None,
-        isolated: bool = False
+        isolated: bool = False,
     ):
         self.base_dir = base_dir
         if load_dotenv and (base_dir / ".env").exists():
@@ -99,20 +108,22 @@ class SDLCOrchestrator:
             self.output_project_dir = base_dir / "workspaces" / "output_project"
 
         self.checkpoints_dir = base_dir / "dist" / "checkpoints"
-        
+
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
         self.output_project_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoints_dir.mkdir(parents=True, exist_ok=True)
 
         # Đọc cấu hình
         self.tech_profile = self._load_yaml(self.config_dir / "tech_lead_profile.yaml")
-        hitl_cfg = self._load_yaml(self.config_dir / "quality_gates.yaml") or self._load_yaml(self.config_dir / "hitl_gates.yaml")
+        hitl_cfg = self._load_yaml(self.config_dir / "quality_gates.yaml")
         self.hitl_config = hitl_cfg
-        
+
         env_hitl = os.getenv("HITL_ENABLED", "true").lower() in ("true", "1", "yes")
         final_hitl = hitl_enabled and env_hitl
 
-        self.hitl_manager = HITLManager(self.hitl_config, enabled=final_hitl, artifacts_dir=self.artifacts_dir)
+        self.hitl_manager = HITLManager(
+            self.hitl_config, enabled=final_hitl, artifacts_dir=self.artifacts_dir
+        )
         self.persistence = StatePersistence(self.checkpoints_dir)
         self.factory = AgentFactory(self.base_dir)
 
@@ -122,13 +133,17 @@ class SDLCOrchestrator:
                 return yaml.safe_load(f) or {}
         return {}
 
-    def backup_current_workspace(self, custom_name: Optional[str] = None) -> Optional[Path]:
+    def backup_current_workspace(
+        self, custom_name: Optional[str] = None
+    ) -> Optional[Path]:
         """Tự động sao lưu toàn diện cả mã nguồn (output_project & src/) và toàn bộ artifacts trước khi tạo mới (Zero Data-Loss Protection)."""
         backend_dir = self.output_project_dir / "backend"
         frontend_dir = self.output_project_dir / "frontend"
         src_dir = self.base_dir / "src"
         has_src = src_dir.exists() and any(src_dir.rglob("*.py"))
-        has_output = (backend_dir.exists() and any(backend_dir.iterdir())) or (frontend_dir.exists() and any(frontend_dir.iterdir()))
+        has_output = (backend_dir.exists() and any(backend_dir.iterdir())) or (
+            frontend_dir.exists() and any(frontend_dir.iterdir())
+        )
         has_artifacts = any(self.artifacts_dir.glob("*/*"))
         if not (has_output or has_artifacts or has_src):
             return None
@@ -138,7 +153,9 @@ class SDLCOrchestrator:
         if not custom_name and readme_path.exists():
             try:
                 first_line = readme_path.read_text(encoding="utf-8").splitlines()[0]
-                extracted = re.sub(r"[^a-zA-Z0-9_\-]", "", first_line.replace("#", "").strip())
+                extracted = re.sub(
+                    r"[^a-zA-Z0-9_\-]", "", first_line.replace("#", "").strip()
+                )
                 if extracted and "WORKSPACE" not in extracted:
                     prev_name = extracted
             except Exception:
@@ -147,6 +164,7 @@ class SDLCOrchestrator:
         from datetime import datetime
         import shutil
         import zipfile
+
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup_dir = self.base_dir / "dist" / "backups" / f"{prev_name}_{ts}"
         backup_dir.mkdir(parents=True, exist_ok=True)
@@ -156,12 +174,25 @@ class SDLCOrchestrator:
 
         try:
             if has_output:
-                shutil.copytree(self.output_project_dir, backup_dir / "output_project", dirs_exist_ok=True)
+                shutil.copytree(
+                    self.output_project_dir,
+                    backup_dir / "output_project",
+                    dirs_exist_ok=True,
+                )
             if has_src and not self.isolated:
                 # Sao lưu phân vùng src nếu đang ở chế độ làm việc chung
-                shutil.copytree(src_dir, backup_dir / "src", dirs_exist_ok=True, ignore=shutil.ignore_patterns("node_modules", ".next", "__pycache__"))
+                shutil.copytree(
+                    src_dir,
+                    backup_dir / "src",
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(
+                        "node_modules", ".next", "__pycache__"
+                    ),
+                )
             if has_artifacts:
-                shutil.copytree(self.artifacts_dir, backup_dir / "artifacts", dirs_exist_ok=True)
+                shutil.copytree(
+                    self.artifacts_dir, backup_dir / "artifacts", dirs_exist_ok=True
+                )
 
             with zipfile.ZipFile(backup_zip, "w", zipfile.ZIP_DEFLATED) as zf:
                 for root_p, _, files_p in os.walk(backup_dir):
@@ -170,10 +201,14 @@ class SDLCOrchestrator:
                         rel_p = full_p.relative_to(backup_dir)
                         zf.write(full_p, rel_p)
 
-            console.print(f"[bold yellow]📦 [Overwrite Protection] Đã tự động sao lưu dự án và artifacts vào:[/bold yellow] [dim]{backup_dir}[/dim] & [cyan]{backup_zip.name}[/cyan]")
+            console.print(
+                f"[bold yellow]📦 [Overwrite Protection] Đã tự động sao lưu dự án và artifacts vào:[/bold yellow] [dim]{backup_dir}[/dim] & [cyan]{backup_zip.name}[/cyan]"
+            )
             return backup_dir
         except Exception as e:
-            console.print(f"[dim yellow]Warning sao lưu output_project & artifacts: {e}[/dim yellow]")
+            console.print(
+                f"[dim yellow]Warning sao lưu output_project & artifacts: {e}[/dim yellow]"
+            )
             return None
 
     def _backup_existing_output_if_needed(self, new_project_name: str):
@@ -183,13 +218,17 @@ class SDLCOrchestrator:
         if readme_path.exists():
             try:
                 first_line = readme_path.read_text(encoding="utf-8").splitlines()[0]
-                extracted = re.sub(r"[^a-zA-Z0-9_\-]", "", first_line.replace("#", "").strip())
+                extracted = re.sub(
+                    r"[^a-zA-Z0-9_\-]", "", first_line.replace("#", "").strip()
+                )
                 if extracted and "WORKSPACE" not in extracted:
                     prev_name = extracted
             except Exception:
                 prev_name = "previous_project"
 
-        if prev_name.lower().replace("_", "") == new_project_name.lower().replace("_", ""):
+        if prev_name.lower().replace("_", "") == new_project_name.lower().replace(
+            "_", ""
+        ):
             return
 
         self.backup_current_workspace(custom_name=prev_name)
@@ -199,27 +238,29 @@ class SDLCOrchestrator:
         project_name: str,
         raw_requirements: str,
         resume: bool = False,
-        platform: str = "auto"
+        platform: str = "auto",
     ) -> SDLCState:
         if not resume:
             self._backup_existing_output_if_needed(project_name)
         platform_label = {
             "web": "Web Portal (React Vite / Next.js)",
             "mobile": "Mobile App (React Native Expo)",
-            "auto": "Tự động phát hiện qua Brief (Auto-detect)"
+            "auto": "Tự động phát hiện qua Brief (Auto-detect)",
         }.get(platform.lower(), platform.upper())
 
-        console.print(Panel(
-            f"[bold green]KHỞI ĐỘNG HỆ THỐNG AI-VIBE-CODING MULTI-AGENTS SDLC[/bold green]\n"
-            f"[bold]Dự án:[/bold] {project_name}\n"
-            f"[bold]Nền tảng Frontend:[/bold] {platform_label}\n"
-            f"[bold]Tech Lead Stack:[/bold] Python/FastAPI + Next.js / React Native Expo\n"
-            f"[bold]Phân bổ Mô hình AI:[/bold] Dynamic Cost Routing (Pro / Flash / Flash-Lite)\n"
-            f"[bold]Lộ trình:[/bold] 5 Pha phát triển hoàn chỉnh (DAG Engine, Auto-Healing, Release Bundler)\n"
-            f"[bold]Chế độ:[/bold] {'Khôi phục phiên làm việc (Resume)' if resume else 'Khởi tạo mới'}",
-            title="[bold cyan]Google Antigravity SDK Orchestrator[/bold cyan]",
-            border_style="cyan"
-        ))
+        console.print(
+            Panel(
+                f"[bold green]KHỞI ĐỘNG HỆ THỐNG AI-VIBE-CODING MULTI-AGENTS SDLC[/bold green]\n"
+                f"[bold]Dự án:[/bold] {project_name}\n"
+                f"[bold]Nền tảng Frontend:[/bold] {platform_label}\n"
+                f"[bold]Tech Lead Stack:[/bold] Python/FastAPI + Next.js / React Native Expo\n"
+                f"[bold]Phân bổ Mô hình AI:[/bold] Dynamic Cost Routing (Pro / Flash / Flash-Lite)\n"
+                f"[bold]Lộ trình:[/bold] 5 Pha phát triển hoàn chỉnh (DAG Engine, Auto-Healing, Release Bundler)\n"
+                f"[bold]Chế độ:[/bold] {'Khôi phục phiên làm việc (Resume)' if resume else 'Khởi tạo mới'}",
+                title="[bold cyan]Google Antigravity SDK Orchestrator[/bold cyan]",
+                border_style="cyan",
+            )
+        )
 
         state: SDLCState
         if resume:
@@ -229,25 +270,31 @@ class SDLCOrchestrator:
                 if platform != "auto":
                     state.platform = platform
             else:
-                console.print(f"[bold yellow]Không tìm thấy checkpoint cho '{project_name}'. Khởi tạo mới.[/bold yellow]")
+                console.print(
+                    f"[bold yellow]Không tìm thấy checkpoint cho '{project_name}'. Khởi tạo mới.[/bold yellow]"
+                )
                 state = SDLCState(
                     project_name=project_name,
                     raw_requirements=raw_requirements,
                     tech_lead_profile=self.tech_profile,
-                    platform=platform
+                    platform=platform,
                 )
         else:
             state = SDLCState(
                 project_name=project_name,
                 raw_requirements=raw_requirements,
                 tech_lead_profile=self.tech_profile,
-                platform=platform
+                platform=platform,
             )
 
         # =========================================================================
         # GIAI ĐOẠN 1: DISCOVERY & GATE 1 (PRD APPROVAL)
         # =========================================================================
-        if state.current_phase in (SDLCPhase.INITIALIZATION, SDLCPhase.DISCOVERY, SDLCPhase.GATE_1_PRD):
+        if state.current_phase in (
+            SDLCPhase.INITIALIZATION,
+            SDLCPhase.DISCOVERY,
+            SDLCPhase.GATE_1_PRD,
+        ):
             p1_start = datetime.now()
             revision_feedback_gate1 = ""
             while True:
@@ -255,7 +302,7 @@ class SDLCOrchestrator:
                     state=state,
                     factory=self.factory,
                     output_dir=self.artifacts_dir,
-                    revision_feedback=revision_feedback_gate1
+                    revision_feedback=revision_feedback_gate1,
                 )
 
                 gate_decision = self.hitl_manager.conduct_gate_review(
@@ -264,21 +311,27 @@ class SDLCOrchestrator:
                         state.artifacts["PRD"],
                         state.artifacts["clarification_qna"],
                         state.artifacts["user_stories"],
-                        state.artifacts.get("ui_ux_specs", "")
+                        state.artifacts.get("ui_ux_specs", ""),
                     ],
-                    state_summary=f"Dự án: {project_name} | Đã bóc tách yêu cầu, PRD chuẩn SMART, User Stories (Gherkin) và UI/UX Flow."
+                    state_summary=f"Dự án: {project_name} | Đã bóc tách yêu cầu, PRD chuẩn SMART, User Stories (Gherkin) và UI/UX Flow.",
                 )
                 state.gate_decisions["gate_1_prd"] = gate_decision
                 self.persistence.save_checkpoint(state)
 
                 if gate_decision.status == GateDecisionStatus.APPROVED:
-                    console.print("[bold green]✓ GATE 1 APPROVED: Chấp thuận PRD. Tiếp tục sang giai đoạn Kiến trúc.[/bold green]")
+                    console.print(
+                        "[bold green]✓ GATE 1 APPROVED: Chấp thuận PRD. Tiếp tục sang giai đoạn Kiến trúc.[/bold green]"
+                    )
                     break
                 elif gate_decision.status == GateDecisionStatus.REVISION_REQUESTED:
-                    console.print(f"[bold yellow]⟳ GATE 1 REVISION REQUESTED: {gate_decision.feedback}[/bold yellow]")
+                    console.print(
+                        f"[bold yellow]⟳ GATE 1 REVISION REQUESTED: {gate_decision.feedback}[/bold yellow]"
+                    )
                     revision_feedback_gate1 = gate_decision.feedback or ""
                 else:
-                    console.print("[bold red]✗ GATE 1 REJECTED: Quy trình bị dừng theo yêu cầu của Reviewer.[/bold red]")
+                    console.print(
+                        "[bold red]✗ GATE 1 REJECTED: Quy trình bị dừng theo yêu cầu của Reviewer.[/bold red]"
+                    )
                     state.current_phase = SDLCPhase.FAILED
                     self.persistence.save_checkpoint(state)
                     return state
@@ -288,13 +341,17 @@ class SDLCOrchestrator:
                 "started_at": p1_start.isoformat(),
                 "completed_at": datetime.now().isoformat(),
                 "duration_seconds": round(p1_duration, 2),
-                "subteam": "Sub-Team 1 (account-lead + lead-ba + uiux-designer)"
+                "subteam": "Sub-Team 1 (account-lead + lead-ba + uiux-designer)",
             }
 
         # =========================================================================
         # GIAI ĐOẠN 2: ARCHITECTURE & GATE 2 (ARCHITECTURE & API SIGN-OFF)
         # =========================================================================
-        if state.current_phase in (SDLCPhase.GATE_1_PRD, SDLCPhase.ARCHITECTURE, SDLCPhase.GATE_2_ARCHITECTURE):
+        if state.current_phase in (
+            SDLCPhase.GATE_1_PRD,
+            SDLCPhase.ARCHITECTURE,
+            SDLCPhase.GATE_2_ARCHITECTURE,
+        ):
             p2_start = datetime.now()
             revision_feedback_gate2 = ""
             while True:
@@ -302,7 +359,7 @@ class SDLCOrchestrator:
                     state=state,
                     factory=self.factory,
                     output_dir=self.artifacts_dir,
-                    revision_feedback=revision_feedback_gate2
+                    revision_feedback=revision_feedback_gate2,
                 )
 
                 gate_decision = self.hitl_manager.conduct_gate_review(
@@ -312,26 +369,32 @@ class SDLCOrchestrator:
                         state.artifacts["openapi"],
                         state.artifacts["erd"],
                         state.artifacts.get("security_architecture", ""),
-                        state.artifacts["tasks_dag"]
+                        state.artifacts["tasks_dag"],
                     ],
                     state_summary=(
                         f"Tech Stack đề xuất: {state.selected_tech_stack.get('backend_framework')} & "
                         f"{state.selected_tech_stack.get('frontend_mobile')}\n"
                         f"Bảo mật: STRIDE Threat Model & Ma trận RBAC.\n"
                         f"Đã ưu tiên theo sở trường review của Tech Lead."
-                    )
+                    ),
                 )
                 state.gate_decisions["gate_2_architecture"] = gate_decision
                 self.persistence.save_checkpoint(state)
 
                 if gate_decision.status == GateDecisionStatus.APPROVED:
-                    console.print("[bold green]✓ GATE 2 APPROVED: Chấp thuận Kiến trúc & API Contract. Bắt đầu viết mã nguồn.[/bold green]")
+                    console.print(
+                        "[bold green]✓ GATE 2 APPROVED: Chấp thuận Kiến trúc & API Contract. Bắt đầu viết mã nguồn.[/bold green]"
+                    )
                     break
                 elif gate_decision.status == GateDecisionStatus.REVISION_REQUESTED:
-                    console.print(f"[bold yellow]⟳ GATE 2 REVISION REQUESTED: {gate_decision.feedback}[/bold yellow]")
+                    console.print(
+                        f"[bold yellow]⟳ GATE 2 REVISION REQUESTED: {gate_decision.feedback}[/bold yellow]"
+                    )
                     revision_feedback_gate2 = gate_decision.feedback or ""
                 else:
-                    console.print("[bold red]✗ GATE 2 REJECTED: Dừng dự án ở khâu Kiến trúc.[/bold red]")
+                    console.print(
+                        "[bold red]✗ GATE 2 REJECTED: Dừng dự án ở khâu Kiến trúc.[/bold red]"
+                    )
                     state.current_phase = SDLCPhase.FAILED
                     self.persistence.save_checkpoint(state)
                     return state
@@ -341,18 +404,23 @@ class SDLCOrchestrator:
                 "started_at": p2_start.isoformat(),
                 "completed_at": datetime.now().isoformat(),
                 "duration_seconds": round(p2_duration, 2),
-                "subteam": "Sub-Team 2 (system-architect + security-architect + tech-planner)"
+                "subteam": "Sub-Team 2 (system-architect + security-architect + tech-planner)",
             }
 
         # =========================================================================
         # GIAI ĐOẠN 3: CORE ENGINEERING & QA FEEDBACK (AUTO-HEALING LOOP)
         # =========================================================================
-        if state.current_phase in (SDLCPhase.GATE_2_ARCHITECTURE, SDLCPhase.ENGINEERING, SDLCPhase.QA_VERIFICATION, SDLCPhase.GATE_3_DEPLOY):
+        if state.current_phase in (
+            SDLCPhase.GATE_2_ARCHITECTURE,
+            SDLCPhase.ENGINEERING,
+            SDLCPhase.QA_VERIFICATION,
+            SDLCPhase.GATE_3_DEPLOY,
+        ):
             p3_start = datetime.now()
             state = await run_engineering_phase(
                 state=state,
                 factory=self.factory,
-                project_workspace=self.output_project_dir
+                project_workspace=self.output_project_dir,
             )
             self.persistence.save_checkpoint(state)
             p3_duration = (datetime.now() - p3_start).total_seconds()
@@ -360,15 +428,13 @@ class SDLCOrchestrator:
                 "started_at": p3_start.isoformat(),
                 "completed_at": datetime.now().isoformat(),
                 "duration_seconds": round(p3_duration, 2),
-                "subteam": "Sub-Team 3 (db-dev + frontend-dev + backend-dev + devops-engineer)"
+                "subteam": "Sub-Team 3 (db-dev + frontend-dev + backend-dev + devops-engineer)",
             }
 
             p4_start = datetime.now()
             while True:
                 state = await run_qa_phase(
-                    state=state,
-                    factory=self.factory,
-                    output_dir=self.artifacts_dir
+                    state=state, factory=self.factory, output_dir=self.artifacts_dir
                 )
 
                 gate_decision = self.hitl_manager.conduct_gate_review(
@@ -376,26 +442,32 @@ class SDLCOrchestrator:
                     artifacts_paths=[
                         state.artifacts["code_review_report"],
                         state.artifacts["test_summary"],
-                        state.artifacts["security_audit_report"]
+                        state.artifacts["security_audit_report"],
                     ],
-                    state_summary="Tất cả test suite và kiểm tra an toàn bảo mật đã hoàn tất. Yêu cầu cấp phép Deploy & Bàn giao."
+                    state_summary="Tất cả test suite và kiểm tra an toàn bảo mật đã hoàn tất. Yêu cầu cấp phép Deploy & Bàn giao.",
                 )
                 state.gate_decisions["gate_3_deploy"] = gate_decision
                 self.persistence.save_checkpoint(state)
 
                 if gate_decision.status == GateDecisionStatus.APPROVED:
-                    console.print("[bold green]✓ GATE 3 APPROVED: Cấp phép triển khai & bàn giao chính thức cho khách hàng.[/bold green]")
+                    console.print(
+                        "[bold green]✓ GATE 3 APPROVED: Cấp phép triển khai & bàn giao chính thức cho khách hàng.[/bold green]"
+                    )
                     break
                 elif gate_decision.status == GateDecisionStatus.REVISION_REQUESTED:
-                    console.print(f"[bold yellow]⟳ GATE 3 REVISION REQUESTED (Auto-healing): {gate_decision.feedback}[/bold yellow]")
+                    console.print(
+                        f"[bold yellow]⟳ GATE 3 REVISION REQUESTED (Auto-healing): {gate_decision.feedback}[/bold yellow]"
+                    )
                     state = await run_engineering_phase(
                         state=state,
                         factory=self.factory,
                         project_workspace=self.output_project_dir,
-                        review_feedback=gate_decision.feedback or ""
+                        review_feedback=gate_decision.feedback or "",
                     )
                 else:
-                    console.print("[bold red]✗ GATE 3 REJECTED: Từ chối deploy sản phẩm.[/bold red]")
+                    console.print(
+                        "[bold red]✗ GATE 3 REJECTED: Từ chối deploy sản phẩm.[/bold red]"
+                    )
                     state.current_phase = SDLCPhase.FAILED
                     self.persistence.save_checkpoint(state)
                     return state
@@ -405,7 +477,7 @@ class SDLCOrchestrator:
                 "started_at": p4_start.isoformat(),
                 "completed_at": datetime.now().isoformat(),
                 "duration_seconds": round(p4_duration, 2),
-                "subteam": "Sub-Team 4 (qa-tester + code-reviewer)"
+                "subteam": "Sub-Team 4 (qa-tester + code-reviewer)",
             }
 
         # =========================================================================
@@ -416,7 +488,7 @@ class SDLCOrchestrator:
             state=state,
             factory=self.factory,
             output_dir=self.artifacts_dir,
-            project_workspace=self.output_project_dir
+            project_workspace=self.output_project_dir,
         )
         self.persistence.save_checkpoint(state)
         p5_duration = (datetime.now() - p5_start).total_seconds()
@@ -424,7 +496,7 @@ class SDLCOrchestrator:
             "started_at": p5_start.isoformat(),
             "completed_at": datetime.now().isoformat(),
             "duration_seconds": round(p5_duration, 2),
-            "subteam": "Sub-Team 5 (release-engineer + tech-writer + handover-lead)"
+            "subteam": "Sub-Team 5 (release-engineer + tech-writer + handover-lead)",
         }
 
         # Hoàn tất
@@ -433,7 +505,9 @@ class SDLCOrchestrator:
 
     def _print_final_summary(self, state: SDLCState):
         console.print()
-        console.rule("[bold green]TỔNG KẾT BÀN GIAO THÀNH PHẨM (SDLC COMPLETED)[/bold green]")
+        console.rule(
+            "[bold green]TỔNG KẾT BÀN GIAO THÀNH PHẨM (SDLC COMPLETED)[/bold green]"
+        )
 
         table = Table(title="Danh Sách Sản Phẩm Đã Bàn Giao", border_style="green")
         table.add_column("Hạng Mục", style="cyan")
@@ -446,7 +520,10 @@ class SDLCOrchestrator:
 
         # Bảng đo lường hiệu năng & thời gian thực thi (Telemetry Metrics)
         if state.phase_timings:
-            timing_table = Table(title="Chỉ Số Hiệu Năng Thực Thi (Phase Execution Telemetry & Timers)", border_style="yellow")
+            timing_table = Table(
+                title="Chỉ Số Hiệu Năng Thực Thi (Phase Execution Telemetry & Timers)",
+                border_style="yellow",
+            )
             timing_table.add_column("Giai Đoạn SDLC", style="cyan")
             timing_table.add_column("Sub-Team Phụ Trách", style="magenta")
             timing_table.add_column("Thời Gian (giây)", justify="right", style="green")
@@ -455,35 +532,72 @@ class SDLCOrchestrator:
             for phase_name, p_data in state.phase_timings.items():
                 dur = p_data.get("duration_seconds", 0.0)
                 total_seconds += dur
-                timing_table.add_row(phase_name, p_data.get("subteam", "N/A"), f"{dur:.2f}s")
-            timing_table.add_row("[bold]TỔNG THỜI GIAN VẬN HÀNH[/bold]", "[bold]Toàn bộ 5 Sub-Teams[/bold]", f"[bold green]{total_seconds:.2f}s[/bold green]")
+                timing_table.add_row(
+                    phase_name, p_data.get("subteam", "N/A"), f"{dur:.2f}s"
+                )
+            timing_table.add_row(
+                "[bold]TỔNG THỜI GIAN VẬN HÀNH[/bold]",
+                "[bold]Toàn bộ 5 Sub-Teams[/bold]",
+                f"[bold green]{total_seconds:.2f}s[/bold green]",
+            )
             console.print(timing_table)
 
-        console.print(Panel(
-            "[bold green]✔ Dự án đã được chuyển giao thành công qua cả 5 Giai đoạn lộ trình![/bold green]\n"
-            "• Gói phân phối ZIP: [bold]workspaces/artifacts/05_handover/[/bold] hoặc [bold]dist/releases/[/bold]\n"
-            "• Bảng nghiệm thu UAT: [bold]UAT_CHECKLIST.md[/bold]\n"
-            f"• Mã nguồn đã kiểm thử: [bold]{self.output_project_dir}[/bold]",
-            title="[bold yellow]Hoàn Thành Toàn Diện[/bold yellow]",
-            border_style="green"
-        ))
+        console.print(
+            Panel(
+                "[bold green]✔ Dự án đã được chuyển giao thành công qua cả 5 Giai đoạn lộ trình![/bold green]\n"
+                "• Gói phân phối ZIP: [bold]workspaces/artifacts/05_handover/[/bold] hoặc [bold]dist/releases/[/bold]\n"
+                "• Bảng nghiệm thu UAT: [bold]UAT_CHECKLIST.md[/bold]\n"
+                f"• Mã nguồn đã kiểm thử: [bold]{self.output_project_dir}[/bold]",
+                title="[bold yellow]Hoàn Thành Toàn Diện[/bold yellow]",
+                border_style="green",
+            )
+        )
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AI-Vibe-Coding SDLC Multi-Agent Orchestrator")
-    parser.add_argument("--project", default="MotoCare_SmartApp", help="Tên dự án phần mềm")
-    parser.add_argument("-f", "--brief", "--input-file", dest="input_file", help="Đường dẫn file chứa yêu cầu thô từ khách hàng (.txt hoặc .md)")
-    parser.add_argument("--requirements", help="Chuỗi văn bản yêu cầu thô truyền trực tiếp qua dòng lệnh")
-    parser.add_argument("--resume", action="store_true", help="Khôi phục phiên làm việc từ Checkpoint gần nhất")
-    parser.add_argument("--no-hitl", action="store_true", help="Tự động bypass các cổng HITL (Dành cho CI/CD test)")
-    parser.add_argument("--backup", action="store_true", help="Sao lưu snapshot toàn diện output_project và artifacts hiện tại")
-    parser.add_argument("--isolated", action="store_true", help="Chạy ở chế độ Greenfield độc lập trong workspaces/output_project/ (không sửa trực tiếp src/)")
+    parser = argparse.ArgumentParser(
+        description="AI-Vibe-Coding SDLC Multi-Agent Orchestrator"
+    )
+    parser.add_argument(
+        "--project", default="MotoCare_SmartApp", help="Tên dự án phần mềm"
+    )
+    parser.add_argument(
+        "-f",
+        "--brief",
+        "--input-file",
+        dest="input_file",
+        help="Đường dẫn file chứa yêu cầu thô từ khách hàng (.txt hoặc .md)",
+    )
+    parser.add_argument(
+        "--requirements",
+        help="Chuỗi văn bản yêu cầu thô truyền trực tiếp qua dòng lệnh",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Khôi phục phiên làm việc từ Checkpoint gần nhất",
+    )
+    parser.add_argument(
+        "--no-hitl",
+        action="store_true",
+        help="Tự động bypass các cổng HITL (Dành cho CI/CD test)",
+    )
+    parser.add_argument(
+        "--backup",
+        action="store_true",
+        help="Sao lưu snapshot toàn diện output_project và artifacts hiện tại",
+    )
+    parser.add_argument(
+        "--isolated",
+        action="store_true",
+        help="Chạy ở chế độ Greenfield độc lập trong workspaces/output_project/ (không sửa trực tiếp src/)",
+    )
     parser.add_argument("--workspace", help="Chỉ định thư mục workspace đích tùy chỉnh")
     parser.add_argument(
         "--platform",
         choices=["auto", "web", "mobile"],
         default="auto",
-        help="Chỉ định nền tảng Frontend mục tiêu (auto: tự nhận diện qua Brief, web: React Vite/Next.js Web Portal, mobile: React Native Expo)"
+        help="Chỉ định nền tảng Frontend mục tiêu (auto: tự nhận diện qua Brief, web: React Vite/Next.js Web Portal, mobile: React Native Expo)",
     )
     args = parser.parse_args()
 
@@ -491,15 +605,19 @@ def main():
         base_dir=BASE_DIR,
         hitl_enabled=not args.no_hitl,
         output_dir=Path(args.workspace) if args.workspace else None,
-        isolated=args.isolated
+        isolated=args.isolated,
     )
 
     if args.backup:
         backup_path = orchestrator.backup_current_workspace(custom_name=args.project)
         if backup_path:
-            console.print(f"[bold green]✔ Đã tạo bản sao lưu snapshot thành công tại:[/bold green] [white]{backup_path}[/white]")
+            console.print(
+                f"[bold green]✔ Đã tạo bản sao lưu snapshot thành công tại:[/bold green] [white]{backup_path}[/white]"
+            )
         else:
-            console.print("[dim yellow]ℹ️  Không có mã nguồn hoặc artifacts nào cần sao lưu (thư mục đang trống).[/dim yellow]")
+            console.print(
+                "[dim yellow]ℹ️  Không có mã nguồn hoặc artifacts nào cần sao lưu (thư mục đang trống).[/dim yellow]"
+            )
         return
 
     raw_req = ""
@@ -509,7 +627,9 @@ def main():
             input_path = BASE_DIR / input_path
         if input_path.exists():
             raw_req = input_path.read_text(encoding="utf-8")
-            console.print(f"[bold cyan]Đã nạp yêu cầu thô từ file:[/bold cyan] {input_path}")
+            console.print(
+                f"[bold cyan]Đã nạp yêu cầu thô từ file:[/bold cyan] {input_path}"
+            )
         else:
             console.print(f"[bold red]Lỗi: Không tìm thấy file {input_path}[/bold red]")
             sys.exit(1)
@@ -520,14 +640,18 @@ def main():
         if sample_path.exists():
             raw_req = sample_path.read_text(encoding="utf-8")
         else:
-            raw_req = "Dự án đặt lịch dịch vụ thông minh với quản trị viên và khách hàng."
+            raw_req = (
+                "Dự án đặt lịch dịch vụ thông minh với quản trị viên và khách hàng."
+            )
 
-    asyncio.run(orchestrator.execute_lifecycle(
-        project_name=args.project,
-        raw_requirements=raw_req,
-        resume=args.resume,
-        platform=args.platform
-    ))
+    asyncio.run(
+        orchestrator.execute_lifecycle(
+            project_name=args.project,
+            raw_requirements=raw_req,
+            resume=args.resume,
+            platform=args.platform,
+        )
+    )
 
 
 if __name__ == "__main__":
