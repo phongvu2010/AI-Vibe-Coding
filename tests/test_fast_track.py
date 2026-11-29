@@ -9,16 +9,18 @@ import yaml
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = ROOT_DIR / "scripts"
+HEADLESS_DIR = SCRIPTS_DIR / "headless"
 
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+for _p in (str(HEADLESS_DIR), str(SCRIPTS_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
+from agent_factory import AgentFactory, ModelRouter  # noqa: E402
 from fast_track import (
     FastTrackOrchestrator,
     analyze_task_impact,
     apply_llm_code_blocks,
 )  # noqa: E402
-from agent_factory import AgentFactory, ModelRouter  # noqa: E402
 from release_bundler import ReleaseBundler  # noqa: E402
 from state import SDLCState  # noqa: E402
 
@@ -76,7 +78,7 @@ def test_fast_track_model_routing_config():
     router_path = ROOT_DIR / "config" / "model_router.yaml"
     assert router_path.exists(), "config/model_router.yaml must exist"
 
-    with open(router_path, "r", encoding="utf-8") as f:
+    with open(router_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     # Check routing in agents_allocation
@@ -124,7 +126,7 @@ def test_subagent_role_routing():
     """Kiểm tra định tuyến chi tiết theo từng subagent_role trong config/model_router.yaml."""
     factory = AgentFactory(ROOT_DIR)
 
-    # Engineering roles: backend_engineer (pro), frontend_engineer (flash), devops_engineer (flash_lite)
+    # Engineering roles: backend_engineer (pro), frontend_engineer (flash), devops_engineer (flash)
     _, be_tier = factory.model_router.get_model_for_team(
         "engineering_team", subagent_role="backend_engineer"
     )
@@ -136,7 +138,7 @@ def test_subagent_role_routing():
     )
     assert be_tier == "pro"
     assert fe_tier == "flash"
-    assert do_tier == "flash_lite"
+    assert do_tier == "flash"
 
     # QA roles: qa_automation (flash), code_reviewer (pro)
     _, qa_runner_tier = factory.model_router.get_model_for_team(
@@ -181,13 +183,11 @@ def test_producer_scoping():
 
 
 def test_native_antigravity_agents_frontmatter():
-    """Kiểm tra cấu hình chuẩn Native Antigravity 2.0 trong .agent/agents/, .agent/subteams/ và .agent/hooks.json."""
+    """Kiểm tra cấu hình chuẩn Native Antigravity 2.0 trong .agent/agents/ và .agent/hooks.json."""
     agents_dir = ROOT_DIR / ".agent" / "agents"
-    subteams_dir = ROOT_DIR / ".agent" / "subteams"
     hooks_file = ROOT_DIR / ".agent" / "hooks.json"
 
     assert agents_dir.exists() and agents_dir.is_dir()
-    assert subteams_dir.exists() and subteams_dir.is_dir()
     assert hooks_file.exists()
 
     expected_agents = {
@@ -201,7 +201,7 @@ def test_native_antigravity_agents_frontmatter():
     actual_agents = {p.name for p in agents_dir.glob("*.md")}
     assert expected_agents.issubset(actual_agents)
 
-    for md_file in list(agents_dir.glob("*.md")) + list(subteams_dir.glob("*.md")):
+    for md_file in sorted(agents_dir.glob("*.md")):
         content = md_file.read_text(encoding="utf-8")
         assert content.startswith("---"), f"{md_file} phải có YAML frontmatter"
         parts = content.split("---", 2)

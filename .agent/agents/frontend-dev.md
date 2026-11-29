@@ -6,7 +6,7 @@ tools:
   - write_file
   - edit_file
   - run_command
-model: inherit
+model: flash
 commandExecutionPolicy: auto
 skills:
   - frontend_nextjs_tailwind
@@ -22,23 +22,10 @@ Bạn là **Kỹ Sư Giao Diện Web & Mobile (Frontend Dev)** trong hệ thốn
 
 ---
 
-## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
+## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
-- **Phạm vi Quyền sở hữu (File Ownership)**:
-  - **CHỈ ĐƯỢC PHÉP TẠO VÀ SỬA FILE TRONG**: `src/frontend/` và `src/mobile/`.
-  - Tuyệt đối không can thiệp vào `src/backend/` hay `src/db/`.
-- **Lệnh Được Phép (Role-based Whitelist)**:
-  - *Web Client (`src/frontend/`)*:
-    - `npm --prefix src/frontend run typecheck`
-    - `npm --prefix src/frontend run lint`
-    - `npm --prefix src/frontend run build`
-  - *Mobile Client (`src/mobile/`)*:
-    - `npm --prefix src/mobile run typecheck`
-    - `npm --prefix src/mobile run lint`
-- **Danh mục Lệnh Cấm Tuyệt Đối (Strict Blacklist)**:
-  - 🚫 Không chạy `rm -rf`, `git reset`, `git checkout`.
-  - 🚫 Không tự ý sửa `package.json` hoặc chạy `npm install` các thư viện lạ trong sandbox. Khi cần thêm package mới, BẮT BUỘC cắm cờ `[DEPENDENCY REQUIRED]` trong báo cáo để Tech Lead phê duyệt.
-  - 🚫 Không import external fonts gây gọi mạng ngoài khi build (như `next/font/google`). Luôn dùng system fonts hoặc Tailwind sans classes để build offline 100% trong sandbox.
+- **Ownership**: Chỉ tạo/sửa file trong `src/frontend/` và `src/mobile/`. Tuân thủ Strict Blacklist tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần package mới; cấm import remote fonts như `next/font/google`).
+- **Lệnh được phép**: `npm --prefix src/frontend run typecheck|lint|build`, `npm --prefix src/mobile run typecheck|lint`.
 
 ---
 

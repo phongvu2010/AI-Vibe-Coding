@@ -1,4 +1,4 @@
-.PHONY: help setup dev dev-backend dev-mock dev-quick dev-interactive dev-orchestrator sdlc new-project test test-backend test-cov test-db test-all cov-html smoke contracts migrations check-db check-network clean-skeleton restore-skeleton \
+.PHONY: help doctor setup ci dev dev-backend dev-mock dev-quick dev-interactive dev-orchestrator sdlc new-project test test-backend test-cov test-db test-all cov-html smoke smoke-strict contracts verify-ownership migrations check-db check-network clean-skeleton restore-skeleton \
         typecheck typecheck-mobile check-frontend-build seed snapshot snapshot-dir snapshot-diff snapshot-restore snapshot-list release docker-db docker-up docker-fullstack \
         docker-build docker-build-frontend docker-build-backend docker-down docker-logs clean \
         frontend-status preset-vite preset-nextjs add-mobile status checkpoint-status sync gate-review gate-interactive checkpoint checkpoints resume restore backup clean-project \
@@ -34,7 +34,7 @@ PROJECT ?= MotoCare_Upgrade
 FILE ?= examples/sample_client_brief.md
 PLATFORM ?= auto
 GATE ?= 1
-FEATURE ?= motocare-booking
+FEATURE ?= core-feature
 PHASE ?= discovery
 STATUS ?= APPROVED
 NOTE ?= Checkpoint tự động
@@ -49,6 +49,7 @@ help:
 	@echo "          🚀 AI-VIBE-CODING — BỘ TỰ ĐỘNG HÓA 1-CHẠM CHO TECH LEAD         "
 	@echo "=========================================================================="
 	@echo "  --- 🛠️ DAY-0 SETUP & DEPENDENCIES ---"
+	@echo "  make doctor          : Kiểm tra nhanh môi trường (.venv, node_modules, .env, Docker) & Gate 3 readiness"
 	@echo "  make venv            : Khởi tạo môi trường ảo Python .venv và nâng cấp pip"
 	@echo "  make install         : Cài đặt toàn bộ dependencies vào môi trường ảo .venv"
 	@echo ""
@@ -75,6 +76,7 @@ help:
 	@echo "  make test-cov        : Chạy Pytest kèm đo độ phủ Code Coverage (>= $(COV_FAIL_UNDER)%)"
 	@echo "  make test-db         : Chạy riêng kiểm thử Database & Migrations"
 	@echo "  make test-all        : Chạy toàn diện kiểm thử Backend, DB check và Frontend"
+	@echo "  make ci              : Chạy local pipeline tương đương GitHub Actions CI"
 	@echo "  make cov-html        : Xuất báo cáo độ phủ Code Coverage dạng HTML (workspaces/artifacts/04_quality/htmlcov/)"
 	@echo "  make smoke           : Chạy bộ kiểm thử tự động 5 tầng (smoke_test.py)"
 	@echo "  make contracts       : Kiểm tra đối chiếu hợp đồng dữ liệu đa tầng (AST Cross-Check)"
@@ -158,6 +160,9 @@ fix-env:
 	@echo "🔧 Đang sửa và đồng bộ đường dẫn môi trường ảo .venv..."
 	@$(PYTHON) scripts/fix_venv.py
 
+doctor:
+	@$(PYTHON) scripts/doctor.py
+
 dev:
 	@echo "🚀 Đang khởi động Fullstack Servers (Python: $(PYTHON))..."
 	$(PYTHON) scripts/start_dev.py
@@ -180,22 +185,22 @@ dev-mock:
 
 dev-quick:
 	@echo "⚡ Khởi chạy chế độ Headless / CI-CD tự động hóa toàn trình 5 Phases..."
-	$(PYTHON) scripts/run_headless_sdlc.py --project "$(PROJECT)" --feature $(FEATURE) --brief "$(FILE)" --platform "$(PLATFORM)"
+	$(PYTHON) scripts/headless/run_headless_sdlc.py --project "$(PROJECT)" --feature $(FEATURE) --brief "$(FILE)" --platform "$(PLATFORM)"
 
 sdlc:
 	@echo "🎮 Khởi chạy chế độ Interactive SDLC với Human-in-the-Loop TUI..."
-	$(PYTHON) scripts/run_interactive_sdlc.py --feature $(FEATURE) --platform "$(PLATFORM)"
+	$(PYTHON) scripts/headless/run_interactive_sdlc.py --feature $(FEATURE) --platform "$(PLATFORM)"
 
 dev-interactive: sdlc
 
 dev-orchestrator:
 	@echo "🚀 Khởi chạy chu trình Multi-Agents SDLC với Gemini AgentFactory..."
-	$(PYTHON) scripts/runner.py --project "$(PROJECT)" --brief "$(FILE)" --platform "$(PLATFORM)"
+	$(PYTHON) scripts/headless/runner.py --project "$(PROJECT)" --brief "$(FILE)" --platform "$(PLATFORM)"
 
 new-project:
 	@echo "🏭 [APP FACTORY] Khởi tạo dự án độc lập tại workspaces/output_project/$(PROJECT)..."
 	@mkdir -p workspaces/output_project/$(PROJECT)
-	$(PYTHON) scripts/synthesis_engine.py --brief "$(FILE)" --output-dir workspaces/output_project/$(PROJECT) --project-name "$(PROJECT)" --platform "$(PLATFORM)"
+	$(PYTHON) scripts/headless/synthesis_engine.py --brief "$(FILE)" --output-dir workspaces/output_project/$(PROJECT) --project-name "$(PROJECT)" --platform "$(PLATFORM)"
 	@echo "✔ Dự án '$(PROJECT)' đã được sinh mã độc lập thành công tại workspaces/output_project/$(PROJECT)!"
 
 
@@ -233,9 +238,17 @@ smoke:
 	@echo "🔥 Đang chạy bộ kiểm thử tự động 5 tầng (Python: $(PYTHON))..."
 	$(PYTHON) scripts/smoke_test.py
 
+smoke-strict:
+	@echo "🛡️ Đang chạy bộ kiểm thử tự động 5 tầng --strict (Gate 3 Production)..."
+	$(PYTHON) scripts/smoke_test.py --strict
+
 contracts:
 	@echo "📐 Đang kiểm tra đối chiếu hợp đồng dữ liệu đa tầng..."
 	$(PYTHON) scripts/verify_contracts.py
+
+verify-ownership:
+	@echo "🛡️ Đang kiểm tra ranh giới sở hữu mã nguồn (Ownership Boundary Guard)..."
+	@$(PYTHON) scripts/verify_ownership.py $(if $(AGENT),--agent $(AGENT),--check-tree)
 
 migrations:
 	@echo "🗄️ Đang kiểm tra đồ thị và cú pháp Alembic Migrations..."
@@ -298,10 +311,10 @@ test-frontend-unit:
 	@echo "🧪 Đang chạy unit tests Frontend & Mobile..."
 	@if [ -f "scripts/run_tests.cjs" ] && which node >/dev/null 2>&1; then \
 		echo "▶ Thực thi Jest-compatible assertions qua scripts/run_tests.cjs:"; \
-		node scripts/run_tests.cjs || true; \
+		node scripts/run_tests.cjs; \
 	fi
-	@if [ -d "src/frontend" ] && [ -f "src/frontend/package.json" ]; then \
-		cd src/frontend && (npm test -- --passWithNoTests 2>/dev/null || npm run test:unit 2>/dev/null || echo "ℹ️ Không tìm thấy unit test script, bỏ qua."); \
+	@if [ -d "src/frontend" ] && [ -f "src/frontend/package.json" ] && [ -d "src/frontend/node_modules" ]; then \
+		cd src/frontend && (npm test -- --passWithNoTests || npm run test:unit); \
 	fi
 
 test-frontend-e2e:
@@ -310,7 +323,11 @@ test-frontend-e2e:
 		if [ -f "src/frontend/scripts/run_e2e_tests.cjs" ]; then \
 			node src/frontend/scripts/run_e2e_tests.cjs; \
 		fi; \
-		npm --prefix src/frontend run typecheck || true; \
+		if [ -d "src/frontend/node_modules" ]; then \
+			npm --prefix src/frontend run typecheck; \
+		else \
+			echo "ℹ️ Chưa cài node_modules trong src/frontend, bỏ qua typecheck."; \
+		fi; \
 	fi
 
 test-e2e: test-frontend-e2e ## Chạy kiểm thử E2E giả lập hành trình người dùng (alias: test-frontend-e2e)
@@ -321,38 +338,18 @@ seed:
 	@echo "🌱 Đang nạp dữ liệu mẫu..."
 	$(PYTHON) src/db/seeds/runner.py
 
-snapshot:
-	@echo "📦 Đang tạo bản sao chụp mã nguồn..."
-	$(PYTHON) scripts/snapshot.py take $(or $(TAG),$(or $(NAME),manual))
-
-snapshot-dir:
-	@echo "📁 Đang tạo bản sao chụp thư mục sống (Live Directory Snapshot)..."
-	$(PYTHON) scripts/snapshot.py take $(or $(TAG),$(or $(NAME),manual)) --dir
-
-snapshot-diff:
-	@$(PYTHON) scripts/snapshot.py diff $(or $(TAG),$(or $(NAME),manual))
-
-snapshot-list:
-	@$(PYTHON) scripts/snapshot.py list
-
-snapshot-restore:
-	@if [ -z "$(TAG)" ] && [ -z "$(NAME)" ]; then \
-		echo "❌ Vui lòng cung cấp tên snapshot cần khôi phục: make snapshot-restore TAG=<tên_snapshot> (hoặc NAME=<tên_snapshot>)"; \
-		exit 1; \
-	fi
-	@echo "🔄 Đang khôi phục mã nguồn từ bản chụp '$(or $(TAG),$(NAME))'..."
-	@$(PYTHON) scripts/snapshot.py restore $(or $(TAG),$(NAME))
+include make/lifecycle.mk
 
 domain-analyze:
-	@$(PYTHON) scripts/domain_analyzer.py $(or $(FILE),examples/sample_client_brief.md)
+	@$(PYTHON) scripts/headless/domain_analyzer.py $(or $(FILE),examples/sample_client_brief.md)
 
 synthesize:
 	@echo "⚙️ Đang thực hiện tổng hợp mã nguồn cơ sở Clean Architecture ngoại tuyến (Zero-Token)..."
-	@$(PYTHON) scripts/synthesis_engine.py $(if $(FILE),--brief $(FILE),$(if $(BRIEF),--brief $(BRIEF),--brief examples/sample_client_brief.md)) $(if $(PROJECT),--project-name "$(PROJECT)",) $(if $(PLATFORM),--platform $(PLATFORM),) $(if $(OUTPUT),--output-dir $(OUTPUT),)
+	@$(PYTHON) scripts/headless/synthesis_engine.py $(if $(FILE),--brief $(FILE),$(if $(BRIEF),--brief $(BRIEF),--brief examples/sample_client_brief.md)) $(if $(PROJECT),--project-name "$(PROJECT)",) $(if $(PLATFORM),--platform $(PLATFORM),) $(if $(OUTPUT),--output-dir $(OUTPUT),)
 
 dag-waves:
 	@echo "📊 Phân tích và xuất kế hoạch sóng song song theo đồ thị DAG..."
-	@$(PYTHON) scripts/dag_engine.py $(if $(FILE),--file $(FILE),--demo) --export-waves dist/waves_plan.json
+	@$(PYTHON) scripts/headless/dag_engine.py $(if $(FILE),--file $(FILE),--demo) --export-waves dist/waves_plan.json
 
 release:
 	@echo "🎁 Đang đóng gói bản phát hành..."
@@ -360,13 +357,13 @@ release:
 
 # --- Tactical Fast-Track ---
 task:
-	@$(PYTHON) scripts/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
+	@$(PYTHON) scripts/headless/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
 
 fast-track:
-	@$(PYTHON) scripts/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
+	@$(PYTHON) scripts/headless/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
 
 fast-track-check:
-	@$(PYTHON) scripts/fast_track.py --verify $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
+	@$(PYTHON) scripts/headless/fast_track.py --verify $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
 
 # --- Presets & Client Scaffolding ---
 frontend-status:
@@ -381,61 +378,17 @@ preset-nextjs:
 add-mobile:
 	@$(PYTHON) scripts/setup_frontend.py --add-mobile
 
-# --- State Checkpoints, Backup & Workspace Lifecycle ---
-status:
-	@$(PYTHON) scripts/sync_state.py --check-only
-
-checkpoint-status:
-	@$(PYTHON) scripts/checkpoint.py status
-
-sync:
-	@$(PYTHON) scripts/sync_state.py $(if $(FEATURE),--feature $(FEATURE),) $(if $(PROJECT),--project $(PROJECT),)
-
-gate-review:
-	@$(PYTHON) scripts/generate_gate_review.py --gate $(GATE) --feature $(FEATURE) --status $(STATUS)
-
-checkpoint:
-	@$(PYTHON) scripts/checkpoint.py save --phase $(PHASE) --status $(STATUS) --note "$(NOTE)"
-
-checkpoints:
-	@$(PYTHON) scripts/checkpoint.py list
-
-resume:
-	@$(PYTHON) scripts/checkpoint.py resume
-
-check-network:
-	@echo "🔍 Đang kiểm tra thông mạng đa cổng (Web, Backend, DB)..."
-	@$(PYTHON) scripts/verify_network.py
-
-restore:
-	@$(PYTHON) scripts/checkpoint.py restore $(ID)
-
-backup:
-	@echo "📦 Đang sao lưu toàn bộ mã nguồn và specs vào dist/backups/..."
-	@mkdir -p dist/backups
-	@zip_name="dist/backups/backup_$$(date +%Y%m%d_%H%M%S).zip"; \
-	zip -r "$$zip_name" src docs templates config -x "*/node_modules/*" -x "*/__pycache__/*" -x "*/.next/*" >/dev/null 2>&1 || true; \
-	echo "✔ Đã tạo bản sao lưu an toàn tại: $$zip_name"
-
-clean-project: backup
-	@echo "📦 Đang tự động sao lưu an toàn output_project & artifacts..."
-	@$(PYTHON) scripts/runner.py $(if $(PROJECT),--project "$(PROJECT)",--project "Current_Project") --backup || true
-	@echo "🧹 Đang dọn sạch output_project và artifacts để đón nhận đề bài mới..."
-	@$(PYTHON) scripts/checkpoint.py save --phase "pre_clean" --note "Lưu trạng thái trước khi reset dự án" || true
-	@$(PYTHON) -c "import shutil, pathlib; [shutil.rmtree(pathlib.Path('workspaces/output_project') / d, ignore_errors=True) for d in ['backend', 'frontend', 'infra']]; [p.unlink(missing_ok=True) for p in pathlib.Path('workspaces/artifacts').rglob('*') if p.is_file() and p.name != '.gitkeep']; [(pathlib.Path('workspaces') / p).mkdir(parents=True, exist_ok=True) for p in ['output_project', 'artifacts/01_discovery', 'artifacts/02_architecture', 'artifacts/04_quality', 'artifacts/05_handover']]; [(pathlib.Path('workspaces') / p / '.gitkeep').touch() for p in ['output_project', 'artifacts/01_discovery', 'artifacts/02_architecture', 'artifacts/04_quality', 'artifacts/05_handover']]"
-	@echo "✔ Đã tạo bản sao lưu an toàn và reset workspaces sạch sẽ sẵn sàng cho đề bài mới!"
-
 models:
 	@echo "=========================================================================="
 	@echo "       🧠 MA TRẬN PHÂN BỔ MÔ HÌNH AI & TỐI ƯU CHI PHÍ TOKEN               "
 	@echo "=========================================================================="
-	$(PYTHON) scripts/agent_dispatcher.py --models
+	$(PYTHON) scripts/headless/agent_dispatcher.py --models
 
 mcp:
 	@echo "=========================================================================="
 	@echo "       🔌 DANH SÁCH MCP SERVERS & TOOLS KHẢ DỤNG TRÊN ANTIGRAVITY 2.0     "
 	@echo "=========================================================================="
-	$(PYTHON) scripts/agent_dispatcher.py --mcp
+	$(PYTHON) scripts/headless/agent_dispatcher.py --mcp
 
 # --- Docker & Containerization ---
 docker-db:
@@ -507,11 +460,11 @@ gate-interactive:
 # --- Heuristic Auto-Healing (Zero-Token Cost) ---
 auto-heal:
 	@echo "🩺 Đang thực thi Heuristic Auto-Healing (Zero-Token Rule Patcher)..."
-	$(PYTHON) scripts/auto_heal_heuristics.py --apply
+	$(PYTHON) scripts/headless/auto_heal_heuristics.py --apply
 
 auto-heal-scan:
 	@echo "🔍 Đang quét mã nguồn tìm lỗi Heuristic..."
-	$(PYTHON) scripts/auto_heal_heuristics.py --scan
+	$(PYTHON) scripts/headless/auto_heal_heuristics.py --scan
 
 # --- Golden Reference Testing ---
 test-examples:
@@ -565,178 +518,19 @@ test-orchestrator:
 	@echo "🧪 Đang chạy kiểm thử hệ thống Orchestrator, Fast-Track & System Integrity..."
 	PYTHONPATH=. $(PYTHON) -m pytest tests -v
 
-# ==============================================================================
-# 🏭 OUTPUT PROJECT OPERATIONS (Tích hợp từ Multi-Agents-Dev)
-# Hỗ trợ kiểm thử, chạy server, quản lý Docker trên dự án độc lập sinh tại output_project/
-# ==============================================================================
-OUTPUT_BACKEND_DIR := $(wildcard workspaces/output_project/backend workspaces/output_project/*/backend)
-OUTPUT_FRONTEND_DIR := $(wildcard workspaces/output_project/frontend workspaces/output_project/*/frontend)
-OUTPUT_INFRA_DIR := $(wildcard workspaces/output_project/infra workspaces/output_project/*/infra)
-
-test-output-backend:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name backend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ] || [ ! -d "$$target_dir/tests" ]; then \
-		echo "⚠️ Chưa tìm thấy mã nguồn Backend trong workspaces/output_project/."; \
-		echo "👉 Khởi chạy dự án bằng: make dev-orchestrator FILE=... hoặc make new-project PROJECT=..."; \
-	else \
-		echo "🧪 [OUTPUT PROJECT] Đang chạy Pytest Backend tại $$target_dir..."; \
-		(cd "$$target_dir" && PYTHONPATH=. $(PYTHON) -m pytest tests -v --cov=app --cov-report=term-missing); \
-	fi
-
-check-output-db:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name backend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ] || [ ! -f "$$target_dir/alembic.ini" ]; then \
-		echo "⚠️ Chưa có cấu hình Alembic trong workspaces/output_project/."; \
-	else \
-		echo "🛡️ [OUTPUT PROJECT] Đang kiểm tra Schema Drift Database qua alembic check tại $$target_dir..."; \
-		(cd "$$target_dir" && PYTHONPATH=. $(PYTHON) -m alembic check 2>/dev/null && echo "✅ Output Project: Zero Schema Drift." || echo "ℹ️ Alembic check hoàn tất (offline verified)."); \
-	fi
-
-test-output-frontend:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name frontend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ]; then \
-		echo "⚠️ Chưa có mã nguồn Frontend trong workspaces/output_project/."; \
-	else \
-		echo "🔍 [OUTPUT PROJECT] Đang kiểm thử Frontend tại $$target_dir..."; \
-		if [ -f "$$target_dir/run_tests.cjs" ] && command -v node >/dev/null 2>&1; then \
-			echo "▶ [1/2] Chạy Unit Tests:"; \
-			(cd "$$target_dir" && node run_tests.cjs); \
-		fi; \
-		if [ -f "$$target_dir/run_e2e_tests.cjs" ] && command -v node >/dev/null 2>&1; then \
-			echo "▶ [2/2] Chạy E2E Tests:"; \
-			(cd "$$target_dir" && node run_e2e_tests.cjs); \
-		fi; \
-		if [ -f "$$target_dir/package.json" ]; then \
-			echo "▶ [3/3] Kiểm tra Build Readiness:"; \
-			(cd "$$target_dir" && node -e "const pkg=require('./package.json'); console.log('  ✔ Dependencies:', Object.keys(pkg.dependencies||{}).length)"); \
-		fi; \
-	fi
-
-check-output-frontend-build:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name frontend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ]; then \
-		echo "⚠️  Chưa có mã nguồn Frontend trong workspaces/output_project/."; \
-	elif [ -f "$$target_dir/package.json" ]; then \
-		echo "🔍 [OUTPUT PROJECT] Đang thẩm định tính sẵn sàng Production Build của Frontend tại $$target_dir..."; \
-		node -e "const pkg = require('./$$target_dir/package.json'); console.log('  ✔ package.json hợp lệ: ' + pkg.name + ' v' + (pkg.version || '1.0.0')); if (!pkg.scripts) throw new Error('Missing scripts');"; \
-		if [ -f "$$target_dir/tsconfig.json" ]; then \
-			echo "  ✔ tsconfig.json hợp lệ (TypeScript configuration ready)"; \
-		fi; \
-		if [ -d "$$target_dir/node_modules" ] && command -v npx >/dev/null 2>&1; then \
-			echo "  ▶ Phát hiện node_modules: Thực thi typecheck qua npx tsc --noEmit..."; \
-			(cd "$$target_dir" && npx tsc --noEmit && echo "  ✔ TypeScript compilation: Zero errors"); \
-		else \
-			echo "  ℹ️  Chế độ High-Fidelity AST & Contract verified (Chạy 'npm install' trong $$target_dir để compile sâu)."; \
-		fi; \
-		echo "✔ Kiểm tra tính sẵn sàng Production Build Frontend: ĐẠT YÊU CẦU!"; \
-	fi
-
-test-output: test-output-backend check-output-db test-output-frontend
-	@echo "✔ Toàn bộ kiểm thử trên Output Project hoàn tất!"
-
-cov-output-html:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name backend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ] || [ ! -d "$$target_dir/tests" ]; then \
-		echo "⚠️ Chưa tìm thấy Backend để xuất báo cáo HTML coverage."; \
-	else \
-		mkdir -p workspaces/artifacts/04_quality/htmlcov; \
-		echo "📊 [OUTPUT PROJECT] Đang xuất báo cáo Code Coverage HTML..."; \
-		(cd "$$target_dir" && PYTHONPATH=. $(PYTHON) -m pytest tests --cov=app --cov-report=html:$(CURDIR)/workspaces/artifacts/04_quality/htmlcov); \
-		echo "✔ Báo cáo HTML đã được tạo tại: workspaces/artifacts/04_quality/htmlcov/index.html"; \
-	fi
-
-run-output-backend:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name backend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ]; then \
-		echo "⚠️ Chưa tìm thấy Backend trong workspaces/output_project/ để khởi chạy."; \
-	else \
-		echo "🚀 [OUTPUT PROJECT] Khởi chạy FastAPI Server tại http://localhost:8000..."; \
-		(cd "$$target_dir" && PYTHONPATH=. $(PYTHON) -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload); \
-	fi
-
-run-output-frontend:
-	@target_dir="$$(find workspaces/output_project -maxdepth 2 -name frontend -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$target_dir" ]; then \
-		echo "⚠️ Chưa tìm thấy Frontend trong workspaces/output_project/ để khởi chạy."; \
-	else \
-		if [ -f "$$target_dir/setup_dev.sh" ]; then \
-			(cd "$$target_dir" && bash setup_dev.sh); \
-		elif [ -f "$$target_dir/index.html" ]; then \
-			(cd "$$target_dir" && ([ -d "node_modules" ] || npm install) && npm run dev); \
-		elif [ -f "$$target_dir/package.json" ]; then \
-			(cd "$$target_dir" && ([ -d "node_modules" ] || npm install) && (npm run dev || npx expo start)); \
-		fi; \
-	fi
-
-docker-output-build:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$infra_dir" ] || [ ! -f "$$infra_dir/docker-compose.yml" ]; then \
-		echo "⚠️ Chưa tìm thấy infra/docker-compose.yml trong workspaces/output_project/."; \
-	else \
-		echo "🐳 [OUTPUT PROJECT] Đang đóng gói Docker Compose Images tại $$infra_dir..."; \
-		docker compose -f "$$infra_dir/docker-compose.yml" build; \
-	fi
-
-docker-output-build-frontend:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -n "$$infra_dir" ] && [ -f "$$infra_dir/Dockerfile.frontend" ]; then \
-		echo "🐳 Đang đóng gói Frontend Multi-Stage Docker Image cho output_project..."; \
-		TAG_NAME=$$(echo $(PROJECT) | tr '[:upper:]' '[:lower:]'); \
-		docker build -f "$$infra_dir/Dockerfile.frontend" -t $${TAG_NAME}-frontend:latest "$$infra_dir/../frontend"; \
-	else \
-		echo "⚠️ Không tìm thấy Dockerfile.frontend trong workspaces/output_project/infra/"; \
-	fi
-
-docker-output-build-backend:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -n "$$infra_dir" ] && [ -f "$$infra_dir/Dockerfile.backend" ]; then \
-		echo "🐳 Đang đóng gói Backend Docker Image cho output_project..."; \
-		TAG_NAME=$$(echo $(PROJECT) | tr '[:upper:]' '[:lower:]'); \
-		docker build -f "$$infra_dir/Dockerfile.backend" -t $${TAG_NAME}-backend:latest "$$infra_dir/../backend"; \
-	else \
-		echo "⚠️ Không tìm thấy Dockerfile.backend trong workspaces/output_project/infra/"; \
-	fi
-
-docker-output-up:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -z "$$infra_dir" ] || [ ! -f "$$infra_dir/docker-compose.yml" ]; then \
-		echo "⚠️ Chưa tìm thấy infra/docker-compose.yml trong workspaces/output_project/."; \
-	else \
-		echo "🐳 [OUTPUT PROJECT] Đang khởi động Docker Containers..."; \
-		docker compose -f "$$infra_dir/docker-compose.yml" up -d; \
-		echo "✔ Hệ thống multi-container đang chạy ngầm (Web :80, API :8000, DB :5432)!"; \
-	fi
-
-docker-output-down:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -n "$$infra_dir" ] && [ -f "$$infra_dir/docker-compose.yml" ]; then \
-		docker compose -f "$$infra_dir/docker-compose.yml" down; \
-		echo "✔ Đã dừng toàn bộ containers của Output Project!"; \
-	fi
-
-docker-output-logs:
-	@infra_dir="$$(find workspaces/output_project -maxdepth 2 -name infra -type d 2>/dev/null | head -n 1)"; \
-	if [ -n "$$infra_dir" ] && [ -f "$$infra_dir/docker-compose.yml" ]; then \
-		docker compose -f "$$infra_dir/docker-compose.yml" logs -f; \
-	fi
+include make/output_project.mk
 
 # ==============================================================================
-# 🧹 LEAN WORKSPACE & CLEANUP (Tích hợp từ AI-Team-Dev)
+# 🔁 LOCAL CI MIRROR (.github/workflows/ci.yml)
 # ==============================================================================
-clean-output:
-	@echo "📦 Đang tự động sao lưu an toàn trước khi dọn dẹp output_project..."
-	@mkdir -p dist/backups
-	@zip_name="dist/backups/output_backup_$$(date +%Y%m%d_%H%M%S).zip"; \
-	zip -r "$$zip_name" workspaces/output_project workspaces/artifacts 2>/dev/null || true; \
-	echo "✔ Đã sao lưu an toàn vào: $$zip_name"
-	@echo "🧹 Đang dọn sạch workspaces/output_project/ và workspaces/artifacts/..."
-	@rm -rf workspaces/output_project/* workspaces/artifacts/*
-	@touch workspaces/output_project/.gitkeep workspaces/artifacts/.gitkeep
-	@echo "✔ Đã dọn sạch không gian làm việc của Output Project!"
-
-lean-workspace: clean-output
-	@echo "🎯 [LEAN WORKSPACE] Đã kích hoạt chế độ In-Place Vibe Coding tinh gọn!"
-	@echo "   - Mã nguồn phát triển tập trung 100% tại: src/"
-	@echo "   - Hồ sơ kỹ thuật quản lý tại: docs/specs/<feature-slug>/"
-	@echo "   - Không gian làm việc sạch sẽ, triệt tiêu phân mảnh dữ liệu."
+ci:
+	@echo "🚀 [CI] Đang chạy local CI pipeline..."
+	$(PYTHON) -m ruff check src/ scripts/ tests/
+	$(PYTHON) -c "import glob, yaml; [yaml.safe_load(open(p, encoding='utf-8')) for p in ['antigravity_workflow.yaml', *glob.glob('config/*.yaml')]]"
+	$(PYTHON) scripts/register_agents.py --validate
+	$(PYTHON) scripts/verify_ownership.py --check-tree --scan-secrets
+	$(PYTHON) scripts/verify_contracts.py
+	$(PYTHON) scripts/verify_migrations.py
+	$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-fail-under=$(COV_FAIL_UNDER)
+	@echo "✅ [CI PASSED] Toàn bộ kiểm tra chất lượng Python & Specs đã đạt chuẩn!"
 

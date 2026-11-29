@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Developer Automation Toolkit cho Windows PowerShell (AI-Vibe-Coding / Antigravity 2.0).
   Hỗ trợ đầy đủ các lệnh tương đương Makefile trên Windows native (không cần WSL hay Git Bash).
@@ -291,7 +291,7 @@ rontend" }
             $PlatformArg = if ($Platform -ne "auto") { "--platform $Platform" } else { "" }
             $ProjArg = if ($Project) { "--project `"$Project`"" } else { "" }
             Write-Host "🚀 Khởi chạy chu trình SDLC cho dự án '$Project' từ Brief '$File'..." -ForegroundColor Cyan
-            & $PythonCmd scripts\runner.py $ProjArg --brief "$File" $PlatformArg
+            & $PythonCmd scripts\headless\runner.py $ProjArg --brief "$File" $PlatformArg
         } else {
             & $PythonCmd scripts\start_dev.py
         }
@@ -302,7 +302,7 @@ rontend" }
     }
 
     "dev-quick" {
-        & $PythonCmd scripts\run_headless_sdlc.py --non-interactive
+        & $PythonCmd scripts\headless\run_headless_sdlc.py --non-interactive
     }
 
     "task" {
@@ -310,7 +310,7 @@ rontend" }
             Write-Host "❌ Vui lòng cung cấp tham số -Task. Ví dụ: .\scripts\dev.ps1 task -Task `"Sửa lỗi validation`"" -ForegroundColor Red
             exit 1
         }
-        & $PythonCmd scripts\fast_track.py --task $Task --auto
+        & $PythonCmd scripts\headless\fast_track.py --task $Task --auto
     }
 
     "fast-track" {
@@ -318,7 +318,7 @@ rontend" }
             Write-Host "❌ Vui lòng cung cấp tham số -Task." -ForegroundColor Red
             exit 1
         }
-        & $PythonCmd scripts\fast_track.py --task $Task --auto
+        & $PythonCmd scripts\headless\fast_track.py --task $Task --auto
     }
 
     "checkpoint" {
@@ -346,15 +346,15 @@ rontend" }
     }
 
     "models" {
-        & $PythonCmd scripts\agent_dispatcher.py --models
+        & $PythonCmd scripts\headless\agent_dispatcher.py --models
     }
 
     "mcp" {
-        & $PythonCmd scripts\agent_dispatcher.py --mcp
+        & $PythonCmd scripts\headless\agent_dispatcher.py --mcp
     }
 
     "subteams" {
-        & $PythonCmd scripts\agent_dispatcher.py --list-agents
+        & $PythonCmd scripts\headless\agent_dispatcher.py --list-agents
     }
 
     "preset-vite" {

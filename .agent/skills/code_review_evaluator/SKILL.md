@@ -1,5 +1,5 @@
 ---
-name: code-review-evaluator
+name: code_review_evaluator
 description: "Chấm điểm mã nguồn dựa trên các tiêu chuẩn Clean Code, Security Guardrails, và kiểm tra tính tương thích với profile Tech Lead (Python/FastAPI, React Native/Node.js)."
 ---
 

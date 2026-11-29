@@ -1,10 +1,11 @@
 {
   "vibe-coding-guardrails-reminder": {
-    "enabled": true,
+    "enabled": false,
+    "description": "Optional per-turn reminder; disabled by default to save context tokens (guardrails are already enforced via AGENTS.md, .agent/rules/, and post-tool-audit).",
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python -c \"import json; print(json.dumps({'injectSteps':[{'ephemeralMessage':'[VIBE CODING GUARDRAILS] Adhere to Clean Architecture 5 layers (models->schemas->repos->services->routers), strict snake_case across all layers, Zero Hardcoded Secrets, and 5 UI states (loading, empty, error, success, default).'}]}))\"",
+        "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"injectSteps\\\":[{\\\"ephemeralMessage\\\":\\\"[VIBE CODING GUARDRAILS] Adhere to Clean Architecture 5 layers (models->schemas->repos->services->routers), strict snake_case across all layers, Zero Hardcoded Secrets, and 5 UI states (loading, empty, error, success, default).\\\"}]}))\"'",
         "timeout": 5
       }
     ]
@@ -14,22 +15,22 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python -c \"import json; print(json.dumps({'injectSteps':[{'ephemeralMessage':'[CHECKPOINT REMINDER] Remember to run make sync or python scripts/sync_state.py after source code modifications to persist updates into SDLC SQLite checkpoints.'}]}))\"",
+        "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"injectSteps\\\":[{\\\"ephemeralMessage\\\":\\\"[CHECKPOINT REMINDER] Remember to run make sync or python3 scripts/sync_state.py after source code modifications to persist updates into SDLC SQLite checkpoints.\\\"}]}))\"'",
         "timeout": 5
       }
     ]
   },
   "post-tool-audit": {
-    "enabled": false,
-    "description": "Disabled on per-command PostToolUse to avoid latency overhead; heuristic scanning runs in QA phase (qa_phase.py / auto_healing.py).",
+    "enabled": true,
+    "description": "Fast (<50ms) deterministic PostToolUse guard checking src/ tree partitioning and sensitive file exposure on write/edit. Note: per-agent boundary checks also run explicitly via verify_ownership.py --agent <id> at Wave Handshake Gate.",
     "PostToolUse": [
       {
-        "matcher": "run_command",
+        "matcher": "write_file|edit_file",
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/auto_heal_heuristics.py --scan",
-            "timeout": 10
+            "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" scripts/verify_ownership.py --hook-guard'",
+            "timeout": 5
           }
         ]
       }
@@ -43,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import json; print(json.dumps({'audit':'Command executed. State synchronizer and audit trail active.'}))\"",
+            "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"audit\\\":\\\"Command executed. State synchronizer and audit trail active.\\\"}))\"'",
             "timeout": 5
           }
         ]

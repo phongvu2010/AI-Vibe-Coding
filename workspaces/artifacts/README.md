@@ -1,9 +1,9 @@
-# 📂 ARTIFACTS DIRECTORY (RUNTIME STORAGE)
+# 📂 ARTIFACTS DIRECTORY (HEADLESS RUNNER & EPHEMERAL REPORTS)
 
-Thư mục này lưu trữ các tài liệu, đặc tả và kết quả kiểm định được sinh tự động bởi 5 Sub-Teams trong chu trình SDLC:
-- `01_discovery/`: PRD chuẩn SMART, User Stories (Gherkin format), Clarification Q&A, UI/UX concept & design specs.
-- `02_architecture/`: Architecture design, OpenAPI 3.0 specs, ERD mermaid diagram, STRIDE threat model, Task backlog DAG.
-- `04_quality/`: Code review report & scorecard, Test summary (`test_summary.json`), PyTest coverage report, Security audit report.
-- `05_handover/`: UAT Checklist, User Manual, Release Manifest và file nén release (.zip).
+> **Canonical Artifact Location (SSOT):** Trong quy trình **Antigravity 2.0 Native Orchestration**, toàn bộ tài liệu thiết kế, đặc tả và báo cáo kiểm định (`prd.md`, `plan.md`, `test-report.md`, `test_summary.json`, `review-report.md`, `uat_checklist.md`) được lưu tập trung tại **`docs/specs/<feature-slug>/`** (xem [ADR-001](../../docs/company/ADR-001-control-plane-and-artifacts.md)).
 
-> 💡 **Gợi ý:** Để xem bộ artifacts mẫu hoàn chỉnh của dự án MotoCare, xem tại: [`examples/motocare_reference/artifacts/`](../../examples/motocare_reference/artifacts/).
+Thư mục `workspaces/artifacts/` chỉ được sử dụng cho:
+- **Headless CI/CD & Python Runner (`scripts/runner.py`)** trong chế độ Agency Mode (`workspaces/output_project/`).
+- **Báo cáo tạm sinh bởi công cụ**, ví dụ `04_quality/htmlcov/` từ `make cov-html`.
+
+> 💡 **Gợi ý:** Xem bộ specs chuẩn mới nhất tại [`docs/specs/motocare-booking/`](../../docs/specs/motocare-booking/) hoặc bộ artifacts tham chiếu cũ tại [`examples/motocare_reference/artifacts/`](../../examples/motocare_reference/artifacts/).

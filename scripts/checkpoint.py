@@ -22,7 +22,6 @@ import json
 import sys
 import tarfile
 from pathlib import Path
-from typing import Dict, List, Optional
 
 # Đảm bảo console UTF-8 trên Windows
 if (
@@ -177,7 +176,7 @@ def generate_review_gate_artifact(
     reviewer: str,
     note: str,
     project_name: str,
-) -> Optional[Path]:
+) -> Path | None:
     """Sinh tài liệu Review Gate tương tác để hiển thị trực quan trên Antigravity IDE (Artifacts tab)."""
     if gate_key not in GATE_CONFIGS:
         return None
@@ -221,8 +220,8 @@ def generate_review_gate_artifact(
     content = f"""# 🚦 CHỐT CHẶN KIỂM SOÁT CHẤT LƯỢNG: {cfg['title']}
 
 > [!IMPORTANT]
-> **Dự án:** `{project_name}`  
-> **Vai trò người phê duyệt yêu cầu:** `{cfg['role']}`  
+> **Dự án:** `{project_name}`
+> **Vai trò người phê duyệt yêu cầu:** `{cfg['role']}`
 > **Mục tiêu chốt chặn:** {cfg['description']}
 
 ---
@@ -256,7 +255,7 @@ def save_checkpoint(
     status: str = "APPROVED",
     reviewer: str = "Tech Lead",
     note: str = "",
-    project: Optional[str] = None,
+    project: str | None = None,
 ) -> Path:
     CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -309,7 +308,7 @@ def save_checkpoint(
     return json_path
 
 
-def list_checkpoints() -> List[Dict]:
+def list_checkpoints() -> list[dict]:
     if not CHECKPOINTS_DIR.exists():
         print("ℹ️ Chưa có checkpoint nào được lưu.")
         return []

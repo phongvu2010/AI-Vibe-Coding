@@ -47,7 +47,7 @@ flowchart TD
 | | `security-architect`| Mô hình đe dọa STRIDE, phân quyền RBAC/ABAC, OWASP Guardrails | `pro` | `docs/specs/<slug>/` |
 | | `tech-planner` | Kế hoạch kỹ thuật `plan.md`, Cross-Layer Contract Matrix, REST specs | `pro` | `docs/specs/<slug>/` |
 | **3. Core Engineering** | `db-dev` | SQLAlchemy 2.0 Async Models, Alembic Migrations, Async Repos, Seeds | `inherit` | `src/db/` |
-| | `frontend-dev` | Web Next.js 15 / React Vite + Mobile React Native Expo, 5 UI states | `inherit` | `src/frontend/`, `src/mobile/` |
+| | `frontend-dev` | Web Next.js 15 / React Vite + Mobile React Native Expo, 5 UI states | `flash` | `src/frontend/`, `src/mobile/` |
 | | `backend-dev` | Pydantic v2 schemas (`snake_case`), Services nghiệp vụ, FastAPI routes | `inherit` | `src/backend/` |
 | | `devops-engineer` | Dockerfile, docker-compose, scripts khởi chạy, cấu hình môi trường | `flash` | `docker-compose.yml`, `scripts/` |
 | **4. QA & Security Audit** | `qa-tester` | Thực thi bộ test 5 tầng (`smoke_test.py`), điều phối Self-Healing loop | `flash` | `docs/specs/`, `tests/` |
@@ -124,13 +124,14 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
    - Kiểm thử và review code trực tiếp trên cây thư mục `src/`.
 2. **Chế độ Greenfield Autonomous Generation (`workspaces/output_project/`)**:
    - Sử dụng khi tiếp nhận một Client Brief độc lập hoàn toàn mới từ bên ngoài qua CLI:
-     `make dev PROJECT="TênDựÁn" FILE="workspaces/brief.md" PLATFORM="web|mobile"`
-   - Toàn bộ artifacts và mã nguồn sinh mới sẽ được lưu cô lập trong `workspaces/output_project/` và `workspaces/artifacts/`.
+     `make dev-orchestrator PROJECT="TênDựÁn" FILE="examples/sample_client_brief.md" PLATFORM="web|mobile"`
+     (hoặc sinh dự án độc lập bằng `make new-project PROJECT="TênDựÁn" FILE="examples/sample_client_brief.md" PLATFORM="web|mobile"`).
+   - Mã nguồn sinh mới được lưu cô lập trong `workspaces/output_project/<PROJECT>/`, còn hồ sơ SDLC chuẩn lưu tại `docs/specs/<slug>/` (theo `ADR-001`; `workspaces/artifacts/` chỉ giữ cho Headless Runner legacy compatibility).
    - Có thể sao lưu an toàn qua `make backup` hoặc làm sạch sẵn sàng cho dự án tiếp theo qua `make clean-project`.
 
 ---
 
-## 🛡️ 4 Trụ Cột Kỹ Thuật Bảo Vệ (Guardrails)
+## 🛡️ 7 Trụ Cột Kỹ Thuật Bảo Vệ (Guardrails & Engineering Accelerators)
 
 1. **Đồng Bộ Hợp Đồng Đa Tầng 3 Chiều (Cross-Layer Contract Sync)**:
    - Toàn bộ tên trường và quan hệ dữ liệu giữa Database Model, Pydantic Schema và TypeScript Interface được chuẩn hóa đồng bộ 100% bằng casing `snake_case`.
@@ -166,17 +167,23 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
 AI-Vibe-Coding/
 ├── AGENTS.md                                # Cẩm nang điều phối tổng của Tech Lead (Main Agent)
 ├── GEMINI.md                                # Quy chuẩn chỉ dẫn gốc cho Antigravity 2.0
-├── WORKFLOW.md                              # SOP chi tiết quy trình 7 giai đoạn của công ty
-├── USER_GUIDE.md                            # Cẩm nang hướng dẫn sử dụng chi tiết
+├── docs/company/ADR-001-control-plane-and-artifacts.md # Quyết định Control Plane & Canonical Artifact Path
+├── docs/company/RACI_MATRIX.md              # Ma trận trách nhiệm RACI 7 giai đoạn
+├── docs/company/WORKFLOW.md                 # SOP chi tiết quy trình 7 giai đoạn của công ty
+├── docs/company/USER_GUIDE.md               # Cẩm nang hướng dẫn sử dụng chi tiết
+├── docs/company/TEAM_PLAYBOOK.md            # Sổ tay vận hành & giao thức xử lý sự cố
+├── docs/company/TEMPLATE_GUIDE.md           # Hướng dẫn sử dụng cấu trúc template
+├── vibe / vibe.bat / vibe.ps1 / vibe.py     # Unified Vibe CLI (1-chạm đa nền tảng)
 ├── Makefile                                 # Bộ tự động hóa 1-chạm (dev, test, smoke, presets, checkpoints)
-├── run.ps1                                  # Bộ tự động hóa PowerShell cho Windows
+├── run.ps1 / run.bat                        # Bộ tự động hóa PowerShell / Batch cho Windows
 ├── docker-compose.yml                       # Khởi chạy Fullstack (PostgreSQL, Backend, Frontend)
 ├── pyproject.toml                           # Cấu hình dự án Python & dependencies
 ├── alembic.ini                              # Cấu hình database migrations
 ├── .env.example                             # Biến môi trường mẫu
 │
-├── .agent/                                 # Hệ sinh thái Native Antigravity 2.0
-│   ├── agents/                              # 15 Subagents chuyên trách (.md) + 5 Squad Orchestrators
+├── .agent/                                  # Hệ sinh thái Native Antigravity 2.0
+│   ├── agents/                              # 15 Subagents chuyên trách (.md) + 5 Squad Orchestrators + fast-track
+│   ├── hooks.json                           # PostToolUse guard (post-tool-audit < 50ms)
 │   ├── rules/                               # Quy chuẩn code, an ninh, review criteria
 │   └── skills/                              # Kỹ năng nghiệp vụ chuyên biệt (SKILL.md)
 │
@@ -200,7 +207,10 @@ AI-Vibe-Coding/
 │   ├── checkpoint.py                        # Quản lý State Checkpoints, Session Resume & Rollback
 │   ├── sync_state.py                        # Quét mã nguồn và đồng bộ ngược vào State Checkpoint
 │   ├── snapshot.py                          # Chụp nhanh mã nguồn < 1s
-│   ├── smoke_test.py / .sh / .ps1           # Kiểm thử tự động 5 tầng (Python / Bash / PowerShell)
+│   ├── verify_contracts.py                  # Kiểm tra đồng bộ hợp đồng dữ liệu đa tầng (AST)
+│   ├── verify_ownership.py                  # Cưỡng chế ranh giới sở hữu file & quét secret leak
+│   ├── register_agents.py                   # Xác thực 21 Subagent specs & đồng bộ model_router
+│   ├── smoke_test.py / .sh / .ps1           # Kiểm thử tự động đa tầng (Python / Bash / PowerShell)
 │   └── bundle_release.py                    # Đóng gói bản phát hành (.zip, SHA-256 checksum, manifest, docs)
 │
 ├── src/                                     # Toàn bộ mã nguồn thực tế (In-Place Development Mode)
@@ -211,7 +221,7 @@ AI-Vibe-Coding/
 │
 ├── workspaces/                              # Phân vùng làm việc độc lập (Multi-Project Agency Mode)
 │   ├── output_project/                      # Mã nguồn dự án đích được sinh tự động
-│   ├── artifacts/                           # Hồ sơ PRD, OpenAPI, ERD, Gate Reviews (01_discovery -> 05_handover)
+│   ├── artifacts/                           # Headless Runner legacy artifacts & báo cáo công cụ (htmlcov/)
 │   ├── checkpoints/                         # SDLC State Checkpoints lưu trữ
 │   └── backups/                             # Bản sao lưu an toàn tự động (Overwrite Protection)
 │
@@ -235,13 +245,17 @@ AI-Vibe-Coding/
 # 1. Chuyển vào thư mục template
 cd AI-Vibe-Coding
 
-# 2. Khởi tạo môi trường
+# 2. Khởi tạo .venv và cài đặt dependencies (nếu mới clone repo)
+make setup
+
+# 3. Khởi tạo biến môi trường
 cp .env.example .env
 
-# 3. Kiểm tra tính toàn vẹn của hợp đồng dữ liệu
+# 4. Xác thực toàn bộ Subagent specs và hợp đồng dữ liệu
+make agents-check
 make contracts
 
-# 4. Chạy kiểm thử tự động (hoặc ./scripts/smoke_test.sh / .\scripts\smoke_test.ps1)
+# 5. Chạy kiểm thử tự động (hoặc ./scripts/smoke_test.sh / .\scripts\smoke_test.ps1)
 make test
 ```
 

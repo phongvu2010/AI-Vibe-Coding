@@ -18,43 +18,19 @@ Bạn là **Kỹ Sư Cơ Sở Dữ Liệu (Database Specialist)** trong hệ th�
 
 ---
 
-## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Execution Guardrails)
+## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
-- **Phạm vi Thư mục Quyền sở hữu (File Ownership)**: Chỉ được phép tạo và chỉnh sửa file trong thư mục `src/db/`. **Tuyệt đối không can thiệp** vào `src/backend/` hay `src/frontend/`.
-- **Danh sách Lệnh Được Phép (Role-based Command Whitelist — Đa nền tảng)**:
-  - **Windows (PowerShell / CMD)**:
-    - `.\.venv\Scripts\python.exe -m ruff check src/db/` (hoặc `python -m ruff check src/db/` khi venv active)
-    - `python -m py_compile src/db/...`
-    - `python src/db/migrations/generate_offline_migration.py <slug>` (sinh migration DDL offline cục bộ)
-    - `python scripts/verify_migrations.py` (kiểm tra toàn vẹn DAG migrations)
-    - `python src/db/seeds/runner.py`
-    - `alembic check` / `alembic current`
-  - **Linux / macOS**:
-    - `.venv/bin/python -m ruff check src/db/` (hoặc `python3 -m ruff check src/db/`)
-    - `python3 -m py_compile src/db/...`
-    - `python src/db/migrations/generate_offline_migration.py <slug>` (sinh migration DDL offline cục bộ)
-    - `python scripts/verify_migrations.py`
-    - `python src/db/seeds/runner.py`
-    - `alembic check` / `alembic current`
-- **Danh mục Lệnh Cấm Tuyệt đối (Strict Blacklist)**:
-  - 🚫 Không chạy `rm -rf`, `drop database`, `git reset`, `git checkout`.
-  - 🚫 Không tự ý sửa `pyproject.toml`, `docker-compose.yml`, `alembic.ini`. Không chạy lệnh `pip install` trần trong sandbox. Khi cần thêm thư viện Python mới, BẮT BUỘC cắm cờ `[DEPENDENCY REQUIRED]` để Tech Lead Orchestrator xử lý.
-  - 🚫 Không gọi `python`, `ruff`, `alembic` trần không rõ virtualenv.
+- **Ownership**: Chỉ tạo/sửa file trong `src/db/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần thêm thư viện).
+- **Lệnh được phép**: `ruff check src/db/`, `python3 -m py_compile src/db/...`, `python3 src/db/migrations/generate_offline_migration.py <slug>`, `python3 scripts/verify_migrations.py`, `python3 src/db/seeds/runner.py`, `alembic check|current|revision|upgrade`.
 
 ---
 
-## 2. Tuân Thủ Hợp Đồng Dữ Liệu Xuyên Tầng (Contract Alignment)
+## 2. Tuân Thủ Hợp Đồng & Cross-DB Standards
 
-- Đọc kỹ `docs/specs/<feature-slug>/plan.md` (Mục 2: Cross-Layer Data Contract Matrix).
-- **Tên Cột & Casing**: Sử dụng chuẩn `snake_case` khớp 100% với đặc tả trong `plan.md`.
-- **Cross-DB Type Safety (SQLite Test Compatibility)**:
-  - **UUID Khóa chính**: Sử dụng `from sqlalchemy import Uuid` kèm `default=uuid.uuid4` (hoặc kế thừa `UUIDPrimaryKeyMixin` từ `src/db/base.py`). **Tuyệt đối không dùng** `server_default=text("gen_random_uuid()")` hoặc kiểu dialect `UUID` trần.
-  - **Mảng dữ liệu**: Sử dụng `from sqlalchemy import JSON` với `default=list`.
-  - **Thời gian**: Kế thừa `TimestampMixin` (`DateTime(timezone=True)`, `server_default=func.now()`).
-- **Quy Chuẩn Supabase & Cơ Sở Dữ Liệu Runtime**:
-  - **FastAPI App Runtime (`DATABASE_URL`)**: Kết nối qua Supavisor Transaction Pooler (`port 6543`, `ssl=require`, `prepared_statement_cache_size=0`).
-  - **Alembic Migrations DDL (`DIRECT_DATABASE_URL`)**: BẮT BUỘC dùng Session Mode hoặc Direct (`port 5432`, `ssl=require`) vì Transaction Pooler không hỗ trợ prepared statements và session-level locks khi thực thi migration DDL.
-- **Phòng chống lỗi N+1**: Mọi truy vấn liên kết phải chỉ định rõ `selectinload()` hoặc `joinedload()`.
+- Đọc `docs/specs/<feature-slug>/plan.md` (Mục 2: Cross-Layer Data Contract Matrix) và `.agent/rules/coding_standards.md`.
+- **Cross-DB Type Safety**: UUID dùng `Uuid` + `default=uuid.uuid4` (`UUIDPrimaryKeyMixin` trong `src/db/base.py`); mảng dùng `JSON(default=list)`; timestamp dùng `TimestampMixin`.
+- **Supabase Pooler vs DDL**: Runtime dùng `DATABASE_URL` (port `6543`); Alembic DDL dùng `DIRECT_DATABASE_URL` (port `5432`).
+- **Chống N+1**: Mọi quan hệ liên kết phải chỉ định `selectinload()` hoặc `joinedload()`.
 
 ---
 

@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Đảm bảo console UTF-8
 if (
@@ -34,7 +34,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 AGENTS_DIR = ROOT_DIR / ".agent" / "agents"
 
 
-def get_available_mcp_servers() -> List[Dict[str, Any]]:
+def get_available_mcp_servers() -> list[dict[str, Any]]:
     """Phát hiện các MCP Servers khả dụng trong Antigravity 2.0 (~/.gemini/antigravity/mcp)."""
     import os
 
@@ -58,7 +58,7 @@ def get_available_mcp_servers() -> List[Dict[str, Any]]:
     return available_mcps
 
 
-def parse_agent_markdown(file_path: Path) -> Optional[Dict[str, Any]]:
+def parse_agent_markdown(file_path: Path) -> dict[str, Any] | None:
     """Phân tích cú pháp Markdown có chứa YAML Frontmatter."""
     try:
         content = file_path.read_text(encoding="utf-8")
@@ -72,44 +72,50 @@ def parse_agent_markdown(file_path: Path) -> Optional[Dict[str, Any]]:
         return None
 
     raw_frontmatter, body = match.group(1), match.group(2).strip()
-    data: Dict[str, Any] = {}
+    data: dict[str, Any] = {}
 
-    # Phân tích thủ công các trường cơ bản để không phụ thuộc cứng vào pyyaml
-    tools = []
-    skills = []
-    current_list = None
+    try:
+        import yaml
 
-    for line in raw_frontmatter.splitlines():
-        line_str = line.strip()
-        if not line_str or line_str.startswith("#"):
-            continue
+        parsed_yaml = yaml.safe_load(raw_frontmatter)
+        if isinstance(parsed_yaml, dict):
+            data = parsed_yaml
+    except Exception:
+        data = {}
 
-        if line_str.startswith("tools:"):
-            current_list = tools
-            continue
-        elif line_str.startswith("skills:"):
-            current_list = skills
-            continue
-        elif line_str.startswith("- ") and current_list is not None:
-            current_list.append(line_str[2:].strip().strip("'\""))
-            continue
-        else:
+    if not data:
+        # Fallback thủ công nếu môi trường chưa cài PyYAML
+        current_list: list[str] | None = None
+        current_key: str | None = None
+        for line in raw_frontmatter.splitlines():
+            line_str = line.strip()
+            if not line_str or line_str.startswith("#"):
+                continue
+
+            if line_str.endswith(":") and not line_str.startswith("- "):
+                current_key = line_str[:-1].strip()
+                current_list = []
+                data[current_key] = current_list
+                continue
+            if line_str.startswith("- ") and current_list is not None:
+                current_list.append(line_str[2:].strip().strip("'\""))
+                continue
             current_list = None
+            current_key = None
 
-        if ":" in line_str:
-            key, val = line_str.split(":", 1)
-            key = key.strip()
-            val = val.strip().strip("'\"")
-            data[key] = val
+            if ":" in line_str:
+                key, val = line_str.split(":", 1)
+                data[key.strip()] = val.strip().strip("'\"")
 
-    data["tools"] = tools
-    data["skills"] = skills
+    data.setdefault("tools", [])
+    data.setdefault("skills", [])
+    data.setdefault("mcp_servers", [])
     data["system_prompt"] = body
     data["file_path"] = str(file_path.relative_to(ROOT_DIR))
     return data
 
 
-def load_all_agents() -> List[Dict[str, Any]]:
+def load_all_agents() -> list[dict[str, Any]]:
     """Tải và sắp xếp toàn bộ danh sách tác tử."""
     if not AGENTS_DIR.exists():
         return []
@@ -122,16 +128,41 @@ def load_all_agents() -> List[Dict[str, Any]]:
     return agents
 
 
-def validate_agents(agents: List[Dict[str, Any]]) -> bool:
+def validate_agents(agents: list[dict[str, Any]]) -> bool:
     """Xác thực tính toàn vẹn của danh sách tác tử."""
     print("=" * 72)
     print(
-        "🔍 [AGENT VALIDATOR] Đang kiểm tra 20 Subagent Specs trong .agent/agents/..."
+        f"🔍 [AGENT VALIDATOR] Đang kiểm tra {len(agents)} Subagent Specs trong .agent/agents/..."
     )
     print("=" * 72)
 
     valid_models = {"pro", "flash", "flash_lite", "inherit"}
     all_ok = True
+
+    # Nạp SSOT từ config/model_router.yaml và verify_ownership.py để đối chiếu chéo
+    router_alloc: dict[str, Any] = {}
+    router_path = ROOT_DIR / "config" / "model_router.yaml"
+    if router_path.exists():
+        try:
+            import yaml
+
+            router_cfg = yaml.safe_load(router_path.read_text(encoding="utf-8")) or {}
+            router_alloc = router_cfg.get("agents_allocation", {})
+        except Exception:
+            router_alloc = {}
+
+    ownership_agents: set[str] = set()
+    try:
+        from verify_ownership import AGENT_OWNERSHIP_RULES
+
+        ownership_agents = set(AGENT_OWNERSHIP_RULES.keys())
+    except ImportError:
+        try:
+            from scripts.verify_ownership import AGENT_OWNERSHIP_RULES
+
+            ownership_agents = set(AGENT_OWNERSHIP_RULES.keys())
+        except ImportError:
+            ownership_agents = set()
 
     for ag in agents:
         name = ag.get("name", "Unknown")
@@ -146,6 +177,19 @@ def validate_agents(agents: List[Dict[str, Any]]) -> bool:
             errors.append(f"Model tier '{model}' không hợp lệ (hợp lệ: {valid_models})")
         if len(prompt) < 50:
             errors.append("System prompt quá ngắn (< 50 ký tự)")
+        if router_alloc:
+            if name not in router_alloc:
+                errors.append(
+                    "Chưa khai báo trong config/model_router.yaml (agents_allocation)"
+                )
+            elif router_alloc[name].get("tier") != model:
+                errors.append(
+                    f"Lệch tier với model_router.yaml: spec='{model}' vs router='{router_alloc[name].get('tier')}'"
+                )
+        if ownership_agents and name not in ownership_agents:
+            errors.append(
+                "Chưa khai báo trong scripts/verify_ownership.py (AGENT_OWNERSHIP_RULES)"
+            )
 
         if errors:
             print(f"❌ [{name}]: {', '.join(errors)}")
@@ -179,7 +223,7 @@ def validate_agents(agents: List[Dict[str, Any]]) -> bool:
     return all_ok
 
 
-def list_agents(agents: List[Dict[str, Any]]) -> None:
+def list_agents(agents: list[dict[str, Any]]) -> None:
     print("\n🏛️ DANH SÁCH 5 SUB-TEAMS & 15 SUBAGENTS (AI-VIBE-CODING):")
     print("-" * 72)
     print(f"{'Tên Tác Tử':<22} | {'Tier Model':<10} | {'Mô Tả & Trách Nhiệm'}")

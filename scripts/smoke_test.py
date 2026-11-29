@@ -103,7 +103,7 @@ def main():
     mode_group.add_argument(
         "--strict",
         action="store_true",
-        help="Chế độ nghiêm ngặt (Gate 3 / Production): Bắt buộc E2E live HTTP, coverage >=80% và đầy đủ node_modules typecheck",
+        help="Chế độ nghiêm ngặt (Gate 3 / Production): Bắt buộc E2E live HTTP, coverage >=80%% và đầy đủ node_modules typecheck",
     )
     mode_group.add_argument(
         "--offline",
@@ -113,7 +113,18 @@ def main():
     parser.add_argument(
         "--cov", action="store_true", help="Bắt buộc kiểm tra độ phủ mã nguồn Backend"
     )
+    parser.add_argument(
+        "--root",
+        default=str(ROOT_DIR),
+        help="Thư mục gốc dự án cần kiểm tra (mặc định: repo root)",
+    )
+    parser.add_argument(
+        "--agent",
+        default=None,
+        help="Kiểm tra biên giới sở hữu file của một subagent cụ thể (qua verify_ownership.py)",
+    )
     args = parser.parse_args()
+    target_root = Path(args.root).resolve()
     is_strict = bool(args.strict)
     mode_name = "STRICT (PRODUCTION GATE)" if is_strict else "OFFLINE / SANDBOX"
 
@@ -124,16 +135,40 @@ def main():
         print(
             "🛡️ [STRICT MODE] Đã bật chế độ kiểm định nghiêm ngặt Zero-Tolerance (No Simulation Fallback)."
         )
+    print(f"   Target root   : {target_root}")
     print(f"   Python runtime: {python_bin}")
     print(
         f"   OS: {platform.system()} {platform.release()} | Machine: {platform.machine()}"
     )
 
+    # Tầng 0: Deterministic Boundary, Ownership & Secret Guard
+    ownership_cmd = [
+        python_bin,
+        str(ROOT_DIR / "scripts" / "verify_ownership.py"),
+        "--root",
+        str(target_root),
+    ]
+    if args.agent:
+        ownership_cmd.extend(["--agent", args.agent])
+    else:
+        ownership_cmd.extend(["--check-tree", "--scan-secrets"])
+    ownership_ok = run_step(
+        0,
+        "Kiểm tra Ranh giới Sở hữu & Phân vùng Mã nguồn (Ownership Guard)",
+        ownership_cmd,
+        cwd=target_root,
+        strict=is_strict,
+    )
+    if not ownership_ok:
+        sys.exit(1)
+
     # Tầng 1: Linter Ruff
+    lint_target = "src/" if (target_root / "src").exists() else "."
     ruff_ok = run_step(
         1,
         "Kiểm tra Cú pháp & Chuẩn Code (Ruff Linter)",
-        [python_bin, "-m", "ruff", "check", "src/"],
+        [python_bin, "-m", "ruff", "check", lint_target],
+        cwd=target_root,
     )
     if not ruff_ok:
         sys.exit(1)
@@ -142,7 +177,13 @@ def main():
     contract_ok = run_step(
         2,
         "Xác thực Hợp đồng Dữ liệu Đa tầng (Contract Synchronizer)",
-        [python_bin, str(ROOT_DIR / "scripts" / "verify_contracts.py")],
+        [
+            python_bin,
+            str(ROOT_DIR / "scripts" / "verify_contracts.py"),
+            "--root",
+            str(target_root),
+        ],
+        cwd=target_root,
     )
     if not contract_ok:
         sys.exit(2)
@@ -152,6 +193,7 @@ def main():
         3,
         "Kiểm tra Toàn vẹn Đồ thị Migration (Alembic DAG)",
         [python_bin, str(ROOT_DIR / "scripts" / "verify_migrations.py")],
+        cwd=target_root,
     )
     if not migration_ok:
         sys.exit(3)
@@ -295,6 +337,22 @@ def main():
 
     print("\n" + "=" * 55)
     print(f"🎉🎉 [SMOKE TEST SUITE PASSED - {mode_name}] TẤT CẢ CÁC TẦNG ĐẠT CHUẨN!")
+    if not is_strict and (
+        (
+            (frontend_dir / "package.json").exists()
+            and not (frontend_dir / "node_modules").exists()
+        )
+        or (
+            (mobile_dir / "package.json").exists()
+            and not (mobile_dir / "node_modules").exists()
+        )
+    ):
+        print(
+            "ℹ️  Lưu ý: Tầng TypeScript Typecheck (Web/Mobile) đang được bỏ qua do thiếu node_modules."
+        )
+        print(
+            "   👉 Trước khi duyệt Gate 3 Production, hãy cài đặt npm packages và chạy: python scripts/smoke_test.py --strict"
+        )
     print("=======================================================\n")
 
 

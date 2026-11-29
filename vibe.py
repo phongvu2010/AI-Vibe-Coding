@@ -201,9 +201,9 @@ def main():
         # Nếu truyền chuỗi trực tiếp mà không có flag --task
         if not any(a.startswith("--task") for a in extra_args):
             return run_script(
-                "fast_track.py", ["--task", extra_args[0]] + extra_args[1:]
+                "headless/fast_track.py", ["--task", extra_args[0]] + extra_args[1:]
             )
-        return run_script("fast_track.py", extra_args)
+        return run_script("headless/fast_track.py", extra_args)
 
     elif command in ["new", "sdlc", "project"]:
         if not extra_args:
@@ -211,15 +211,15 @@ def main():
             return 1
         if not any(a.startswith("--project") for a in extra_args):
             return run_script(
-                "runner.py", ["--project", extra_args[0]] + extra_args[1:]
+                "headless/runner.py", ["--project", extra_args[0]] + extra_args[1:]
             )
-        return run_script("runner.py", extra_args)
+        return run_script("headless/runner.py", extra_args)
 
     elif command in ["contract", "contracts", "verify-contracts"]:
         return run_script("verify_contracts.py", extra_args)
 
     elif command in ["heal", "auto-heal"]:
-        return run_script("auto_heal_heuristics.py", ["--apply"] + extra_args)
+        return run_script("headless/auto_heal_heuristics.py", ["--apply"] + extra_args)
 
     elif command in ["fix-env", "fix_venv"]:
         return run_script("fix_venv.py", extra_args)

@@ -1,5 +1,5 @@
 ---
-name: gherkin-generator
+name: gherkin_generator
 description: "Chuyển đổi User Stories thành bộ kịch bản kiểm thử hành vi (Behavior-Driven Development - BDD) theo chuẩn cú pháp Gherkin (Feature, Scenario, Given, When, Then, And, But) dùng cho PRD, Plan và Pytest/Jest mapping."
 ---
 

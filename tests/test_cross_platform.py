@@ -150,8 +150,8 @@ def test_windows_powershell_toolkit_exists():
 
 def test_qa_phase_cross_platform_jest_resolution():
     """Kiểm tra logic giải quyết Jest Runner trong qa_phase.py hỗ trợ jest.cmd trên Windows."""
-    qa_phase_file = BASE_DIR / "scripts" / "workflows" / "qa_phase.py"
-    assert qa_phase_file.exists(), "qa_phase.py không tồn tại!"
+    qa_phase_file = BASE_DIR / "scripts" / "headless" / "workflows" / "qa_phase.py"
+    assert qa_phase_file.exists(), "scripts/headless/workflows/qa_phase.py không tồn tại!"
     content = qa_phase_file.read_text(encoding="utf-8")
     assert "jest.cmd" in content
     assert "utf-8" in content.lower()
@@ -159,8 +159,8 @@ def test_qa_phase_cross_platform_jest_resolution():
 
 def test_alembic_and_init_db_synchronization():
     """Kiểm tra template database và migration_manager có hàm stamp_head và tự phục hồi khi bảng đã tồn tại."""
-    synth_file = BASE_DIR / "scripts" / "synthesis" / "backend_synth.py"
-    assert synth_file.exists(), "scripts/synthesis/backend_synth.py không tồn tại!"
+    synth_file = BASE_DIR / "scripts" / "headless" / "synthesis" / "backend_synth.py"
+    assert synth_file.exists(), "scripts/headless/synthesis/backend_synth.py không tồn tại!"
     content = synth_file.read_text(encoding="utf-8")
     assert "def stamp_head()" in content
     assert "already exists" in content

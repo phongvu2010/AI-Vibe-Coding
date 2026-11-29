@@ -19,11 +19,10 @@ Cách sử dụng:
 
 import argparse
 import datetime
-import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 # Đảm bảo console UTF-8 trên Windows
 if (
@@ -46,9 +45,7 @@ except ImportError:
 
 try:
     from rich.console import Console
-    from rich.panel import Panel
     from rich.prompt import Prompt
-    from rich.table import Table
 
     console = Console()
     HAS_RICH = True
@@ -76,11 +73,11 @@ GATE_MAP = {
 }
 
 
-def load_quality_gates() -> Dict[str, Any]:
+def load_quality_gates() -> dict[str, Any]:
     if not CONFIG_PATH.exists() or yaml is None:
         return {}
     try:
-        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
             data = yaml.safe_load(f)
             return data.get("quality_gates", {})
     except Exception as e:
@@ -88,7 +85,7 @@ def load_quality_gates() -> Dict[str, Any]:
         return {}
 
 
-def get_default_artifacts(gate_id: str, feature_slug: str) -> List[Path]:
+def get_default_artifacts(gate_id: str, feature_slug: str) -> list[Path]:
     specs_dir = BASE_DIR / "docs" / "specs" / feature_slug
     if gate_id == "gate_1_client_signoff":
         return [
@@ -111,14 +108,51 @@ def get_default_artifacts(gate_id: str, feature_slug: str) -> List[Path]:
     return []
 
 
+def verify_gate_3_strict() -> tuple[bool, str]:
+    """Bắt buộc chạy smoke_test.py --strict trước khi phê duyệt Gate 3 Production."""
+    smoke_script = BASE_DIR / "scripts" / "smoke_test.py"
+    if not smoke_script.exists():
+        return False, "Không tìm thấy scripts/smoke_test.py để kiểm định --strict."
+
+    print("🛡️ [GATE 3 STRICT GUARD] Đang chạy `smoke_test.py --strict`...")
+    try:
+        res = subprocess.run(
+            [sys.executable, str(smoke_script), "--strict"],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0:
+            print("✅ [GATE 3 STRICT GUARD] smoke_test.py --strict PASSED!")
+            return True, ""
+        tail = (res.stdout + "\n" + res.stderr).strip()[-600:]
+        return False, f"smoke_test.py --strict FAILED (exit {res.returncode}):\n{tail}"
+    except Exception as e:
+        return False, f"Lỗi khi thực thi smoke_test.py --strict: {e}"
+
+
 def generate_gate_review(
     gate_key_input: str,
     feature_slug: str = "default",
     status: str = "PENDING",
     reviewer: str = "Product Owner / Tech Lead",
     feedback: str = "",
+    skip_strict_check: bool = False,
 ) -> Path:
     normalized_key = GATE_MAP.get(str(gate_key_input).lower(), "gate_1_client_signoff")
+    if (
+        normalized_key == "gate_3_production_readiness"
+        and status.upper() == "APPROVED"
+        and not skip_strict_check
+    ):
+        strict_ok, strict_err = verify_gate_3_strict()
+        if not strict_ok:
+            print(f"❌ [GATE 3 BLOCKED] Không thể phê duyệt APPROVED!\n{strict_err}")
+            status = "REVISION_REQUESTED"
+            feedback = (
+                f"[AUTO-BLOCKED BY GATE 3 STRICT GUARD] {strict_err}"
+                + (f"\n\nGhi chú trước đó: {feedback}" if feedback else "")
+            )
     gates_config = load_quality_gates()
     gate_data = gates_config.get(normalized_key, {})
 
@@ -178,9 +212,9 @@ def generate_gate_review(
 
     content = f"""# 🚦 BIÊN BẢN ĐÁNH GIÁ CHẤT LƯỢNG: {gate_name.upper()}
 > [!IMPORTANT]
-> **Dự án / Phân hệ:** `{feature_slug}`  
-> **Người có thẩm quyền phê duyệt:** `{approver}`  
-> **Tác tử chịu trách nhiệm chuẩn bị:** `{responsible}`  
+> **Dự án / Phân hệ:** `{feature_slug}`
+> **Người có thẩm quyền phê duyệt:** `{approver}`
+> **Tác tử chịu trách nhiệm chuẩn bị:** `{responsible}`
 > **Cập nhật lần cuối:** `{now_iso}`
 
 ---
@@ -208,7 +242,7 @@ def generate_gate_review(
 
 def run_interactive_review(
     gate_key_input: str, feature_slug: str, reviewer: str = "Tech Lead"
-) -> Tuple[str, str]:
+) -> tuple[str, str]:
     """Chạy quy trình phê duyệt tương tác Human-in-the-Loop trực tiếp từ Terminal."""
     normalized_key = GATE_MAP.get(str(gate_key_input).lower(), "gate_1_client_signoff")
     gates_config = load_quality_gates()
@@ -241,16 +275,39 @@ def run_interactive_review(
         choice = input("\nVui lòng chọn [1/2/3] (mặc định 1): ").strip() or "1"
 
     if choice == "1":
-        if HAS_RICH and console:
-            feedback = Prompt.ask(
-                "Ghi chú phê duyệt", default="Đã phê duyệt, đạt chuẩn kỹ thuật."
-            )
+        if normalized_key == "gate_3_production_readiness":
+            strict_ok, strict_err = verify_gate_3_strict()
+            if not strict_ok:
+                print(
+                    f"\n❌ [GATE 3 BLOCKED] Không thể APPROVED khi `smoke_test.py --strict` chưa đạt!\n{strict_err}"
+                )
+                status = "REVISION_REQUESTED"
+                feedback = f"[AUTO-BLOCKED BY GATE 3 STRICT GUARD] {strict_err}"
+            else:
+                if HAS_RICH and console:
+                    feedback = Prompt.ask(
+                        "Ghi chú phê duyệt",
+                        default="Đã vượt qua smoke_test.py --strict và đạt chuẩn Production.",
+                    )
+                else:
+                    feedback = (
+                        input(
+                            "Ghi chú phê duyệt [Đã vượt qua smoke_test.py --strict và đạt chuẩn Production.]: "
+                        ).strip()
+                        or "Đã vượt qua smoke_test.py --strict và đạt chuẩn Production."
+                    )
+                status = "APPROVED"
         else:
-            feedback = (
-                input("Ghi chú phê duyệt [Đã phê duyệt, đạt chuẩn kỹ thuật]: ").strip()
-                or "Đã phê duyệt, đạt chuẩn kỹ thuật."
-            )
-        status = "APPROVED"
+            if HAS_RICH and console:
+                feedback = Prompt.ask(
+                    "Ghi chú phê duyệt", default="Đã phê duyệt, đạt chuẩn kỹ thuật."
+                )
+            else:
+                feedback = (
+                    input("Ghi chú phê duyệt [Đã phê duyệt, đạt chuẩn kỹ thuật]: ").strip()
+                    or "Đã phê duyệt, đạt chuẩn kỹ thuật."
+                )
+            status = "APPROVED"
     elif choice == "2":
         if HAS_RICH and console:
             feedback = Prompt.ask("Nội dung yêu cầu sửa đổi chi tiết")
@@ -338,6 +395,11 @@ def main():
         action="store_true",
         help="Chạy chế độ duyệt tương tác trực tiếp trên Terminal",
     )
+    parser.add_argument(
+        "--skip-strict-check",
+        action="store_true",
+        help="Bỏ qua kiểm định smoke_test.py --strict (chỉ dùng cho dry-run/test)",
+    )
 
     args = parser.parse_args()
 
@@ -346,13 +408,18 @@ def main():
             gate_key_input=args.gate, feature_slug=args.feature, reviewer=args.reviewer
         )
     else:
-        generate_gate_review(
+        review_path = generate_gate_review(
             gate_key_input=args.gate,
             feature_slug=args.feature,
             status=args.status,
             reviewer=args.reviewer,
             feedback=args.feedback,
+            skip_strict_check=args.skip_strict_check,
         )
+        if args.status == "APPROVED" and "REVISION_REQUESTED" in review_path.read_text(
+            encoding="utf-8"
+        ):
+            sys.exit(1)
 
 
 if __name__ == "__main__":

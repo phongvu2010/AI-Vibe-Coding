@@ -16,63 +16,45 @@ Mọi tính năng đều được định danh bằng `<feature-slug>` (`kebab-c
 
 | Giai đoạn | Subagent | Đầu vào (Input) | Đầu ra (Output Artifact & Code) | Handoff Template |
 | :--- | :--- | :--- | :--- | :--- |
-| **0. BA & Requirements** | `lead-ba` (`@ba`) | Prompt / Yêu cầu ban đầu từ User | `docs/specs/<feature-slug>/prd.md` (FRs, Business Rules, Edge Cases, BACs, Clarification Log) | [prd-template.md](./resources/prd-template.md) |
-| **1. Planning** | `tech-planner` (`@planner`) | `prd.md` (đã duyệt) + Codebase hiện tại | `docs/specs/<feature-slug>/plan.md` (Metadata + Data Contract Matrix + API Spec + UI Spec + AC Matrix) | [plan-template.md](./resources/plan-template.md) |
+| **0. BA & Requirements** | `lead-ba` (`@ba`) | Prompt / Yêu cầu ban đầu từ User | `docs/specs/<feature-slug>/prd.md` (FRs, Business Rules, Edge Cases, BACs, Clarification Log) | [prd-template.md](../../../templates/specs/prd-template.md) |
+| **1. Planning** | `tech-planner` (`@planner`) | `prd.md` (đã duyệt) + Codebase hiện tại | `docs/specs/<feature-slug>/plan.md` (Metadata + Data Contract Matrix + API Spec + UI Spec + AC Matrix) | [plan-template.md](../../../templates/specs/plan-template.md) |
 | **2A. Wave 1 (DB)** | `db-dev` | `plan.md` (Data Contract) | Code trong `src/db/` (SQLAlchemy 2.0 Models, Repositories, Migrations, Seeds) | - |
 | **2B. Wave 1 (Frontend)** | `frontend-dev` | `plan.md` (API Contract + UI Spec) | Code trong `src/frontend/` (TypeScript Types, API Client, Mock Fixtures, 5 UI States) | - |
 | **2C. Wave 2 (Backend)** | `backend-dev` | `plan.md` (API Contract) + `src/db/` | Code trong `src/backend/` (Pydantic v2 Schemas, Services, Routers kết nối `src/db/`) | - |
-| **3. Testing & Feedback** | `qa-tester` | `plan.md` + Code trong `src/` | Linter + Pytest SQLite Memory + Typecheck + `docs/specs/<feature-slug>/test-report.md` (Bug Tickets) | [test-report-template.md](./resources/test-report-template.md) |
-| **4. Review & Audit** | `code-reviewer` | `plan.md` + `test-report.md` + `git diff` | Audit `git diff` + `docs/specs/<feature-slug>/review-report.md` (Quality Scorecard & Findings) | [review-report-template.md](./resources/review-report-template.md) |
-| **5. Packaging** | `tech-lead` | `review-report.md` (`APPROVED`) + Git status | Conventional Git commit + Handoff report cho User | - |
+| **3. Testing & Feedback** | `qa-tester` | `plan.md` + Code trong `src/` | Linter + Pytest SQLite Memory + Typecheck + `docs/specs/<feature-slug>/test-report.md` (Bug Tickets) | [test-report-template.md](../../../templates/specs/test-report-template.md) |
+| **4. Review & Audit** | `code-reviewer` | `plan.md` + `test-report.md` + `git diff` | Audit `git diff` + `docs/specs/<feature-slug>/review-report.md` (Quality Scorecard & Findings) | [review-report-template.md](../../../templates/specs/review-report-template.md) |
+| **5. Release & Handover** | `release-squad` (`release-engineer`, `tech-writer`, `handover-lead`) + `tech-lead` | `review-report.md` (`APPROVED`) + Git status | `USER_MANUAL.md`, `DEPLOYMENT.md`, `UAT_CHECKLIST.md`, `RELEASE_MANIFEST.json`, `.zip` bundle, Conventional Git commit & `kill_all` | - |
 
 ---
 
-## 2. Rào Chắn An Toàn Dòng Lệnh (CLI Execution Guardrails)
+## 2. Rào Chắn An Toàn Dòng Lệnh (CLI Execution Guardrails — SSOT)
 
-Nhằm đảm bảo tính cô lập và toàn vẹn của hệ thống, mọi tác tử phải tuân thủ nghiêm ngặt:
-
-### 2.1. Whitelist theo vai trò:
-- **`lead-ba` (`@ba`)**: Sử dụng `ask_question` để phỏng vấn/làm rõ yêu cầu với User, và các công cụ đọc/ghi tài liệu (`read_file`, `write_file`, `edit_file`). Tuyệt đối không can thiệp mã nguồn hay chạy lệnh shell.
-- **`tech-planner` (`@planner`)**: Chỉ thao tác đọc/ghi file tài liệu (`read_file`, `write_file`, `edit_file`).
-- **`db-dev`**: Chạy linter (`ruff check src/db/`), kiểm tra cú pháp (`python -m py_compile src/db/...`), offline migration (`python src/db/migrations/generate_offline_migration.py <slug>`), `alembic ...`, và seed data (`python src/db/seeds/runner.py`).
-- **`backend-dev`**: Chạy linter (`ruff check src/backend/`), kiểm tra cú pháp (`python -m py_compile src/backend/...`).
-- **`frontend-dev`**: Chỉ chạy `npm --prefix src/frontend run typecheck`, `npm --prefix src/frontend run lint`, `npm --prefix src/frontend run build` (offline sandbox-safe).
-- **`qa-tester`**: Chạy smoke runner tự động `python scripts/smoke_test.py` hoặc các lệnh thành phần: `ruff check src/`, `python scripts/verify_contracts.py <feature-slug>`, `pytest src/backend/tests -v`, `npm --prefix src/frontend run typecheck`.
-- **`code-reviewer`**: Chỉ chạy `git status --short`, `git diff --stat`, `git diff -- src/ docs/ ':!*package-lock.json' ':!*.lock' ':!*.min.*'`, `git diff`.
-- **`tech-lead`**: Điều phối subagents, quản lý và dọn dẹp subagents qua `manage_subagents`, độc quyền cập nhật manifest cấu hình gốc (`pyproject.toml`, `package.json`), git add, git commit.
-
-### 2.2. Blacklist tuyệt đối:
-- Cấm `rm -rf` ngoài thư mục tạm, `git reset --hard`, `git clean -fdx`, `git checkout .`, `git push --force`.
-- Cấm subagents tự ý sửa đổi file cấu hình gốc (`pyproject.toml`, `docker-compose.yml`, `alembic.ini`, `src/frontend/package.json`). Khi cần thêm thư viện mới, subagent BẮT BUỘC chỉ cắm cờ `[DEPENDENCY REQUIRED]`. Độc quyền Tech Lead Orchestrator chỉnh sửa các file manifest này.
-- Cấm chạy `pip install` hoặc `npm install` trần trong sandbox.
-- Cấm gọi `pytest`, `ruff`, `python` trần không trỏ vào `.venv/bin/`.
-- Cấm import external remote fonts gây gọi mạng ngoài khi build trong sandbox; luôn dùng system fonts hoặc Tailwind CSS classes.
-- Cấm tác tử sửa file ngoài thư mục phụ trách (`src/db/` cho db-dev, `src/backend/` cho backend-dev, `src/frontend/` cho frontend-dev).
+> **Single Source of Truth**: Toàn bộ **Command Whitelist theo vai trò** và **Strict Blacklist** (cấm sửa `pyproject.toml`/`package.json`/`alembic.ini`, cấm `pip install`/`npm install` trần, cấm remote fonts, cấm `rm -rf`/`git reset --hard`) được định nghĩa duy nhất tại [AGENTS.md](../../../AGENTS.md) và [.agent/rules/security_guardrails.md](../../rules/security_guardrails.md). Mọi subagent bắt buộc tuân thủ và dùng cờ `[DEPENDENCY REQUIRED]` khi cần thêm thư viện.
 
 ---
 
 ## 3. Quy Trình Điều Phối Chi Tiết Cho Tech Lead (Main Agent)
 
-### Bước 0: Khởi chạy `ba` & Bóc tách Tính năng, Thiết lập PRD (Requirements Elicitation, Slicing & PRD Gate)
+### Bước 0: Khởi chạy `lead-ba` (`@ba`) & Bóc tách Tính năng, Thiết lập PRD (Requirements Elicitation, Slicing & PRD Gate)
 Gọi `invoke_subagent`:
-- `TypeName`: `"ba"`
+- `TypeName`: `"lead-ba"`
 - `Role`: `"Business Analyst & Requirements Engineer"`
 - `Model`: `"pro"` *(Model Pro đảm bảo tư duy phân tích nghiệp vụ sắc bén, phát hiện điểm mù và thiết lập kịch bản phỏng vấn)*
 - `Prompt`: Phân tích prompt ban đầu từ User. Áp dụng **Granular Feature Slicing & High-Leverage Interview Protocol**:
   - Nhận diện quy mô: Nếu là Epic / phân hệ phức hợp (> 5 FRs, đa domain), chủ động bóc tách thành chuỗi các Feature Slugs nguyên tử độc lập (e.g. `order-checkout` -> `order-payment`), lập Ma Trận Bóc Tách Epic và chọn lát cắt MVP (P0) cho chu trình hiện tại.
   - Sử dụng `ask_question` tối đa 1 đến 3 câu hỏi cốt lõi nhất (P0) về lát cắt ưu tiên, ranh giới phạm vi, quyền hạn và quy tắc rẽ nhánh; các điểm chi tiết thứ yếu chủ động đề xuất giải pháp tối ưu trong PRD.
-  - Xuất bản PRD tại `docs/specs/<feature-slug>/prd.md` theo mẫu `.agent/skills/team-pipeline/resources/prd-template.md`.
+  - Xuất bản PRD tại `docs/specs/<feature-slug>/prd.md` theo mẫu `templates/specs/prd-template.md`.
 - **Cổng Nghiệm Thu PRD (PRD Sign-off Gate)**:
   - `ba` trình bày tóm tắt cho User và xin phê duyệt (Sign-off) các đề xuất nghiệp vụ và lộ trình bóc tách Epic.
   - Khi User chấp thuận, tài liệu được gắn `status: APPROVED_BY_USER`.
   - Tech Lead kiểm tra xác nhận sự phê duyệt này trước khi chuyển sang Bước 1.
 
-### Bước 1: Khởi chạy `planner` & Chuyển hóa PRD thành Hợp đồng Kỹ thuật
+### Bước 1: Khởi chạy `tech-planner` (`@planner`) & Chuyển hóa PRD thành Hợp đồng Kỹ thuật
 Gọi `invoke_subagent`:
-- `TypeName`: `"planner"`
+- `TypeName`: `"tech-planner"`
 - `Role`: `"System Architect & Planner"`
 - `Model`: `"pro"` *(Model Pro đảm bảo khả năng tổng hợp kiến trúc sâu và ma trận dữ liệu 3 tầng)*
-- `Prompt`: Đọc kỹ tài liệu PRD đã được phê duyệt tại `docs/specs/<feature-slug>/prd.md`, đọc mẫu `.agent/skills/team-pipeline/resources/plan-template.md`, khảo sát hiện trạng `src/` và tạo bản thiết kế đầy đủ tại `docs/specs/<feature-slug>/plan.md`.
+- `Prompt`: Đọc kỹ tài liệu PRD đã được phê duyệt tại `docs/specs/<feature-slug>/prd.md`, đọc mẫu `templates/specs/plan-template.md`, khảo sát hiện trạng `src/` và tạo bản thiết kế đầy đủ tại `docs/specs/<feature-slug>/plan.md`.
 - **Yêu cầu bắt buộc**:
   - Ánh xạ trực tiếp từ `BAC-xx` / `FR-xx` trong PRD sang `AC-xx` (Technical Acceptance Criteria) và `TC-xx` (Test Case ID).
   - Thiết lập bảng **Cross-Layer Data Contract Matrix**: Thống nhất 100% tên trường `snake_case` giữa DB Column, Pydantic Schema và TypeScript Interface.
@@ -88,15 +70,16 @@ Gọi `invoke_subagent`:
     `SQUAD_REGISTRY = {"db-dev": conv_id_db, "frontend-dev": conv_id_fe, "backend-dev": conv_id_be}`
   - Registry này dùng để định tuyến toàn bộ thông điệp sửa lỗi trong vòng đời tính năng qua `send_message`.
 - **Wave 1 (Triển khai song song `db-dev` & `frontend-dev`)**:
-  - Gọi đồng thời `db-dev` (`Model: "inherit"`) và `frontend-dev` (`Model: "inherit"`) trong cùng lệnh `invoke_subagent`.
+  - Gọi đồng thời `db-dev` (`Model: "inherit"`) và `frontend-dev` (`Model: "flash"`) bằng 2 lời gọi `invoke_subagent` song song trong cùng một turn.
   - `db-dev` xây dựng models (kế thừa `UUIDPrimaryKeyMixin`, mảng dùng `JSON`), repositories async (dùng `selectinload`), migrations (dùng `DIRECT_DATABASE_URL` port 5432 nếu có Supabase, hoặc `generate_offline_migration.py` nếu không có PostgreSQL) và seeds tại `src/db/`.
   - `frontend-dev` xây dựng TypeScript types, API client wrapper, mock fixtures và UI components xử lý đủ 5 trạng thái (Default, Loading, Empty, Error, Success) tại `src/frontend/` (hỗ trợ `isMockMode()` với cờ `NEXT_PUBLIC_USE_MOCKS=true` để phát triển và kiểm chứng UI độc lập).
 - **Wave Handshake Gate, Cảnh Báo Lệch Schema Sớm & Tối Ưu Hóa Tiến Độ Pipelined**:
   - `db-dev` khi xong Wave 1 bắt buộc gửi thông điệp `[HANDSHAKE-HANDOVER]` kèm cờ `Contract Modified: TRUE | FALSE`.
-  - Tech Lead kiểm tra chéo:
+  - Tech Lead kiểm tra chéo (dùng `--parallel-agents frontend-dev` vì `frontend-dev` đang chạy song song ở Wave 1 trên `Workspace: "inherit"`):
     ```bash
+    python3 scripts/verify_ownership.py --agent db-dev --parallel-agents frontend-dev
     python3 -m py_compile src/db/models/*.py
-    .venv/bin/ruff check src/db/
+    python3 -m ruff check src/db/
     ```
   - Xác nhận models compile sạch sẽ và được export đầy đủ tại `src/db/models/__init__.py`. Nếu có lỗi cú pháp, gửi ngay `[SELF-HEALING ACTION REQUIRED]` qua `send_message` tới `SQUAD_REGISTRY["db-dev"]`.
   - **Cơ chế Cảnh báo Lệch Schema Sớm & Xử Lý Bất Đồng Bộ (Early Drift & Async Ingestion Protocol)**:
@@ -115,14 +98,14 @@ Gọi `invoke_subagent`:
 Gọi `invoke_subagent` với `TypeName: "qa-tester"`, `Model: "flash"`:
 - *(Dùng Model Flash giúp hoàn thành chuỗi CLI linter/tests nhanh hơn 60% và tiết kiệm token)*.
 - `qa-tester` chạy chuỗi kiểm tra 4 tầng (Khuyên dùng `python scripts/smoke_test.py` hoặc chạy từng bước):
-  1. Linter: `python -m ruff check src/` (hoặc `.venv/bin/ruff` trên Linux/macOS)
+  1. Linter: `python3 -m ruff check src/` (hoặc `.venv/bin/python -m ruff check src/` nếu dùng `.venv`)
   2. Contract Verification: `python scripts/verify_contracts.py <feature-slug>`
      *(Kiểm tra tự động tính toàn vẹn của Cross-Layer Contract Matrix và chuẩn casing snake_case giữa Pydantic và TypeScript)*.
   3. Pytest: `python -m pytest src/backend/tests -v` (tự động nhận `pythonpath = ["src"]` từ pyproject.toml)
      *(Mặc định chạy SQLite in-memory cô lập. Các bài test có tính năng đặc thù PostgreSQL được gắn `@pytest.mark.postgres_only` sẽ tự động skip an toàn khi chạy trên SQLite)*.
   4. Frontend Typecheck: `npm --prefix src/frontend run typecheck`
   5. Visual UI Verification: Khuyến nghị/kích hoạt `/browser http://localhost:3000/<route>` để kiểm định trực quan 5 trạng thái giao diện (*Default*, *Loading*, *Empty*, *Error*, *Success*) và responsive desktop/mobile.
-- Xuất báo cáo theo mẫu `.agent/skills/team-pipeline/resources/test-report-template.md` tại `docs/specs/<feature-slug>/test-report.md` (bao gồm Bảng Kiểm Định Trực Quan Mục 2.2).
+- Xuất báo cáo theo mẫu `templates/specs/test-report-template.md` tại `docs/specs/<feature-slug>/test-report.md` (bao gồm Bảng Kiểm Định Trực Quan Mục 2.2).
 - **Vòng lặp Self-Healing (Tự sửa lỗi) & Bảo Toàn Ngữ Cảnh (Context Preservation)**:
   - Nếu `overall_status: FAILED`:
     - **Bảo toàn Ngữ cảnh**: Tech Lead **BẮT BUỘC sử dụng `send_message`** gửi yêu cầu sửa lỗi tới Conversation ID của squad liên quan (`SQUAD_REGISTRY[target_agent]`).
@@ -252,12 +235,16 @@ Khi trao đổi thông tin giữa Tech Lead Orchestrator và các Subagents, B�
 - Instructions: Cập nhật ngay types và mock fixtures theo spec mới. Chạy typecheck và phản hồi [CONTRACT-ALIGNED].
 ```
 
-### Bước 5: Hoàn tất, Đóng gói Git Commit & Dọn Dẹp Subagent
-Khi `review-report.md` đạt `APPROVED`:
-1. **Kiểm tra trạng thái Git & Cập nhật Manifest Gốc**:
+### Bước 5: Release, Tài liệu Bàn giao, Đóng gói Git Commit & Dọn Dẹp Subagent
+Khi `review-report.md` đạt `APPROVED` (Quality Gate 3 passed):
+1. **Kích hoạt `release-squad` (hoặc song song `tech-writer`, `handover-lead`, `release-engineer`)**:
+   - `tech-writer` (`Model: "flash_lite"`): Soạn thảo `USER_MANUAL.md`, `API_GUIDE.md`, `DEPLOYMENT.md` tại `docs/specs/<feature-slug>/`.
+   - `handover-lead` (`Model: "flash"`): Chuyển hóa Gherkin user stories thành `docs/specs/<feature-slug>/uat_checklist.md` kèm lệnh trải nghiệm 1-chạm (`make dev` / `make docker-up`).
+   - `release-engineer` (`Model: "flash_lite"`): Chạy `python3 scripts/bundle_release.py --feature <feature-slug>` để đóng gói `.zip` và sinh `RELEASE_MANIFEST.json` (SHA256 checksums).
+2. **Kiểm tra trạng thái Git & Cập nhật Manifest Gốc**:
    - Nếu trong các phase trước có cờ `[DEPENDENCY REQUIRED]`, Tech Lead Orchestrator trực tiếp kiểm tra và cập nhật `pyproject.toml` hoặc `src/frontend/package.json`.
    - Chạy `git status --short` kiểm tra toàn bộ file mới và thay đổi trong `src/`, `docs/specs/<feature-slug>/`, và các file manifest.
-2. **Thực hiện Commit chuẩn hóa**:
+3. **Thực hiện Commit chuẩn hóa**:
    ```bash
    git add src/ docs/specs/<feature-slug>/
    git add pyproject.toml src/frontend/package*.json 2>/dev/null || true

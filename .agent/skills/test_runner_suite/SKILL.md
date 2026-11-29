@@ -57,7 +57,7 @@ Khi viết test case cho các tính năng đặc thù PostgreSQL (`pgvector`, `t
 ## 2. Xuất Bản Kết Quả Máy Đọc Được (`test_summary.json`)
 
 Sau khi chạy chuỗi kiểm thử, `qa-tester` trích xuất và cập nhật kết quả vào file:
-`workspaces/artifacts/04_quality/test_summary.json` (hoặc `docs/specs/<feature-slug>/test_summary.json`):
+`docs/specs/<feature-slug>/test_summary.json` (tương thích ngược `workspaces/artifacts/04_quality/test_summary.json` nếu chạy Headless Runner):
 
 ```json
 {

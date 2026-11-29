@@ -57,3 +57,44 @@ async def test_get_nonexistent_user(client: AsyncClient):
     random_id = uuid.uuid4()
     res = await client.get(f"/api/v1/users/{random_id}")
     assert res.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_user_service_crud_and_errors(async_db_session):
+    """Kiểm tra trực tiếp các nhánh nghiệp vụ trong UserService."""
+    import uuid
+
+    from fastapi import HTTPException
+    from src.backend.app.schemas.user import UserCreate
+    from src.backend.app.services.user_service import UserService
+
+    service = UserService(async_db_session)
+
+    created = await service.create_user(
+        UserCreate(
+            email="service_unit@vibe.dev",
+            full_name="Service Unit",
+            is_active=True,
+        )
+    )
+    assert created.email == "service_unit@vibe.dev"
+
+    fetched = await service.get_user_by_id(created.id)
+    assert fetched.id == created.id
+
+    users = await service.get_all_users(skip=0, limit=10)
+    assert any(u.id == created.id for u in users)
+
+    with pytest.raises(HTTPException) as dup_exc:
+        await service.create_user(
+            UserCreate(
+                email="service_unit@vibe.dev",
+                full_name="Duplicate",
+                is_active=True,
+            )
+        )
+    assert dup_exc.value.status_code == 400
+
+    with pytest.raises(HTTPException) as not_found_exc:
+        await service.get_user_by_id(uuid.uuid4())
+    assert not_found_exc.value.status_code == 404

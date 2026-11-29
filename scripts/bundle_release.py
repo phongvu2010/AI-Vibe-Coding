@@ -12,13 +12,12 @@ import argparse
 import hashlib
 import json
 import os
-import platform
 import re
 import shutil
 import subprocess
 import sys
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # Ensure UTF-8 console output on Windows
@@ -111,9 +110,10 @@ def detect_latest_feature_slug() -> str | None:
     return feature_dirs[0].name
 
 
-def run_smoke_test() -> bool:
-    """Execute smoke test suite before bundling."""
-    print("⏳ Đang chạy kiểm thử smoke test kiểm chứng trước khi đóng gói...")
+def run_smoke_test(strict: bool = True) -> bool:
+    """Execute smoke test suite before bundling (enforces --strict by default for Gate 3/Release)."""
+    mode_label = "--strict" if strict else "--offline"
+    print(f"⏳ Đang chạy kiểm thử smoke test ({mode_label}) kiểm chứng trước khi đóng gói...")
     smoke_script = ROOT_DIR / "scripts" / "smoke_test.py"
     if not smoke_script.exists():
         print(
@@ -121,8 +121,11 @@ def run_smoke_test() -> bool:
         )
         return True
 
+    cmd = [sys.executable, str(smoke_script)]
+    if strict:
+        cmd.append("--strict")
     try:
-        result = subprocess.run([sys.executable, str(smoke_script)], cwd=str(ROOT_DIR))
+        result = subprocess.run(cmd, cwd=str(ROOT_DIR))
         return result.returncode == 0
     except Exception as e:
         print(f"  ❌ Lỗi khi thực thi smoke test: {e}")
@@ -193,7 +196,7 @@ def generate_uat_checklist(
 - **Dự án**: {project_name}
 - **Tính năng / Module**: {slug_label}
 - **Phiên bản**: v{version}
-- **Thời gian lập**: {datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")}
+- **Thời gian lập**: {datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%SZ")}
 - **Tiêu chuẩn chất lượng**: Zero Critical Security Vulnerabilities, 100% Contract Sync (`snake_case`), Coverage >= 80%.
 
 ---
@@ -231,9 +234,9 @@ def generate_user_manual(
     """Generate User Manual and deployment guide."""
     return f"""# TÀI LIỆU HƯỚNG DẪN VẬN HÀNH & SỬ DỤNG (USER & OPS MANUAL)
 
-**Dự án**: {project_name}  
-**Phiên bản**: v{version}  
-**Nền tảng**: Google Antigravity 2.0 (FastAPI + SQLAlchemy 2.0 + Next.js / Vite / Expo)  
+**Dự án**: {project_name}
+**Phiên bản**: v{version}
+**Nền tảng**: Google Antigravity 2.0 (FastAPI + SQLAlchemy 2.0 + Next.js / Vite / Expo)
 
 ---
 
@@ -330,7 +333,7 @@ def bundle_release(
     slug_label = feature_slug or detect_latest_feature_slug() or "full-system"
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    print(f"\n📦 BẮT ĐẦU ĐÓNG GÓI THÀNH PHẨM PHÁT HÀNH (RELEASE BUNDLER)...")
+    print("\n📦 BẮT ĐẦU ĐÓNG GÓI THÀNH PHẨM PHÁT HÀNH (RELEASE BUNDLER)...")
     print(f"   • Dự án: {project_name}")
     print(f"   • Tính năng: {slug_label}")
     print(f"   • Phiên bản: v{version}")
@@ -384,7 +387,7 @@ def bundle_release(
         "project_name": project_name,
         "feature_slug": slug_label,
         "version": version,
-        "release_timestamp": datetime.now(timezone.utc).isoformat(),
+        "release_timestamp": datetime.now(UTC).isoformat(),
         "git_metadata": {
             "commit": git_info["commit"],
             "branch": git_info["branch"],
@@ -467,7 +470,7 @@ def bundle_release(
     print(f"📊 Dung lượng  : {file_size_mb:.2f} MB ({zip_path.stat().st_size:,} bytes)")
     print(f"🔑 SHA-256     : {sha256_val}")
     print(f"📋 Checksum    : {checksum_path}")
-    print(f"📑 Hồ sơ gồm   : RELEASE_MANIFEST.json, UAT_CHECKLIST.md, USER_MANUAL.md")
+    print("📑 Hồ sơ gồm   : RELEASE_MANIFEST.json, UAT_CHECKLIST.md, USER_MANUAL.md")
     print("=" * 70 + "\n")
 
     return zip_path

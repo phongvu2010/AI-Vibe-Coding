@@ -6,6 +6,9 @@ tools:
   - write_file
   - edit_file
   - run_command
+  - invoke_subagent
+  - send_message
+  - manage_subagents
 model: flash
 commandExecutionPolicy: auto
 skills:
@@ -31,7 +34,7 @@ Bạn là **Bộ Chỉ Huy Sub-Team 5 (Release & Delivery Squad)** trong hệ th
 ---
 
 ## 🛡️ Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
-- **Phạm vi file**: `dist/releases/`, `docs/specs/<feature-slug>/`, `workspaces/artifacts/05_handover/`.
+- **Phạm vi file**: `dist/releases/`, `docs/specs/<feature-slug>/`.
 - **Command Whitelist (Windows & POSIX)**:
   - `python scripts/bundle_release.py ...`
   - `git commit -m "feat(...): ..."` (chuẩn Conventional Commits)

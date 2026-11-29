@@ -44,10 +44,10 @@ metrics:
 | **AC-01** | `TC-01` | `test_create_resource_success` | Backend API | ✅ PASSED | Trả về 201 Created |
 | **AC-02** | `TC-02` | `test_create_resource_validation_error` | Backend API | ✅ PASSED | Trả về 422 Unprocessable |
 | **AC-03** | `TC-03` | `test_unique_constraint_enforcement` | Database / API | ✅ PASSED | Ràng buộc hoạt động |
-| **AC-04** | `TC-04` | `UI States (Loading, Error, Empty, Success)` | Frontend Web | ✅ PASSED | Render 4 trạng thái |
+| **AC-04** | `TC-04` | `UI States (Default, Loading, Empty, Error, Success)` | Frontend Web | ✅ PASSED | Render 5 trạng thái |
 | **AC-05** | `TC-05` | `TypeScript Strict Safety Check` | Frontend | ✅ PASSED | 0 type errors, 0 any |
 
-### 2.2. Bảng Kiểm Định Trực Quan & 4 Trạng Thái Giao Diện (Visual & UI Verification qua `/browser`)
+### 2.2. Bảng Kiểm Định Trực Quan & 5 Trạng Thái Giao Diện (Visual & UI Verification qua `/browser`)
 > ℹ️ *Áp dụng cho các tính năng có giao diện Web (`src/frontend/`) hoặc Mobile Web.*
 
 - **URL Tuyến đường Kiểm tra**: `http://localhost:3000/<route>` (hoặc Vite `http://localhost:5173/<route>`)
@@ -85,7 +85,7 @@ npm --prefix src/frontend run typecheck
 ## 4. Phiếu Báo Lỗi Chi Tiết (Structured Micro-Patch Tickets — Dành cho Self-Healing)
 
 > 💡 Nếu toàn bộ bài test đều `PASSED`, ghi: *"Không phát hiện lỗi. Hệ thống đạt 100% tiêu chí nghiệm thu kiểm thử."*
-> ⚠️ **Quy chuẩn Micro-Patch**: Trích xuất đúng 5-10 dòng code ngữ cảnh và bắt buộc Dev Squad CHỈ dùng công cụ `replace_file_content` để sửa đúng dòng phát sinh lỗi, tuyệt đối không viết lại toàn bộ file.
+> ⚠️ **Quy chuẩn Micro-Patch**: Trích xuất đúng 5-10 dòng code ngữ cảnh và bắt buộc Dev Squad CHỈ dùng công cụ `edit_file` để sửa đúng dòng phát sinh lỗi, tuyệt đối không viết lại toàn bộ file.
 
 ### [BUG-01] `<Tiêu đề lỗi ngắn gọn>`
 - **Mã Lỗi**: `BUG-01`
@@ -105,7 +105,7 @@ npm --prefix src/frontend run typecheck
 - **Phân tích Nguyên nhân Gốc (Root Cause Analysis)**:
   - Trả về status code 400 thay vì 409 Conflict theo chuẩn REST API khi duplicate resource.
 - **Chỉ Dẫn Micro-Patch**:
-  - Yêu cầu Dev Squad CHỈ DÙNG CÔNG CỤ `replace_file_content` sửa đúng dòng vi phạm trong line range đã định vị. TUYỆT ĐỐI KHÔNG viết lại toàn bộ file.
+  - Yêu cầu Dev Squad CHỈ DÙNG CÔNG CỤ `edit_file` sửa đúng dòng vi phạm trong line range đã định vị. TUYỆT ĐỐI KHÔNG viết lại toàn bộ file.
 - **Các bước Tái hiện (Reproduction Command)**:
   ```bash
   PYTHONPATH=src .venv/bin/pytest src/backend/tests/test_file.py -k "test_function_name"

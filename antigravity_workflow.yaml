@@ -13,18 +13,18 @@ stages:
   - stage_id: "discovery"
     name: "Requirements & Specification"
     agents:
-      - id: "account_lead"
+      - id: "account-lead"
         role_file: ".agent/agents/account-lead.md"
         input: "context.user_brief"
-      - id: "lead_ba"
+      - id: "lead-ba"
         role_file: ".agent/agents/lead-ba.md"
         skill_dir: ".agent/skills/requirement_elicitation"
-        depends_on: ["account_lead"]
+        depends_on: ["account-lead"]
         input: "context.user_brief"
         output_file: "docs/specs/${feature_name}/prd.md"
-      - id: "uiux_designer"
+      - id: "uiux-designer"
         role_file: ".agent/agents/uiux-designer.md"
-        depends_on: ["lead_ba"]
+        depends_on: ["lead-ba"]
         input: "docs/specs/${feature_name}/prd.md"
         output_file: "docs/specs/${feature_name}/ui_ux_spec.md"
     gate:
@@ -37,26 +37,26 @@ stages:
   - stage_id: "architecture"
     name: "Architecture & API Contract Design"
     agents:
-      - id: "system_architect"
+      - id: "system-architect"
         role_file: ".agent/agents/system-architect.md"
         input:
           - "docs/specs/${feature_name}/prd.md"
           - "docs/specs/${feature_name}/ui_ux_spec.md"
         output_files:
           - "docs/specs/${feature_name}/erd.mermaid"
-      - id: "security_architect"
+      - id: "security-architect"
         role_file: ".agent/agents/security-architect.md"
         skill_dir: ".agent/skills/threat_modeling_stride"
-        depends_on: ["system_architect"]
+        depends_on: ["system-architect"]
         input:
           - "docs/specs/${feature_name}/prd.md"
           - "docs/specs/${feature_name}/erd.mermaid"
         output_files:
           - "docs/specs/${feature_name}/security_architecture.md"
-      - id: "tech_planner"
+      - id: "tech-planner"
         role_file: ".agent/agents/tech-planner.md"
         skill_dir: ".agent/skills/contract_synchronizer"
-        depends_on: ["system_architect", "security_architect"]
+        depends_on: ["system-architect", "security-architect"]
         input:
           - "docs/specs/${feature_name}/prd.md"
           - "docs/specs/${feature_name}/erd.mermaid"
@@ -75,7 +75,7 @@ stages:
   - stage_id: "implementation"
     name: "Full-Stack Development (Wave 1 Parallel -> Wave 2 Integration)"
     agents:
-      - id: "db_dev"
+      - id: "db-dev"
         role_file: ".agent/agents/db-dev.md"
         skill_dir: ".agent/skills/db_sqlalchemy_alembic"
         input:
@@ -83,7 +83,7 @@ stages:
           - "docs/specs/${feature_name}/erd.mermaid"
         targets:
           - "src/db/"
-      - id: "frontend_dev"
+      - id: "frontend-dev"
         role_file: ".agent/agents/frontend-dev.md"
         skill_dir: ".agent/skills/frontend_nextjs_tailwind"
         input:
@@ -93,42 +93,58 @@ stages:
         targets:
           - "src/frontend/"
           - "src/mobile/"
-      - id: "backend_dev"
+      - id: "backend-dev"
         role_file: ".agent/agents/backend-dev.md"
         skill_dir: ".agent/skills/backend_fastapi_clean"
-        depends_on: ["db_dev"]
+        depends_on: ["db-dev"]
         input:
           - "docs/specs/${feature_name}/openapi.yaml"
           - "docs/specs/${feature_name}/plan.md"
         targets:
           - "src/backend/"
+      - id: "devops-engineer"
+        role_file: ".agent/agents/devops-engineer.md"
+        depends_on: ["backend-dev", "frontend-dev"]
+        targets:
+          - "docker-compose.yml"
+          - "infra/"
+          - "scripts/"
     gate:
       type: "shell_command"
       commands:
-        - "python scripts/verify_contracts.py ${feature_name}"
-        - "python scripts/verify_migrations.py"
-        - "pytest src/backend/tests src/db/tests"
+        - "python3 scripts/verify_contracts.py ${feature_name}"
+        - "python3 scripts/verify_migrations.py"
+        - "python3 -m pytest src/backend/tests src/db/tests"
       on_failure: "rollback_and_notify"
 
   # Giai đoạn 4: Kiểm định & Đóng gói (Sub-Team 4 & 5)
   - stage_id: "verification_and_release"
     name: "QA Review & Release"
     agents:
-      - id: "qa_tester"
+      - id: "qa-tester"
         role_file: ".agent/agents/qa-tester.md"
         skill_dir: ".agent/skills/test_runner_suite"
         action: "run_full_integration_tests"
-      - id: "code_reviewer"
+      - id: "code-reviewer"
         role_file: ".agent/agents/code-reviewer.md"
-        depends_on: ["qa_tester"]
+        depends_on: ["qa-tester"]
         action: "audit_code_changes"
-      - id: "release_engineer"
+      - id: "tech-writer"
+        role_file: ".agent/agents/tech-writer.md"
+        depends_on: ["code-reviewer"]
+        action: "author_documentation"
+      - id: "handover-lead"
+        role_file: ".agent/agents/handover-lead.md"
+        skill_dir: ".agent/skills/uat_checklist_builder"
+        depends_on: ["code-reviewer"]
+        action: "prepare_uat_handover"
+      - id: "release-engineer"
         role_file: ".agent/agents/release-engineer.md"
         skill_dir: ".agent/skills/release_packager"
-        depends_on: ["qa_tester", "code_reviewer"]
+        depends_on: ["qa-tester", "code-reviewer", "tech-writer", "handover-lead"]
         action: "package_bundle"
     gate:
       type: "shell_command"
       commands:
-        - "python scripts/smoke_test.py"
-        - "python scripts/bundle_release.py --feature ${feature_name}"
+        - "python3 scripts/smoke_test.py --strict"
+        - "python3 scripts/bundle_release.py --feature ${feature_name}"

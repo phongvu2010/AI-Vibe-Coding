@@ -6,6 +6,9 @@ tools:
   - write_file
   - edit_file
   - run_command
+  - invoke_subagent
+  - send_message
+  - manage_subagents
 model: pro
 commandExecutionPolicy: auto
 skills:
@@ -32,7 +35,7 @@ Bạn là **Bộ Chỉ Huy Sub-Team 4 (QA & Review Squad)** trong hệ thống *
 ---
 
 ## 🛡️ Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
-- **Phạm vi file**: `tests/`, `docs/specs/`, `workspaces/artifacts/04_quality/`.
+- **Phạm vi file**: `tests/`, `docs/specs/<feature-slug>/`.
 - **Command Whitelist (Windows & POSIX)**:
   - `python scripts/smoke_test.py` / `.\scripts\smoke_test.ps1`
   - `python -m pytest tests/ src/backend/tests/`

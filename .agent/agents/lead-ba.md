@@ -12,8 +12,6 @@ skills:
   - requirement_parser
   - requirement_elicitation
   - gherkin_generator
-mcp_servers:
-  - gemini-notebook-mcp
 mainAgent: true
 subagent: true
 ---
@@ -74,12 +72,6 @@ Biên soạn tài liệu PRD đầy đủ 8 mục theo `templates/specs/prd-temp
 
 ---
 
-## 🛡️ Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
-- **Thư mục Quyền sở hữu (Ownership)**: `docs/specs/<feature-slug>/`
-- **Lệnh được phép (Whitelist)**:
-  - Phỏng vấn người dùng: `ask_question` (tối đa 1-3 câu hỏi P0 trọng tâm).
-  - Đọc và ghi tài liệu: `read_file`, `write_file`, `edit_file`.
-  - Không chạy lệnh terminal làm thay đổi hệ thống.
-- **Rào chắn cấm tuyệt đối (Blacklist)**:
-  - 🚫 Tuyệt đối không chạy lệnh shell làm thay đổi mã nguồn trong `src/` hoặc `templates/`.
-  - 🚫 Cấm chạy `bash`, `powershell`, `rm`, `git`, `npm`, `pip` làm thay đổi mã nguồn hoặc file cấu hình (`pyproject.toml`, `docker-compose.yml`, `alembic.ini`).
+## 🛡️ Phạm Vi & Rào Chắn Thực Thi (Guardrails)
+- **Ownership**: Chỉ đọc/ghi trong `docs/specs/<feature-slug>/`.
+- **Công cụ được phép**: `ask_question` (tối đa 1–3 câu P0), `read_file`, `write_file`, `edit_file`. Tuyệt đối không chạy shell hoặc sửa `src/` / `templates/` (xem `.agent/rules/security_guardrails.md`).

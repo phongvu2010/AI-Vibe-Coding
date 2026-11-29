@@ -86,7 +86,7 @@ exclude_lines = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["src"]
+src = ["src", "scripts", "tests"]
 exclude = ["node_modules", ".venv", "dist"]
 
 [tool.ruff.lint]
@@ -103,3 +103,7 @@ ignore = [
     "E501", # line too long
     "B008", # do not perform function call in argument defaults (standard for FastAPI Depends)
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**/*.py" = ["E402"]
+"tests/**/*.py" = ["E402"]

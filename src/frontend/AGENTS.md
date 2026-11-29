@@ -36,15 +36,16 @@ Quy tắc bắt buộc khi bất kỳ Agent nào (`frontend-dev`, `qa-tester`, `
 - **Ref as a Prop**: Truyền `ref` trực tiếp như prop (`ref?: React.Ref<T>`). **Tuyệt đối không dùng `forwardRef()`**.
 - **Transitions**: Dùng `useTransition` / `startTransition` để wrap các state transitions không khẩn cấp.
 
-### 3.3. Streaming Suspense & 4 Trạng Thái Giao Diện
+### 3.3. Streaming Suspense & 5 Trạng Thái Giao Diện
 - **Cấp độ Route**:
   - Bắt buộc tạo `loading.tsx` chứa Skeleton loader để Next.js tự động streaming Suspense.
   - Bắt buộc tạo `error.tsx` (`"use client"`) làm Error Boundary bắt lỗi runtime kèm nút gọi `reset()`.
-- **Cấp độ Component**: Bắt buộc xử lý trọn vẹn 4 trạng thái:
-  1. **Loading state**: Skeleton loader hoặc spinner tương ứng layout.
-  2. **Error state**: Alert thông báo lỗi rõ ràng kèm nút Thử lại (Retry).
+- **Cấp độ Component**: Bắt buộc xử lý trọn vẹn 5 trạng thái:
+  1. **Default state**: Trạng thái khởi tạo chuẩn (form sẵn sàng, bộ lọc mặc định, hoặc placeholder hướng dẫn trước khi thao tác).
+  2. **Loading state**: Skeleton loader hoặc spinner tương ứng layout.
   3. **Empty state**: Giao diện khi dữ liệu rỗng kèm nút hành động (CTA) tạo mới.
-  4. **Success state**: Render dữ liệu chuẩn xác, responsive trên di động và máy tính.
+  4. **Error state**: Alert thông báo lỗi rõ ràng kèm nút Thử lại (Retry).
+  5. **Success state**: Render dữ liệu chuẩn xác, responsive trên di động và máy tính.
 - **Tiện ích Nối Class Tailwind**: Luôn dùng hàm `cn(...)` từ `@/lib/utils` (kết hợp `clsx` + `tailwind-merge`) khi xử lý conditional classes, tránh nối chuỗi thô gây xung đột CSS specificity.
 - **Accessibility (A11y)**: Sử dụng HTML ngữ nghĩa (`<main>`, `<nav>`, `<form>`, `<button>`), mọi ô nhập phải có `<label htmlFor="...">`, nút icon phải có `aria-label`.
 - **Client Cache Invalidation (Next.js 15)**: Khi hệ thống chuyển cờ `NEXT_PUBLIC_USE_MOCKS=false` để sang Wave 2 Live API, typed API client (`src/frontend/src/lib/api/client.ts`) tự động áp dụng `cache: 'no-store'` và gọi `clearClientApiCache()` để xóa sạch toàn bộ stale mock cache còn lưu trong trình duyệt.

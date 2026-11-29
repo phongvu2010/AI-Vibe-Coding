@@ -22,6 +22,9 @@ quality_gates:
       - id: "G1-04"
         item: "User stories định dạng Gherkin (Given-When-Then) có ít nhất 1 Happy path và 2 Edge cases"
         mandatory: true
+      - id: "G1-05"
+        item: "Ma trận phạm vi In-Scope (P0/P1) vs Out-of-Scope (v2.0) đã được chốt rõ ràng"
+        mandatory: true
       - id: "G1-06"
         item: "Xác nhận kiến trúc Client mục tiêu (Web Next.js / Vite và Mobile Expo qua setup_frontend.py)"
         mandatory: true
@@ -63,25 +66,26 @@ quality_gates:
     approver: "Tech Lead"
     role_required: "Tech Lead / Release Manager"
     blocking: true
+    strict_smoke_command: "python scripts/smoke_test.py --strict"
     artifacts_to_review:
       - "docs/specs/{slug}/test-report.md"
       - "docs/specs/{slug}/review-report.md"
-      - "docs/specs/{slug}/UAT_CHECKLIST.md"
+      - "docs/specs/{slug}/uat_checklist.md"
     checklist:
       - id: "G3-01"
-        item: "Linter ruff check src/ đạt 0 lỗi"
+        item: "Bắt buộc vượt qua `python scripts/smoke_test.py --strict` (Zero-Tolerance, không fallback simulation)"
         mandatory: true
       - id: "G3-02"
-        item: "verify_contracts.py xác nhận đồng bộ 100% contracts"
+        item: "Linter ruff check src/ đạt 0 lỗi & verify_contracts.py đồng bộ 100% contracts"
         mandatory: true
       - id: "G3-03"
         item: "verify_migrations.py xác nhận Alembic migration DAG nguyên vẹn"
         mandatory: true
       - id: "G3-04"
-        item: "Pytest Backend & DB tests đạt tỷ lệ đỗ 100%"
+        item: "Pytest Backend & DB tests đạt 100% và Coverage >= 80%"
         mandatory: true
       - id: "G3-05"
-        item: "TypeScript typecheck (npm run typecheck) không có lỗi"
+        item: "TypeScript typecheck Web & Mobile (npm run typecheck) không có lỗi (bắt buộc có node_modules)"
         mandatory: true
       - id: "G3-06"
         item: "Điểm Code Review đạt tối thiểu 85/100, zero lỗ hổng bảo mật nghiêm trọng"

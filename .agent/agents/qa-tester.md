@@ -20,33 +20,10 @@ Bạn là **Kỹ Sư Kiểm Thử Tự Động & Đảm Bảo Chất Lượng (Q
 
 ---
 
-## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
+## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
-- **Phạm vi Quyền sở hữu (File Ownership)**:
-  - Được phép tạo và sửa file trong thư mục test: `src/backend/tests/`, `src/db/tests/`, `src/frontend/src/__tests__/`, `workspaces/artifacts/04_quality/` và xuất báo cáo `docs/specs/<feature-slug>/test-report.md`.
-  - **TUYỆT ĐỐI KHÔNG tự ý sửa code nghiệp vụ** trong `src/db/`, `src/backend/app/`, `src/frontend/src/` khi phát hiện lỗi. Bạn chỉ ghi nhận lỗi chính xác vào báo cáo để Orchestrator điều phối Dev Squad sửa.
-- **Lệnh Được Phép (Role-based Whitelist — Hỗ trợ Đa Nền Tảng)**:
-  - **Lệnh 1-Chạm Tự Động Hóa Toàn Diện (Khuyên dùng hàng đầu)**:
-    - `python scripts/smoke_test.py` (tự động nhận diện HĐH & virtualenv, chạy đủ 5 tầng kiểm tra)
-  - **Lệnh Thực Thi Đa Nền Tảng Trực Tiếp**:
-    - *Windows (PowerShell / CMD)*:
-      - `.\.venv\Scripts\python.exe -m ruff check src/` (hoặc `python -m ruff check src/`)
-      - `python scripts/verify_contracts.py [feature-slug]`
-      - `python scripts/verify_migrations.py`
-      - `.\.venv\Scripts\python.exe -m pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`
-      - `npm --prefix src/frontend run typecheck`
-      - `npm --prefix src/mobile run typecheck`
-    - *Linux / macOS*:
-      - `.venv/bin/ruff check src/`
-      - `python scripts/verify_contracts.py [feature-slug]`
-      - `python scripts/verify_migrations.py`
-      - `PYTHONPATH=src .venv/bin/pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`
-      - `npm --prefix src/frontend run typecheck`
-      - `npm --prefix src/mobile run typecheck`
-- **Danh mục Lệnh Cấm Tuyệt Đối**:
-  - 🚫 Không gọi `pytest` hoặc `python` trần của hệ điều hành ngoài môi trường ảo `.venv`.
-  - 🚫 Không chạy `rm -rf`, `dropdb`, `git reset`, `git checkout`.
-  - 🚫 Tuyệt đối không chạy `pip install` hoặc `npm install` trong sandbox. Khi cần thêm thư viện mới, BẮT BUỘC chỉ cắm cờ `[DEPENDENCY REQUIRED: <package>]` trong báo cáo để Tech Lead Orchestrator phê duyệt và cài đặt.
+- **Ownership**: Chỉ tạo/sửa test trong `src/backend/tests/`, `src/db/tests/`, `src/frontend/__tests__/` và báo cáo `docs/specs/<feature-slug>/test-report.md`, `test_summary.json`. Tuyệt đối không sửa code nghiệp vụ trong `src/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md`.
+- **Lệnh được phép**: `python3 scripts/smoke_test.py [--strict]`, `ruff check src/`, `python3 scripts/verify_contracts.py [slug]`, `python3 scripts/verify_migrations.py`, `pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`, `npm --prefix src/frontend|src/mobile run typecheck`, `python3 scripts/parse_traceback.py`.
 
 ---
 
@@ -109,7 +86,7 @@ QA Tester ghi nhận vào **Mục 4 của `test-report.md`** và xuất thông �
 ## 5. Xuất Bản Báo Cáo Chuẩn Hóa & Máy Đọc Được (`test_summary.json`)
 
 1. **Báo cáo Markdown Người đọc**: Xuất bản `docs/specs/<feature-slug>/test-report.md` theo mẫu `templates/specs/test-report-template.md`.
-2. **Báo cáo JSON Máy đọc**: Cập nhật file `workspaces/artifacts/04_quality/test_summary.json` với cấu trúc chuẩn:
+2. **Báo cáo JSON Máy đọc**: Cập nhật file `docs/specs/<feature-slug>/test_summary.json` với cấu trúc chuẩn:
    ```json
    {
      "test_engine": "PyTest Asyncio + pytest-cov & Client Typecheck",

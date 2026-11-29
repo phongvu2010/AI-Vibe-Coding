@@ -33,7 +33,7 @@ Fast-Track Squad quy tụ 5 góc nhìn tư duy phối hợp nhịp nhàng:
 
 2. **Core Dev Multi-Perspective (Sage, Nova, Milo) — Stack-Adaptive Implementation:**
    - **Sage (Core Backend & DB Invariants):** Đảm nhiệm tầng Backend Clean Architecture (`models/` -> `schemas/` -> `services/` -> `routers/`), SQLAlchemy 2.0 Async Models và Alembic migrations. Giữ vững chuẩn `snake_case` và Zero Schema Drift.
-   - **Nova (Client UI/UX & Responsive Views):** Đảm nhiệm Frontend (Web Next.js/Vite hoặc Mobile React Native Expo), kết nối API client, quản lý state và xử lý 4 trạng thái UI (Loading, Empty, Success, Error).
+   - **Nova (Client UI/UX & Responsive Views):** Đảm nhiệm Frontend (Web Next.js/Vite hoặc Mobile React Native Expo), kết nối API client, quản lý state và xử lý 5 trạng thái UI (Default, Loading, Empty, Error, Success).
    - **Milo (DX, Typing & Test Coverage):** Đảm bảo đồng bộ kiểu dữ liệu TypeScript với Pydantic schemas, bổ sung Unit Tests cho Backend (`pytest`) và Frontend, duy trì độ phủ Code Coverage $\ge 80\%$.
 
 3. **QA Auditor (Ivy) — Targeted Verification & Self-Healing:**
@@ -50,7 +50,7 @@ Fast-Track Squad quy tụ 5 góc nhìn tư duy phối hợp nhịp nhàng:
 - **Công cụ cho phép**: `read_file`, `write_file`, `edit_file`, `run_command`.
 - **Phạm vi tác động (File Boundary)**: Chỉ thao tác mã nguồn trong `src/` (`src/backend/`, `src/frontend/`, `src/mobile/`, `src/db/`) và `tests/`. Tuyệt đối không xóa hoặc ghi đè các cấu hình cốt lõi ngoài phạm vi task.
 - **Lệnh được phép thực thi (Command Whitelist)**:
-  - Kiểm thử & Linting: `.venv/bin/pytest`, `ruff check`, `npm --prefix src/frontend run typecheck`, `npm --prefix src/frontend run lint`.
+  - Kiểm thử & Linting: `python3 -m pytest`, `python3 -m ruff check`, `npm --prefix src/frontend run typecheck`, `npm --prefix src/frontend run lint`.
   - Hợp đồng & Migrations: `python scripts/verify_contracts.py`, `alembic check`.
   - Snapshot & Checkpoints: `python scripts/snapshot.py take ...`, `python scripts/sync_state.py`.
 - **Lệnh nghiêm cấm (Command Blacklist)**: `rm -rf`, lệnh drop table trực tiếp trên database, lệnh git commit ngoài quy trình. Mọi thay đổi mã nguồn cục bộ PHẢI ưu tiên sử dụng `edit_file` để tránh rewrite toàn bộ file.

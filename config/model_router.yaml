@@ -1,8 +1,12 @@
 # ==============================================================================
 # CẤU HÌNH PHÂN BỔ MÔ HÌNH AI & TỐI ƯU CHI PHÍ TOKEN (MODEL ALLOCATION MATRIX)
 # Hệ thống AI-Vibe-Coding (Google Antigravity 2.0 & Gemini API)
-# Single Source of Truth cho ModelRouter (agent_factory.py & agent_dispatcher.py).
+# Single Source of Truth (SSOT): PHẦN 2 (`agents_allocation`).
 # ==============================================================================
+
+# Chọn thế hệ model mặc định: "default" (2.5) hoặc "nextgen" (3.8)
+# Có thể override qua biến môi trường GEMINI_MODEL_GENERATION=default hoặc USE_NEXTGEN_MODELS=false
+active_generation: "nextgen"
 
 tiers:
   pro:
@@ -48,121 +52,8 @@ tiers:
       - "Quét tĩnh regex (Secret Scanner, Linter formatting)"
 
 # ==============================================================================
-# PHẦN 1: CẤU HÌNH SUBTEAMS CHO PYTHON CLI RUNNER (runner.py / fast_track.py)
-# Lưu ý: Giữ các role tương thích ngược (backend_engineer, dev_sage...) cho
-# AgentFactory và test suite; điều phối Antigravity Native ưu tiên PHẦN 2.
-# ==============================================================================
-subteams:
-  discovery_team:
-    default_tier: "flash"
-    env_override_key: "DISCOVERY_MODEL"
-    rationale: "Phân loại yêu cầu và thiết kế UI/UX dùng Flash; Lead BA xử lý xung đột nghiệp vụ dùng Pro."
-    subagents:
-      account_lead:
-        tier: "flash"
-        role: "Tiếp nhận yêu cầu, phân loại T-Shirt sizing & xác định scope"
-      lead_ba:
-        tier: "pro"
-        role: "Phân tích logic nghiệp vụ sâu, Gherkin user stories và giải quyết xung đột yêu cầu"
-      uiux_designer:
-        tier: "flash"
-        role: "Thiết kế sơ đồ Mermaid và ma trận 5 trạng thái UI"
-
-  architecture_team:
-    default_tier: "pro"
-    env_override_key: "ARCHITECTURE_MODEL"
-    rationale: "Thiết kế Clean Architecture, ERD, OpenAPI specs và bảo mật STRIDE đòi hỏi tư duy kiến trúc bậc cao."
-    subagents:
-      system_architect:
-        tier: "pro"
-        role: "Quyết định Tech Stack, Clean Architecture và mô hình ERD"
-      security_architect:
-        tier: "pro"
-        role: "Mô hình đe dọa STRIDE và ma trận phân quyền RBAC/ABAC"
-      tech_planner:
-        tier: "pro"
-        role: "Soạn plan.md, OpenAPI 3.0.3 và Cross-Layer Data Contract Matrix"
-
-  engineering_team:
-    default_tier: "pro"
-    synthesis_tier: "pro"
-    env_override_key: "ENGINEERING_MODEL"
-    rationale: "Hybrid Tiering: Pro cho Backend/DB logic; Flash cho Frontend UI; Flash-Lite cho Dockerfile & scripts."
-    subagents:
-      backend_engineer:
-        tier: "pro"
-        role: "Lập trình Clean Architecture 5 tầng, FastAPI & Pydantic v2"
-      frontend_engineer:
-        tier: "flash"
-        role: "Lập trình UI Screens, Store và Jest test suite"
-      devops_engineer:
-        tier: "flash_lite"
-        role: "Multi-stage Dockerfile và docker-compose"
-      db_dev:
-        tier: "inherit"
-        role: "SQLAlchemy 2.0 Async Models và Alembic Migrations"
-      frontend_dev:
-        tier: "inherit"
-        role: "Next.js 15 App Router & React Native Expo Mobile"
-      backend_dev:
-        tier: "inherit"
-        role: "FastAPI REST endpoints kết nối Database"
-
-  qa_team:
-    default_tier: "flash"
-    audit_tier: "pro"
-    env_override_key: "QA_MODEL"
-    rationale: "Chạy test runner và auto-healing dùng Flash; thẩm định bảo mật OWASP và Code Review dùng Pro."
-    subagents:
-      qa_automation:
-        tier: "flash"
-        role: "Điều phối PyTest, Code Coverage và Jest Runner"
-      qa_tester:
-        tier: "flash"
-        role: "Thực thi 5 tầng kiểm thử tự động và phân tích traceback"
-      code_reviewer:
-        tier: "pro"
-        role: "Đánh giá Clean Code Scorecard, N+1 query và OWASP Top 10"
-
-  release_team:
-    default_tier: "flash_lite"
-    env_override_key: "RELEASE_MODEL"
-    rationale: "Tài liệu, UAT Checklist và đóng gói Manifest ưu tiên Flash-Lite để tối ưu chi phí."
-    subagents:
-      release_engineer:
-        tier: "flash_lite"
-        role: "Đóng gói ZIP và tính SHA-256 Checksum"
-      tech_writer:
-        tier: "flash_lite"
-        role: "Biên soạn USER_MANUAL.md và hướng dẫn triển khai"
-      handover_lead:
-        tier: "flash"
-        role: "Tổng hợp kết quả nghiệm thu UAT và hướng dẫn người dùng"
-
-  fast_track_team:
-    default_tier: "flash"
-    env_override_key: "FAST_TRACK_MODEL"
-    rationale: "Tactical Agile Squad xử lý micro-tasks, bugfix và tính năng nhanh hàng ngày."
-    subagents:
-      producer_remy:
-        tier: "flash"
-        role: "Bóc tách phạm vi task, file diffs và kế hoạch triển khai"
-      dev_sage:
-        tier: "pro"
-        role: "Clean Architecture 5 tầng, SQLAlchemy 2.0 ORM & Alembic migrations"
-      dev_nova:
-        tier: "flash"
-        role: "Frontend UI/UX, API Client integration và Reactive Store"
-      dev_milo:
-        tier: "flash"
-        role: "TypeScript contracts, PyTest & Jest test coverage"
-      qa_ivy:
-        tier: "flash"
-        role: "Kiểm thử độc lập PyTest, Alembic Drift và Auto-Healing"
-
-# ==============================================================================
-# PHẦN 2: CANONICAL ANTIGRAVITY 2.0 SUBAGENTS (Single Source of Truth)
-# Định tuyến chuẩn cho 15 Subagents chuyên trách + Fast-Track + Aliases
+# CANONICAL ANTIGRAVITY 2.0 SUBAGENTS (Single Source of Truth)
+# Định tuyến chuẩn cho 15 Subagents chuyên trách + 6 Squads + Aliases
 # ==============================================================================
 agents_allocation:
   # Sub-Team 1: Discovery & Solutions
@@ -197,19 +88,19 @@ agents_allocation:
   db-dev:
     tier: "inherit"
     env_override_key: "DB_DEV_MODEL"
-    rationale: "Thừa hưởng mô hình của Tech Lead để duy trì độ tương thích"
+    rationale: "Thừa hưởng mô hình của Tech Lead để duy trì độ chính xác schema & migration"
   frontend-dev:
-    tier: "inherit"
+    tier: "flash"
     env_override_key: "FRONTEND_DEV_MODEL"
-    rationale: "Thừa hưởng mô hình của Tech Lead"
+    rationale: "Tối ưu tốc độ & chi phí cho UI components, Tailwind CSS và 5 UI states (giảm ~80% token so với Pro/Inherit)"
   backend-dev:
     tier: "inherit"
     env_override_key: "BACKEND_DEV_MODEL"
-    rationale: "Thừa hưởng mô hình của Tech Lead"
+    rationale: "Thừa hưởng mô hình của Tech Lead cho logic nghiệp vụ & Clean Architecture"
   devops-engineer:
-    tier: "flash_lite"
+    tier: "flash"
     env_override_key: "DEVOPS_MODEL"
-    rationale: "Tập trung sinh cấu hình Docker và scripts tự động hóa"
+    rationale: "Cấu hình Docker, health checks và scripts tự động hóa đa nền tảng (đồng bộ với .agent/agents/devops-engineer.md)"
 
   # Sub-Team 4: QA & Security Audit
   qa-tester:
@@ -234,6 +125,28 @@ agents_allocation:
     tier: "flash"
     env_override_key: "HANDOVER_MODEL"
     rationale: "Tổng hợp kết quả nghiệm thu UAT và hướng dẫn người dùng"
+
+  # Squad Orchestrators (Đồng bộ 1:1 với .agent/agents/*-squad.md)
+  discovery-squad:
+    tier: "pro"
+    env_override_key: "DISCOVERY_MODEL"
+    rationale: "Điều phối Sub-Team 1 và tổng hợp PRD chuẩn hóa"
+  architecture-squad:
+    tier: "pro"
+    env_override_key: "ARCHITECTURE_MODEL"
+    rationale: "Điều phối Sub-Team 2, thiết kế ERD, STRIDE và Contract Matrix"
+  dev-squad:
+    tier: "inherit"
+    env_override_key: "ENGINEERING_MODEL"
+    rationale: "Điều phối 2-Wave Engineering bám sát model của Tech Lead"
+  qa-squad:
+    tier: "pro"
+    env_override_key: "QA_SQUAD_MODEL"
+    rationale: "Điều phối kiểm thử 5 tầng và thẩm định Quality Gate 3"
+  release-squad:
+    tier: "flash"
+    env_override_key: "RELEASE_SQUAD_MODEL"
+    rationale: "Điều phối đóng gói phát hành, tài liệu và UAT checklist"
 
   # Tactical Agile: Fast-Track Squad & Aliases
   fast-track-squad:

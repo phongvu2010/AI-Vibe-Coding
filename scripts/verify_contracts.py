@@ -20,7 +20,6 @@ import ast
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
 
 # Đảm bảo console UTF-8 trên mọi hệ điều hành
 if (
@@ -61,7 +60,7 @@ def is_camel_case(name: str) -> bool:
     return bool(CAMEL_CASE_PATTERN.match(name))
 
 
-def extract_plan_matrix_fields(plan_file: Path) -> List[Dict[str, str]]:
+def extract_plan_matrix_fields(plan_file: Path) -> list[dict[str, str]]:
     """Bóc tách các trường từ bảng Ma Trận Hợp Đồng Dữ Liệu Đa Tầng trong plan.md."""
     if not plan_file.exists():
         return []
@@ -128,7 +127,7 @@ def extract_plan_matrix_fields(plan_file: Path) -> List[Dict[str, str]]:
     return fields
 
 
-def extract_db_mixins(base_file: Path) -> Dict[str, Set[str]]:
+def extract_db_mixins(base_file: Path) -> dict[str, set[str]]:
     """Tự động phát hiện các Mixin và các trường do Mixin cung cấp trong base.py."""
     mixins = {
         "UUIDPrimaryKeyMixin": {"id"},
@@ -162,7 +161,7 @@ def extract_db_mixins(base_file: Path) -> Dict[str, Set[str]]:
     return mixins
 
 
-def extract_db_models(models_dir: Path, base_file: Path) -> Dict[str, Set[str]]:
+def extract_db_models(models_dir: Path, base_file: Path) -> dict[str, set[str]]:
     """Bóc tách các SQLAlchemy Models và tập hợp toàn bộ trường (bao gồm cả Mixins)."""
     models = {}
     if not models_dir.exists():
@@ -217,9 +216,9 @@ def extract_db_models(models_dir: Path, base_file: Path) -> Dict[str, Set[str]]:
     return models
 
 
-def extract_pydantic_schemas(schemas_dir: Path) -> Dict[str, Set[str]]:
+def extract_pydantic_schemas(schemas_dir: Path) -> dict[str, set[str]]:
     """Bóc tách Pydantic schemas và giải quyết kế thừa đa tầng (Inheritance Resolution)."""
-    raw_classes: Dict[str, Tuple[List[str], Set[str]]] = {}
+    raw_classes: dict[str, tuple[list[str], set[str]]] = {}
     if not schemas_dir.exists():
         return {}
 
@@ -250,9 +249,9 @@ def extract_pydantic_schemas(schemas_dir: Path) -> Dict[str, Set[str]]:
             print(f"⚠️ Không thể parse Schema file {file.name}: {e}")
 
     # Giải quyết đệ quy kế thừa thuộc tính
-    resolved_schemas: Dict[str, Set[str]] = {}
+    resolved_schemas: dict[str, set[str]] = {}
 
-    def resolve_fields(cls_name: str, visited: Optional[Set[str]] = None) -> Set[str]:
+    def resolve_fields(cls_name: str, visited: set[str] | None = None) -> set[str]:
         if visited is None:
             visited = set()
         if cls_name in visited or cls_name not in raw_classes:
@@ -273,9 +272,9 @@ def extract_pydantic_schemas(schemas_dir: Path) -> Dict[str, Set[str]]:
 
 def extract_backend_pydantic_fields(
     schemas_dir: Path,
-) -> Dict[str, List[Dict[str, str]]]:
+) -> dict[str, list[dict[str, str]]]:
     """Bóc tách chi tiết các trường Pydantic kèm file và dòng (tương thích AI-Team-Dev)."""
-    results: Dict[str, List[Dict[str, str]]] = {}
+    results: dict[str, list[dict[str, str]]] = {}
     if not schemas_dir.exists():
         return results
 
@@ -314,9 +313,9 @@ def extract_backend_pydantic_fields(
     return results
 
 
-def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str, str]]:
+def extract_pydantic_schemas_with_types(schemas_dir: Path) -> dict[str, dict[str, str]]:
     """Bóc tách Pydantic schemas kèm kiểu dữ liệu từng trường và giải quyết kế thừa."""
-    raw_classes: Dict[str, Tuple[List[str], Dict[str, str]]] = {}
+    raw_classes: dict[str, tuple[list[str], dict[str, str]]] = {}
     if not schemas_dir.exists():
         return {}
 
@@ -329,7 +328,7 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str
             for node in ast.walk(tree):
                 if isinstance(node, ast.ClassDef):
                     base_names = [b.id for b in node.bases if isinstance(b, ast.Name)]
-                    fields: Dict[str, str] = {}
+                    fields: dict[str, str] = {}
                     for item in node.body:
                         if isinstance(item, ast.AnnAssign) and isinstance(
                             item.target, ast.Name
@@ -352,11 +351,11 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str
         except Exception as e:
             print(f"⚠️ Không thể parse Schema file {file.name}: {e}")
 
-    resolved: Dict[str, Dict[str, str]] = {}
+    resolved: dict[str, dict[str, str]] = {}
 
     def resolve_typed_fields(
-        cls_name: str, visited: Optional[Set[str]] = None
-    ) -> Dict[str, str]:
+        cls_name: str, visited: set[str] | None = None
+    ) -> dict[str, str]:
         if visited is None:
             visited = set()
         if cls_name in visited or cls_name not in raw_classes:
@@ -378,9 +377,9 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> Dict[str, Dict[str
     return resolved
 
 
-def extract_frontend_ts_fields(types_dir: Path) -> Dict[str, List[Dict[str, str]]]:
+def extract_frontend_ts_fields(types_dir: Path) -> dict[str, list[dict[str, str]]]:
     """Bóc tách chi tiết các trường TypeScript Interface kèm file và type (tương thích AI-Team-Dev)."""
-    results: Dict[str, List[Dict[str, str]]] = {}
+    results: dict[str, list[dict[str, str]]] = {}
     if not types_dir.exists():
         return results
 
@@ -415,9 +414,9 @@ def extract_frontend_ts_fields(types_dir: Path) -> Dict[str, List[Dict[str, str]
     return results
 
 
-def extract_ts_interfaces(types_dir: Path) -> Dict[str, Set[str]]:
+def extract_ts_interfaces(types_dir: Path) -> dict[str, set[str]]:
     """Bóc tách TypeScript Interfaces từ thư mục types/."""
-    interfaces: Dict[str, Set[str]] = {}
+    interfaces: dict[str, set[str]] = {}
     if not types_dir.exists():
         return interfaces
 
@@ -454,9 +453,9 @@ def extract_ts_interfaces(types_dir: Path) -> Dict[str, Set[str]]:
     return interfaces
 
 
-def extract_ts_interfaces_with_types(types_dir: Path) -> Dict[str, Dict[str, str]]:
+def extract_ts_interfaces_with_types(types_dir: Path) -> dict[str, dict[str, str]]:
     """Bóc tách TypeScript Interfaces kèm kiểu dữ liệu từng trường."""
-    interfaces: Dict[str, Dict[str, str]] = {}
+    interfaces: dict[str, dict[str, str]] = {}
     if not types_dir.exists():
         return interfaces
 
@@ -494,7 +493,7 @@ def extract_ts_interfaces_with_types(types_dir: Path) -> Dict[str, Dict[str, str
     return interfaces
 
 
-def check_type_compatibility(py_type: str, ts_type: str) -> Tuple[bool, str]:
+def check_type_compatibility(py_type: str, ts_type: str) -> tuple[bool, str]:
     """Kiểm tra tính tương thích giữa kiểu dữ liệu Python Pydantic và TypeScript."""
     py_t = py_type.strip()
     ts_t = ts_type.strip().rstrip(";")
@@ -574,18 +573,45 @@ def check_type_compatibility(py_type: str, ts_type: str) -> Tuple[bool, str]:
 
 
 def main():
-    root = Path(__file__).resolve().parent.parent
-    db_models_dir = root / "src" / "db" / "models"
-    base_file = root / "src" / "db" / "base.py"
-    schemas_dir = root / "src" / "backend" / "app" / "schemas"
-    frontend_types_dir = root / "src" / "frontend" / "src" / "types"
-    mobile_types_dir = root / "src" / "mobile" / "src" / "types"
+    import argparse
 
-    feature_slug = (
-        sys.argv[1]
-        if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
-        else "toàn dự án"
+    parser = argparse.ArgumentParser(
+        description="Kiểm tra & Đối Chiếu Đồng Bộ Hợp Đồng Dữ Liệu Đa Tầng."
     )
+    parser.add_argument(
+        "feature_slug",
+        nargs="?",
+        default="toàn dự án",
+        help="Tên feature slug trong docs/specs/ (tùy chọn)",
+    )
+    parser.add_argument(
+        "--root",
+        default=str(Path(__file__).resolve().parent.parent),
+        help="Thư mục gốc dự án cần kiểm tra (hỗ trợ cả src/ và workspaces/output_project/<Project>)",
+    )
+    args = parser.parse_args()
+
+    root = Path(args.root).resolve()
+    # Hỗ trợ đồng nhất cả 2 layout: Unified (src/db, src/backend, src/frontend, src/mobile)
+    # và Legacy Output Project (backend/app/models, backend/app/schemas, frontend/)
+    if (root / "src" / "db").exists() or (root / "src" / "backend").exists():
+        db_models_dir = root / "src" / "db" / "models"
+        base_file = root / "src" / "db" / "base.py"
+        schemas_dir = root / "src" / "backend" / "app" / "schemas"
+        frontend_types_dir = root / "src" / "frontend" / "src" / "types"
+        mobile_types_dir = root / "src" / "mobile" / "src" / "types"
+    else:
+        db_models_dir = root / "backend" / "app" / "models"
+        base_file = root / "backend" / "app" / "db" / "base.py"
+        schemas_dir = root / "backend" / "app" / "schemas"
+        frontend_types_dir = (
+            root / "frontend" / "src" / "types"
+            if (root / "frontend" / "src" / "types").exists()
+            else root / "frontend"
+        )
+        mobile_types_dir = root / "mobile" / "src" / "types"
+
+    feature_slug = args.feature_slug
 
     print("=" * 72)
     print(
@@ -606,8 +632,8 @@ def main():
         f"{len(frontend_types)} Web Interfaces | {len(mobile_types)} Mobile Interfaces"
     )
 
-    errors: List[str] = []
-    warnings: List[str] = []
+    errors: list[str] = []
+    warnings: list[str] = []
 
     # =========================================================================
     # BƯỚC 0: ĐỐI CHIẾU VỚI KẾ HOẠCH KIẾN TRÚC PLAN.MD (CONTRACT MATRIX)
@@ -623,7 +649,7 @@ def main():
                 f"   ℹ️ Không tìm thấy plan.md đặc thù tại docs/specs/{feature_slug}/"
             )
     else:
-        plan_files = sorted(list(root.glob("docs/specs/*/plan.md")))
+        plan_files = sorted(root.glob("docs/specs/*/plan.md"))
 
     if not plan_files:
         print(
@@ -722,7 +748,7 @@ def main():
     for entity_name, db_fields in sorted(db_models.items()):
         print(f"\n   ┌── [Thực thể: {entity_name}]")
         print(
-            f"   │ • DB Model ({entity_name:<12}): {len(db_fields)} trường -> {sorted(list(db_fields))}"
+            f"   │ • DB Model ({entity_name:<12}): {len(db_fields)} trường -> {sorted(db_fields)}"
         )
 
         # Tìm Schema phản hồi tương ứng
@@ -740,7 +766,7 @@ def main():
         if resp_schema_name:
             resp_fields = schemas[resp_schema_name]
             print(
-                f"   │ • Schema   ({resp_schema_name:<12}): {len(resp_fields)} trường -> {sorted(list(resp_fields))}"
+                f"   │ • Schema   ({resp_schema_name:<12}): {len(resp_fields)} trường -> {sorted(resp_fields)}"
             )
 
             # Kiểm tra bảo mật: Không rò rỉ sensitive DB fields vào Response schema
@@ -764,7 +790,7 @@ def main():
             )
             if fe_iface is not None:
                 print(
-                    f"   │ • Web TS   ({entity_name:<12}): {len(fe_iface)} trường -> {sorted(list(fe_iface))}"
+                    f"   │ • Web TS   ({entity_name:<12}): {len(fe_iface)} trường -> {sorted(fe_iface)}"
                 )
                 missing_in_fe = resp_fields - fe_iface
                 if missing_in_fe:
@@ -789,7 +815,7 @@ def main():
                 )
                 if mo_iface is not None:
                     print(
-                        f"   │ • Mobile TS({entity_name:<12}): {len(mo_iface)} trường -> {sorted(list(mo_iface))}"
+                        f"   │ • Mobile TS({entity_name:<12}): {len(mo_iface)} trường -> {sorted(mo_iface)}"
                     )
                     if fe_iface is not None and fe_iface != mo_iface:
                         diff = fe_iface.symmetric_difference(mo_iface)

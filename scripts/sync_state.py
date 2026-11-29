@@ -24,7 +24,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 # Đảm bảo console UTF-8 trên Windows
 if (
@@ -59,7 +59,7 @@ LATEST_FILE = CHECKPOINTS_DIR / "LATEST_CHECKPOINT.json"
 class VibeStateSynchronizer:
     """Bộ đồng bộ trạng thái giữa mã nguồn thực tế và SDLC State Machine."""
 
-    def __init__(self, feature_slug: Optional[str] = None, target: str = "auto"):
+    def __init__(self, feature_slug: str | None = None, target: str = "auto"):
         self.feature_slug = (
             feature_slug or self.find_latest_project_name() or "core-feature"
         )
@@ -97,7 +97,7 @@ class VibeStateSynchronizer:
             SPECS_DIR / self.feature_slug if self.feature_slug else None
         )
 
-    def find_latest_project_name(self) -> Optional[str]:
+    def find_latest_project_name(self) -> str | None:
         """Tự động phát hiện tên dự án hoặc feature slug từ checkpoint mới nhất hoặc thư mục specs."""
         # 1. Kiểm tra LATEST_CHECKPOINT.json
         for chk_file in [
@@ -143,7 +143,7 @@ class VibeStateSynchronizer:
                 return latest.name
         return "core-feature"
 
-    def scan_specs_artifacts(self) -> Dict[str, Any]:
+    def scan_specs_artifacts(self) -> dict[str, Any]:
         """Quét và gom các artifacts đặc tả của feature hiện tại."""
         artifacts = {}
         if not self.feature_specs_dir or not self.feature_specs_dir.exists():
@@ -173,7 +173,7 @@ class VibeStateSynchronizer:
 
         return artifacts
 
-    def scan_codebase_stats(self) -> Dict[str, Any]:
+    def scan_codebase_stats(self) -> dict[str, Any]:
         """Thống kê chi tiết các thành phần trong mã nguồn src/."""
         stats = {
             "backend_routes": 0,
@@ -225,7 +225,7 @@ class VibeStateSynchronizer:
 
         return stats
 
-    def run_live_audits(self) -> Dict[str, Any]:
+    def run_live_audits(self) -> dict[str, Any]:
         """Thực thi kiểm tra chất lượng đa tầng thời gian thực."""
         results = {
             "pytest_passed": False,
@@ -388,7 +388,7 @@ class VibeStateSynchronizer:
 
         return results
 
-    def _check_gate_file_approval(self, gate_filename: str) -> Optional[str]:
+    def _check_gate_file_approval(self, gate_filename: str) -> str | None:
         """Kiểm tra sự tồn tại và nội dung phê duyệt của file biên bản Gate (tương thích Multi-Agents-Dev)."""
         candidates = [
             ROOT_DIR / "workspaces" / "artifacts" / gate_filename,
@@ -428,8 +428,8 @@ class VibeStateSynchronizer:
         return None
 
     def infer_phase_and_gates(
-        self, specs: Dict[str, Any], stats: Dict[str, Any], audits: Dict[str, Any]
-    ) -> Tuple[str, str, Dict[str, str]]:
+        self, specs: dict[str, Any], stats: dict[str, Any], audits: dict[str, Any]
+    ) -> tuple[str, str, dict[str, str]]:
         """Suy diễn tự động Pha SDLC và trạng thái của 3 Quality Gates (tự động phân tích biên bản Gate)."""
         gate_statuses = {
             "gate_1_prd": "NOT_STARTED",
@@ -501,10 +501,10 @@ class VibeStateSynchronizer:
     def print_dashboard(
         self,
         phase_label: str,
-        gate_statuses: Dict[str, str],
-        specs: Dict[str, Any],
-        stats: Dict[str, Any],
-        audits: Dict[str, Any],
+        gate_statuses: dict[str, str],
+        specs: dict[str, Any],
+        stats: dict[str, Any],
+        audits: dict[str, Any],
     ):
         """Hiển thị giao diện Rich Dashboard hoặc văn bản trực quan."""
         if console is not None:
@@ -632,7 +632,7 @@ class VibeStateSynchronizer:
             console.print(table_metrics)
         else:
             print("\n" + "=" * 70)
-            print(f"🚀 AI-VIBE-CODING — STATE SYNCHRONIZER DASHBOARD")
+            print("🚀 AI-VIBE-CODING — STATE SYNCHRONIZER DASHBOARD")
             print(f"Feature: {self.feature_slug} | Current Phase: {phase_label}")
             print("=" * 70)
             print("🚦 QUALITY GATES:")
@@ -663,7 +663,7 @@ class VibeStateSynchronizer:
             )
             print("=" * 70)
 
-    def _save_to_sqlite(self, payload: Dict[str, Any]) -> None:
+    def _save_to_sqlite(self, payload: dict[str, Any]) -> None:
         """Lưu vết trạng thái SDLC vào SQLite database (dist/state.db) để dễ dàng truy vấn."""
         db_path = ROOT_DIR / "dist" / "state.db"
         db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -715,7 +715,7 @@ class VibeStateSynchronizer:
             pass
 
     def export_test_summary(
-        self, audits: Dict[str, Any], stats: Dict[str, Any]
+        self, audits: dict[str, Any], stats: dict[str, Any]
     ) -> Path:
         """Xuất báo cáo kiểm thử máy đọc thời gian thực (test_summary.json) cho CI/CD và Quality Gate."""
         dist_dir = ROOT_DIR / "dist"
@@ -805,7 +805,7 @@ class VibeStateSynchronizer:
 
         return summary_path
 
-    def sync(self, check_only: bool = False) -> Dict[str, Any]:
+    def sync(self, check_only: bool = False) -> dict[str, Any]:
         """Thực thi quét, đối chiếu và cập nhật checkpoint."""
         specs = self.scan_specs_artifacts()
         stats = self.scan_codebase_stats()
@@ -838,7 +838,7 @@ class VibeStateSynchronizer:
                 json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
             )
             self._save_to_sqlite(payload)
-            summary_file = self.export_test_summary(audits, stats)
+            self.export_test_summary(audits, stats)
             if console is not None:
                 console.print(
                     f"\n[bold green]✔ ĐÃ ĐỒNG BỘ THÀNH CÔNG VÀO CHECKPOINT:[/bold green] [cyan]{target_cp.name}[/cyan] [dim]kèm dist/state.db & dist/test_summary.json[/dim]\n"

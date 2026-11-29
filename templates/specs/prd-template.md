@@ -85,7 +85,7 @@ iteration: 1
 
 ### 4.1. Trong phạm vi phiên bản này (In-Scope - MVP / Phase 1)
 - [x] Triển khai toàn bộ các yêu cầu chức năng P0 (`FR-01`, `FR-02`).
-- [x] Xử lý đầy đủ 4 trạng thái giao diện (Loading, Error, Empty, Success).
+- [x] Xử lý đầy đủ 5 trạng thái giao diện (Default, Loading, Empty, Error, Success).
 - [x] Xác thực dữ liệu 2 đầu (Client-side validation & Backend schema validation).
 
 ### 4.2. Ngoài phạm vi phiên bản này (Out-of-Scope - Future Phases)

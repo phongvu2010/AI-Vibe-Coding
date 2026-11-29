@@ -40,7 +40,6 @@ def fix_virtualenv():
 
     current_venv_str = str(VENV_DIR)
     current_python = str(bin_dir / ("python.exe" if is_windows else "python"))
-    current_python3 = str(bin_dir / ("python3.exe" if is_windows else "python3"))
 
     print("========================================================================")
     print("🔧 [FIX VENV] Đang đồng bộ hóa đường dẫn môi trường ảo...")

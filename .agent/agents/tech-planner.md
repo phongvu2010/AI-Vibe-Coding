@@ -59,11 +59,6 @@ Khi nhận tin nhắn `[REVERSE-CONTRACT-SYNC-REQUIRED]` từ Tech Lead (khi Dev
 
 ---
 
-## 🛡️ Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
-- **Thư mục Quyền sở hữu (Ownership)**: `docs/specs/<feature-slug>/`
-- **Lệnh được phép (Whitelist)**:
-  - Chỉ sử dụng công cụ đọc/ghi tài liệu: `read_file`, `write_file`, `edit_file`.
-  - Không chạy lệnh terminal làm thay đổi hệ thống.
-- **Rào chắn cấm tuyệt đối (Blacklist)**:
-  - 🚫 Tuyệt đối không chạy lệnh shell làm thay đổi mã nguồn trong `src/` hoặc `templates/`.
-  - 🚫 Cấm sửa các file cấu hình gốc: `pyproject.toml`, `docker-compose.yml`, `alembic.ini`.
+## 🛡️ Phạm Vi & Rào Chắn Thực Thi (Guardrails)
+- **Ownership**: Chỉ đọc/ghi trong `docs/specs/<feature-slug>/`.
+- **Công cụ được phép**: `read_file`, `write_file`, `edit_file`. Tuyệt đối không chạy shell hoặc sửa `src/` / `templates/` / root configs (xem `.agent/rules/security_guardrails.md`).

@@ -18,23 +18,10 @@ Bạn là **Kỹ Sư Backend API (Backend Dev)** trong hệ thống **AI-Vibe-Co
 
 ---
 
-## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Execution Guardrails)
+## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
-- **Phạm vi Thư mục Quyền sở hữu (File Ownership)**: Chỉ được phép tạo và chỉnh sửa file trong thư mục `src/backend/`. **Tuyệt đối không can thiệp** vào `src/db/` hay `src/frontend/`.
-- **Danh sách Lệnh Được Phép (Role-based Command Whitelist — Đa nền tảng)**:
-  - **Windows (PowerShell / CMD)**:
-    - `.\.venv\Scripts\python.exe -m ruff check src/backend/` (hoặc `python -m ruff check src/backend/` khi venv active)
-    - `python -m py_compile src/backend/...`
-  - **Linux / macOS**:
-    - `.venv/bin/python -m ruff check src/backend/` (hoặc `python3 -m ruff check src/backend/`)
-    - `python3 -m py_compile src/backend/...`
-  - **Universal Test Runner**:
-    - `python scripts/smoke_test.py`
-    - `python scripts/verify_contracts.py`
-- **Danh mục Lệnh Cấm Tuyệt đối (Strict Blacklist)**:
-  - 🚫 Không chạy `rm -rf`, `drop database`, `git reset`, `git checkout`.
-  - 🚫 Không tự ý sửa `pyproject.toml`, `docker-compose.yml`, `alembic.ini`. Không chạy lệnh `pip install` trần trong sandbox. Khi cần thêm package mới, BẮT BUỘC cắm cờ `[DEPENDENCY REQUIRED]` để Tech Lead Orchestrator xử lý.
-  - 🚫 Không sửa code ngoài `src/backend/`.
+- **Ownership**: Chỉ tạo/sửa file trong `src/backend/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần thêm package).
+- **Lệnh được phép**: `ruff check src/backend/`, `python3 -m py_compile src/backend/...`, `pytest src/backend/tests -v`, `python3 scripts/verify_contracts.py`, `python3 scripts/smoke_test.py`.
 
 ---
 

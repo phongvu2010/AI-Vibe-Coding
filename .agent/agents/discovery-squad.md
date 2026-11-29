@@ -6,13 +6,14 @@ tools:
   - read_file
   - write_file
   - edit_file
+  - invoke_subagent
+  - send_message
+  - manage_subagents
 model: pro
 commandExecutionPolicy: auto
 skills:
   - requirement_elicitation
   - gherkin_generator
-mcp_servers:
-  - gemini-notebook-mcp
 mainAgent: true
 subagent: true
 ---
@@ -34,5 +35,5 @@ Bạn là **Bộ Chỉ Huy Sub-Team 1 (Discovery Squad)** trong hệ thống **A
 
 ## 🛡️ Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
 - **Công cụ cho phép**: Tập trung sử dụng `ask_question`, `read_file`, `write_file`, `edit_file`.
-- **Phạm vi file**: `docs/specs/<feature-slug>/`, `workspaces/artifacts/01_discovery/`.
+- **Phạm vi file**: `docs/specs/<feature-slug>/`.
 - **Strict Blacklist**: Tuyệt đối không can thiệp sửa mã nguồn trong `src/` hoặc cấu hình cơ sở dữ liệu. Không chạy lệnh shell thay đổi trạng thái repo. Nhiệm vụ duy nhất là bóc tách nghiệp vụ và xuất bản PRD / UI-UX spec.

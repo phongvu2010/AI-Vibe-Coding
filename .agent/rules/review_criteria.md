@@ -6,28 +6,14 @@ Principal Code Reviewer (`code-reviewer`) sử dụng hai cấp độ kiểm so�
 
 ## 🛑 1. Điều Kiện Tiên Quyết Bắt Buộc (Hard Quality Gates — Pass/Fail)
 
-Bất kỳ vi phạm nào trong bảng này đều dẫn đến **CHANGES_REQUESTED ngay lập tức** (không phụ thuộc vào điểm số tích lũy):
+Bất kỳ vi phạm nào trong bảng này đều dẫn đến **`CHANGES_REQUESTED` ngay lập tức** (không phụ thuộc vào điểm số tích lũy):
 
-| STT | Tiêu Chí Bắt Buộc | Phân Cấp | Yêu Cầu Tối Thiểu Để Pass | Hậu Quả Nếu Vi Phạm |
-| :---: | :--- | :---: | :--- | :--- |
-| **1** | **Contract Adherence** | **BẮT BUỘC (Blocker)** | Request/Response payload, kiểu dữ liệu và casing `snake_case` khớp 100% với `plan.md` & `openapi.yaml`. | Tự động REJECT; bắt buộc sửa schema/interface. |
-| **2** | **Zero Hardcoded Secrets** | **BẮT BUỘC (Blocker)** | 0 API Keys, Token, Password, Private Key trong source code. Toàn bộ nạp qua `.env` và `pydantic-settings`. | Tự động REJECT; cảnh báo an ninh P0. |
-| **3** | **Injection & Auth Safety** | **BẮT BUỘC (Blocker)** | 0 lỗ hổng SQL Injection (100% dùng ORM/Parameterized queries), kiểm tra BOLA ownership (`owner_id == current_user.id`). | Tự động REJECT; vá bảo mật ngay lập tức. |
-| **4** | **Test Pass Rate** | **BẮT BUỘC (Blocker)** | 100% test cases trong `pytest` và TypeScript typecheck (`npm run typecheck`) phải PASS, không có regression. | Tự động REJECT; kích hoạt Self-Healing Loop. |
-
----
-
-## 🎯 1b. Ma Trận Trọng Số Tiêu Chí (Weighted Criteria Matrix — Kế thừa Multi-Agents-Dev)
-
-Phân cấp mức độ ưu tiên và yêu cầu tối thiểu khi thẩm định mã nguồn:
-
-| STT | Tiêu Chí Thẩm Định | Trọng Số | Quy Định Ngưỡng Chấp Thuận | Hướng Xử Lý Khi Vi Phạm |
-| :---: | :--- | :---: | :--- | :--- |
-| **1** | **Contract Adherence & Casing** | **Bắt buộc** | Request/Response khớp 100% với `plan.md` & `openapi.yaml`. 100% chuẩn `snake_case`. | Blocker: Bắt buộc sửa schema/interfaces trước khi review tiếp. |
-| **2** | **Security Guardrails & Secrets** | **Bắt buộc** | 0 hardcoded secrets, 0 SQL Injection, phân quyền RBAC/BOLA đầy đủ. | Blocker: Cảnh báo an ninh P0, yêu cầu vá ngay lập tức. |
-| **3** | **Tech Stack & Architecture** | **Trọng số Cao** | Clean Architecture 5 tầng (Backend FastAPI), Next.js 15 / Vite / Expo (Frontend). | Trừ 10 - 20 điểm nếu bypass tầng Service/Repo. |
-| **4** | **Test Coverage & Quality** | **Trọng số Cao** | 100% test pass, Code Coverage $\ge 80\%$ (`pytest-cov`). | Trừ 10 điểm nếu thiếu coverage hoặc thiếu test cases biên. |
-| **5** | **Clean Code & Readability** | **Trọng số TB** | Tuân thủ PEP 8 (Ruff), ESLint, 5 UI states (Web/Mobile), không có dead code. | Trừ 5 - 10 điểm nếu thiếu chú thích hoặc format bừa bãi. |
+| STT | Tiêu Chí Bắt Buộc (Blocker) | Yêu Cầu Tối Thiểu Để Pass | Hậu Quả Nếu Vi Phạm |
+| :---: | :--- | :--- | :--- |
+| **1** | **Contract Adherence & Casing** | Request/Response payload, kiểu dữ liệu và `snake_case` khớp 100% `plan.md` & `openapi.yaml`. | Tự động REJECT; bắt buộc sửa schema/interface. |
+| **2** | **Zero Hardcoded Secrets** | 0 API Keys, Token, Password, Private Key trong source code; nạp qua `.env` + `pydantic-settings`. | Tự động REJECT; cảnh báo an ninh P0. |
+| **3** | **Injection & Auth Safety** | 0 lỗ hổng SQL Injection (ORM/Parameterized queries), kiểm tra RBAC/BOLA (`owner_id == current_user.id`). | Tự động REJECT; vá bảo mật P0 ngay lập tức. |
+| **4** | **Test Pass Rate & Coverage** | 100% `pytest` và `npm run typecheck` PASS, không regression, Backend Coverage $\ge 80\%$. | Tự động REJECT; kích hoạt Self-Healing Loop. |
 
 ---
 

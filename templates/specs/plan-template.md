@@ -119,7 +119,7 @@ export const MOCK_<RESOURCE>S: <Resource>[] = [
   {
     id: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     title: "Dữ liệu mẫu kiểm thử Wave 1",
-    description: "Giúp Frontend kiểm chứng trọn vẹn 4 trạng thái UI khi Backend chưa xong",
+    description: "Giúp Frontend kiểm chứng trọn vẹn 5 trạng thái UI khi Backend chưa xong",
     created_at: "2026-10-02T12:00:00Z",
     updated_at: "2026-10-02T12:00:00Z"
   }
@@ -127,7 +127,7 @@ export const MOCK_<RESOURCE>S: <Resource>[] = [
 ```
 
 ### 4.4. Bảo Mật, Phân Quyền RBAC & STRIDE Threat Modeling
-> Tham chiếu chi tiết kỹ năng: [`.agent/skills/threat-modeling/SKILL.md`](../../threat-modeling/SKILL.md)
+> Tham chiếu chi tiết kỹ năng: [`.agent/skills/threat_modeling_stride/SKILL.md`](../../threat_modeling_stride/SKILL.md)
 
 #### Bảng Phân Tích Mối Đe Dọa STRIDE:
 | Ký Hiệu | Mối Đe Dọa | Kịch Bản Rủi Ro | Biện Pháp Khắc Phục (Mitigation) |
@@ -173,7 +173,7 @@ export const MOCK_<RESOURCE>S: <Resource>[] = [
 | **AC-01** | `BAC-01` / `FR-01` | Tạo tài nguyên với dữ liệu hợp lệ | `TC-01` | Backend API | HTTP 201, trả về đúng schema JSON |
 | **AC-02** | `BAC-02` / `FR-02` | Bắt lỗi thiếu trường bắt buộc | `TC-02` | Backend API | HTTP 422, trả về trường vi phạm |
 | **AC-03** | `BR-01` | Ràng buộc Unique Constraint | `TC-03` | Database & API | HTTP 409 hoặc database integrity error |
-| **AC-04** | `FR-01` (UI) | Hiển thị đầy đủ 4 trạng thái UI | `TC-04` | Frontend Web | Loading skeleton, error retry, empty CTA, data display |
+| **AC-04** | `FR-01` (UI) | Hiển thị đầy đủ 5 trạng thái UI | `TC-04` | Frontend Web | Default, loading skeleton, empty CTA, error retry, data display |
 | **AC-05** | NFR / Type | Xác thực kiểu dữ liệu nghiêm ngặt | `TC-05` | Frontend Typecheck | Không có lỗi biên dịch TypeScript, 0 `any` |
 
 ---
@@ -191,7 +191,7 @@ export const MOCK_<RESOURCE>S: <Resource>[] = [
 - [ ] **Task FE-1**: Khai báo TypeScript types tại `src/frontend/src/types/<module>.ts` khớp chuẩn Hợp đồng.
 - [ ] **Task FE-2**: Tạo mock fixtures tại `src/frontend/src/lib/api/mocks/<module>.ts`.
 - [ ] **Task FE-3**: Xây dựng Typed API client wrapper tại `src/frontend/src/lib/api/<module>.ts`.
-- [ ] **Task FE-4**: Xây dựng UI components & pages xử lý trọn vẹn 4 trạng thái giao diện.
+- [ ] **Task FE-4**: Xây dựng UI components & pages xử lý trọn vẹn 5 trạng thái giao diện.
 - [ ] **Task FE-5**: Chạy smoke check: `npm --prefix src/frontend run typecheck`.
 
 ### Wave 2: Dành cho `backend-dev` (Phạm vi: `src/backend/`, kết nối `src/db/`)

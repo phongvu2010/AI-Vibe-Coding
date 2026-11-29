@@ -14,7 +14,6 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 try:
     from pydantic import BaseModel, Field
@@ -47,8 +46,8 @@ class DefectTicket(BaseModel):
     issue_description: str = ""
     suggested_fix: str = ""
     resolved: bool = False
-    stack_trace: Optional[str] = None
-    patch_summary: Optional[str] = None
+    stack_trace: str | None = None
+    patch_summary: str | None = None
 
 
 class QAEvaluationResult(BaseModel):
@@ -57,7 +56,7 @@ class QAEvaluationResult(BaseModel):
     passed: bool = True
     coverage_score: float = 100.0
     total_defects: int = 0
-    defects: List[DefectTicket] = []
+    defects: list[DefectTicket] = []
     summary: str = ""
 
 
@@ -313,7 +312,7 @@ Usage:
         print(json.dumps(res, indent=2, ensure_ascii=False))
     elif prompt_mode:
         print(f"\n⚡ ĐÃ TỰ ĐỘNG SINH {len(defects)} AUTO-HEALING PROMPT(S) CHO DEV:\n")
-        for idx, defect in enumerate(defects, start=1):
+        for _idx, defect in enumerate(defects, start=1):
             print(format_fix_prompt_for_dev(defect))
     else:
         print(f"\n🔍 Phát hiện {len(defects)} vị trí lỗi cần áp dụng Micro-Patch:\n")

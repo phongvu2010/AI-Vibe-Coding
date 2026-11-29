@@ -27,7 +27,7 @@ findings_summary:
 | **1. Tuân thủ Hợp đồng (Contract Alignment)** | Khớp 100% Ma trận dữ liệu xuyên tầng trong `plan.md` | PASS | Tên trường, kiểu dữ liệu, casing `snake_case` đồng bộ. |
 | **2. Database & Hiệu năng (`src/db/`)** | Không N+1 query (`selectinload`), đủ index, migration an toàn | PASS | Đã tối ưu eager loading, đánh index cho khóa ngoại. |
 | **3. Backend & Bảo mật (`src/backend/`)** | Pydantic v2 validation giới hạn độ dài, quản lý transaction | PASS | Không lộ secret, kiểm tra chặt chẽ payload đầu vào. |
-| **4. Frontend & Trải nghiệm (`src/frontend/`)** | Strict TypeScript (0 `any`), đủ 4 trạng thái UI, chuẩn A11y | PASS | Khai báo types chuẩn, có skeleton, retry, CTA đầy đủ. |
+| **4. Frontend & Trải nghiệm (`src/frontend/`)** | Strict TypeScript (0 `any`), đủ 5 trạng thái UI, chuẩn A11y | PASS | Khai báo types chuẩn, có default, skeleton, empty CTA, retry đầy đủ. |
 | **5. Toàn vẹn Kiểm thử (`test-report.md`)** | 100% test cases PASSED, không bỏ sót kịch bản lỗi | PASS | Kiểm thử đạt độ phủ theo đúng Acceptance Criteria. |
 
 ---

@@ -1,4 +1,4 @@
-# PowerShell Runner cho Windows Developers (run.ps1)
+﻿# PowerShell Runner cho Windows Developers (run.ps1)
 # Cung cấp bộ lệnh tương đương Makefile cho môi trường Windows với tự động nhận diện .venv
 # Hỗ trợ đầy đủ UTF-8 Unicode và tích hợp toàn diện Antigravity 2.0 SDLC
 
@@ -165,14 +165,14 @@ switch ($Command.ToLower()) {
     }
     "dev-quick" {
         Write-Host "⚡ Khởi chạy chế độ Headless / CI-CD tự động hóa không chặn..." -ForegroundColor Green
-        & $PythonBin scripts/run_headless_sdlc.py
+        & $PythonBin scripts/headless/run_headless_sdlc.py
     }
     "sdlc" {
         Write-Host "🎮 Khởi chạy chế độ Interactive SDLC với Human-in-the-Loop TUI..." -ForegroundColor Cyan
-        & $PythonBin scripts/run_interactive_sdlc.py
+        & $PythonBin scripts/headless/run_interactive_sdlc.py
     }
     "dev-interactive" {
-        & $PythonBin scripts/run_interactive_sdlc.py
+        & $PythonBin scripts/headless/run_interactive_sdlc.py
     }
     "test" {
         Write-Host "🧪 Đang chạy kiểm thử Pytest Backend (Python: $PythonBin)..." -ForegroundColor Green
@@ -304,19 +304,19 @@ switch ($Command.ToLower()) {
     }
     "models" {
         Write-Host "🧠 Ma Trận Định Tuyến Mô Hình AI (config/model_router.yaml):" -ForegroundColor Cyan
-        & $PythonBin scripts/agent_dispatcher.py --models
+        & $PythonBin scripts/headless/agent_dispatcher.py --models
     }
     "mcp" {
         Write-Host "🔌 Quét danh sách MCP Servers & Tools khả dụng trên Antigravity 2.0:" -ForegroundColor Cyan
-        & $PythonBin scripts/agent_dispatcher.py --mcp
+        & $PythonBin scripts/headless/agent_dispatcher.py --mcp
     }
     "task" {
         $taskDesc = if ($Arg1) { $Arg1 } else { "Sửa lỗi hoặc cập nhật tính năng" }
-        & $PythonBin scripts/fast_track.py --task $taskDesc $ExtraArgs
+        & $PythonBin scripts/headless/fast_track.py --task $taskDesc $ExtraArgs
     }
     "fast-track" {
         $taskDesc = if ($Arg1) { $Arg1 } else { "Sửa lỗi hoặc cập nhật tính năng" }
-        & $PythonBin scripts/fast_track.py --task $taskDesc $ExtraArgs
+        & $PythonBin scripts/headless/fast_track.py --task $taskDesc $ExtraArgs
     }
     "seed" {
         Write-Host "🌱 Đang nạp dữ liệu mẫu..." -ForegroundColor Green
@@ -349,13 +349,13 @@ switch ($Command.ToLower()) {
     }
     "domain-analyze" {
         $target = if ($Arg1) { $Arg1 } else { "examples/sample_client_brief.md" }
-        & $PythonBin scripts/domain_analyzer.py $target
+        & $PythonBin scripts/headless/domain_analyzer.py $target
     }
     "synthesize" {
         $target = if ($Arg1) { $Arg1 } else { "examples/sample_client_brief.md" }
         $proj = if ($Arg2) { $Arg2 } else { "SmartApp" }
         Write-Host "⚙️ Đang thực hiện tổng hợp mã nguồn cơ sở Clean Architecture ngoại tuyến (Zero-Token)..." -ForegroundColor Green
-        & $PythonBin scripts/synthesis_engine.py --brief $target --project-name $proj
+        & $PythonBin scripts/headless/synthesis_engine.py --brief $target --project-name $proj
     }
     "release" {
         $slug = if ($Arg1) { $Arg1 } else { "core-release" }
@@ -452,7 +452,7 @@ switch ($Command.ToLower()) {
         $projectName = if ($Arg1) { $Arg1 } else { "MyProject" }
         $briefFile = if ($Arg2) { $Arg2 } else { "examples/sample_client_brief.md" }
         Write-Host "🏭 [APP FACTORY] Khởi tạo dự án độc lập '$projectName'..." -ForegroundColor Cyan
-        & $PythonBin scripts/synthesis_engine.py --brief $briefFile --output-dir "workspaces/output_project/$projectName" --project-name $projectName
+        & $PythonBin scripts/headless/synthesis_engine.py --brief $briefFile --output-dir "workspaces/output_project/$projectName" --project-name $projectName
         Write-Host "✅ Đã sinh mã độc lập thành công tại workspaces/output_project/$projectName!" -ForegroundColor Green
     }
     "clean-skeleton" {
@@ -487,7 +487,7 @@ switch ($Command.ToLower()) {
     }
     "auto-heal" {
         Write-Host "🩺 Đang thực thi Heuristic Auto-Healing (Zero-Token Rule Patcher)..." -ForegroundColor Cyan
-        & $PythonBin scripts/auto_heal_heuristics.py --apply
+        & $PythonBin scripts/headless/auto_heal_heuristics.py --apply
     }
     "handshake" {
         Write-Host "🤝 Đang kiểm tra Wave 1 Handshake Gate (Database Models + Contracts + Frontend Mock)..." -ForegroundColor Cyan
