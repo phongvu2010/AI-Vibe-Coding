@@ -68,7 +68,6 @@ class VibeStateSynchronizer:
         ws_proj = (
             ROOT_DIR / "workspaces" / self.feature_slug if self.feature_slug else None
         )
-        output_proj = ROOT_DIR / "workspaces" / "output_project"
 
         if ws_proj and ws_proj.exists() and (ws_proj / "backend").exists():
             self.backend_dir = ws_proj / "backend"
@@ -76,16 +75,6 @@ class VibeStateSynchronizer:
             self.frontend_dir = ws_proj / "frontend"
             self.mobile_dir = ws_proj / "mobile"
             self.target_mode = f"workspaces/{self.feature_slug}"
-        elif target in ("workspace", "output_project") or (
-            target == "auto"
-            and not (SRC_DIR / "backend").exists()
-            and (output_proj / "backend").exists()
-        ):
-            self.backend_dir = output_proj / "backend"
-            self.db_dir = output_proj / "backend"
-            self.frontend_dir = output_proj / "frontend"
-            self.mobile_dir = output_proj / "mobile"
-            self.target_mode = "workspace"
         else:
             self.backend_dir = SRC_DIR / "backend"
             self.db_dir = SRC_DIR / "db"
@@ -868,9 +857,9 @@ def main() -> int:
     )
     parser.add_argument(
         "--target",
-        choices=["auto", "src", "workspace"],
+        choices=["auto", "src"],
         default="auto",
-        help="Mục tiêu đồng bộ: src (mặc định) hoặc workspace (workspaces/output_project)",
+        help="Mục tiêu đồng bộ: src (mặc định)",
     )
     parser.add_argument(
         "--check-only",

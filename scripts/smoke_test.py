@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 smoke_test.py
-Bộ kiểm thử tự động 5 tầng 1-chạm (5-Layer Automated Smoke Test Suite).
+Bộ kiểm thử tự động 8 tầng (5 nhóm QA logic) 1-chạm (8-Step / 5-Group Automated Smoke Test Suite).
 Được kích hoạt bởi QA Tester (qa-tester) và Tech Lead để thẩm định chất lượng toàn dự án.
 """
 

@@ -63,19 +63,9 @@ AGENT_OWNERSHIP_RULES: dict[str, list[str]] = {
     "security-architect": ["docs/specs/", "workspaces/artifacts/"],
     "tech-planner": ["docs/specs/", "workspaces/artifacts/"],
     "architecture-squad": ["docs/specs/", "workspaces/artifacts/"],
-    "db-dev": [
-        "src/db/",
-        r"regex:^workspaces/output_project/(?:[^/]+/)?(?:src/db/|backend/app/models/|backend/app/repositories/|backend/alembic/)",
-    ],
-    "frontend-dev": [
-        "src/frontend/",
-        "src/mobile/",
-        r"regex:^workspaces/output_project/(?:[^/]+/)?(?:src/frontend/|src/mobile/|frontend/|mobile/)",
-    ],
-    "backend-dev": [
-        "src/backend/",
-        r"regex:^workspaces/output_project/(?:[^/]+/)?(?:src/backend/|backend/)",
-    ],
+    "db-dev": ["src/db/"],
+    "frontend-dev": ["src/frontend/", "src/mobile/"],
+    "backend-dev": ["src/backend/"],
     "devops-engineer": [
         "docker-compose.yml",
         "infra/",
@@ -85,9 +75,8 @@ AGENT_OWNERSHIP_RULES: dict[str, list[str]] = {
         "src/frontend/Dockerfile",
         ".dockerignore",
         ".env.example",
-        r"regex:^workspaces/output_project/(?:[^/]+/)?(?:infra/|docker-compose\.yml$|Dockerfile)",
     ],
-    "dev-squad": ["src/", "workspaces/output_project/"],
+    "dev-squad": ["src/"],
     "qa-tester": [
         "docs/specs/",
         "tests/",
@@ -95,7 +84,6 @@ AGENT_OWNERSHIP_RULES: dict[str, list[str]] = {
         "src/backend/tests/",
         "src/db/tests/",
         "src/frontend/__tests__/",
-        r"regex:^workspaces/output_project/(?:[^/]+/)?(?:backend/tests/|src/backend/tests/|src/db/tests/|frontend/__tests__/|src/frontend/__tests__/|frontend/run_.*tests?\.cjs$)",
     ],
     "code-reviewer": ["docs/specs/", "workspaces/artifacts/"],
     "qa-squad": ["docs/specs/", "tests/", "workspaces/artifacts/"],
@@ -431,10 +419,25 @@ def scan_files_for_secrets(
     return violations
 
 
+def _read_hook_stdin_context() -> dict[str, Any]:
+    """Đọc JSON payload tùy chọn từ stdin nếu hook runner truyền metadata (non-TTY)."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return {}
+    try:
+        raw = sys.stdin.read().strip()
+        if not raw:
+            return {}
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
 def run_hook_guard(
     root_dir: Path = ROOT_DIR, agent_id: str | None = None
 ) -> dict[str, Any]:
     """Kiểm tra nhanh (<50ms) cho PostToolUse hook: phân vùng src/, ownership và chống lộ bí mật."""
+    hook_ctx = _read_hook_stdin_context()
     tree_res = check_workspace_tree(root_dir)
     violations: list[dict[str, str]] = list(tree_res["violations"])
 
@@ -459,24 +462,54 @@ def run_hook_guard(
     # Quét nội dung file thay đổi để phát hiện hardcoded secrets
     violations.extend(scan_files_for_secrets(changed_files, root_dir))
 
-    # Nếu runtime truyền vào agent_id (qua tham số hoặc env), kiểm tra luôn ranh giới ownership
+    # Nếu runtime truyền vào agent_id (qua tham số, env, hoặc hook stdin JSON), kiểm tra luôn ranh giới ownership
     active_agent = (
         agent_id
         or os.getenv("ANTIGRAVITY_AGENT_ID")
         or os.getenv("ANTIGRAVITY_SUBAGENT_ID")
         or os.getenv("SUBAGENT_ID")
+        or hook_ctx.get("agent_id")
+        or hook_ctx.get("subagent_id")
     )
     warnings: list[str] = []
+    root_config_touched = [
+        normalize_rel_path(f, root_dir)
+        for f in changed_files
+        if normalize_rel_path(f, root_dir) in PROTECTED_ROOT_FILES
+    ]
+
     if active_agent and changed_files:
         own_res = check_files_ownership(active_agent, changed_files, root_dir=root_dir)
         violations.extend(own_res["violations"])
     elif not active_agent and changed_files:
-        touches_protected_or_src = any(
-            normalize_rel_path(f, root_dir).startswith("src/")
-            or normalize_rel_path(f, root_dir) in PROTECTED_ROOT_FILES
-            for f in changed_files
+        if root_config_touched:
+            strict_root = os.getenv("HOOK_STRICT_ROOT_GUARD", "").strip().lower() in {
+                "1",
+                "true",
+                "yes",
+            }
+            if strict_root:
+                for cfg_file in root_config_touched:
+                    violations.append(
+                        {
+                            "file": cfg_file,
+                            "reason": f"HOOK_STRICT_ROOT_GUARD đang bật: không thể sửa tệp cấu hình gốc '{cfg_file}' khi chưa xác thực ANTIGRAVITY_AGENT_ID=tech-lead.",
+                            "rule": "PROTECTED_ROOT_CONFIG_UNATTRIBUTED",
+                        }
+                    )
+            else:
+                warnings.append(
+                    f"[ROOT-CONFIG-GUARD] Phát hiện chỉnh sửa tệp cấu hình gốc ({', '.join(root_config_touched)}) khi chưa gán ANTIGRAVITY_AGENT_ID. Chỉ Tech Lead được phép sửa các tệp này."
+                )
+
+        touches_src = any(
+            normalize_rel_path(f, root_dir).startswith("src/") for f in changed_files
         )
-        if touches_protected_or_src:
+        if touches_src and not root_config_touched:
+            warnings.append(
+                "ANTIGRAVITY_AGENT_ID chưa được gán; hãy chạy verify_ownership.py --agent <id> tại Wave Handshake Gate."
+            )
+        elif touches_src and root_config_touched:
             warnings.append(
                 "ANTIGRAVITY_AGENT_ID chưa được gán; hãy chạy verify_ownership.py --agent <id> tại Wave Handshake Gate."
             )
@@ -485,6 +518,7 @@ def run_hook_guard(
         "passed": len(violations) == 0,
         "checked_files": len(changed_files),
         "agent_checked": active_agent or "unattributed",
+        "root_config_touched": root_config_touched,
         "warnings": warnings,
         "violations": violations,
     }
@@ -557,6 +591,13 @@ def main() -> None:
                 "checked_files": guard_res["checked_files"],
                 "agent_checked": guard_res.get("agent_checked", "unattributed"),
             }
+            if guard_res.get("root_config_touched"):
+                payload["root_config_touched"] = guard_res["root_config_touched"]
+                payload["injectSteps"] = [
+                    {
+                        "ephemeralMessage": f"[ROOT-CONFIG-GUARD] Đã chạm tệp cấu hình gốc: {', '.join(guard_res['root_config_touched'])}. Xác nhận chỉ Tech Lead thực hiện thay đổi này."
+                    }
+                ]
             if guard_res.get("warnings"):
                 payload["warnings"] = guard_res["warnings"]
             print(json.dumps(payload, ensure_ascii=False))

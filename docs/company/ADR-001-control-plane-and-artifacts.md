@@ -1,34 +1,30 @@
 # ADR-001: Primary Control Plane & Canonical Artifact Path
 
-- **Status**: ACCEPTED
-- **Date**: 2026-11-29
+- **Status**: ACCEPTED (Updated for Lean Antigravity Remote Agents)
 - **Scope**: Toàn bộ hệ sinh thái `AI-Vibe-Coding` (Antigravity 2.0)
 
 ---
 
 ## 1. Bối Cảnh (Context)
 
-Hệ thống `AI-Vibe-Coding` ban đầu phát triển song song hai cơ chế điều phối:
-1. **Antigravity 2.0 Native Subagent Orchestration**: Điều phối trực tiếp qua `AGENTS.md`, `.agent/agents/*.md`, `invoke_subagent` / `send_message`, và `.agent/skills/team-pipeline/SKILL.md`.
-2. **Python Programmatic Orchestrator**: Bộ script `scripts/runner.py`, `scripts/agent_factory.py`, `scripts/synthesis_engine.py`, `scripts/fast_track.py`, và `antigravity_workflow.yaml`.
+Hệ thống `AI-Vibe-Coding` được thiết kế tối ưu cho **Antigravity 2.0 Remote Agents / Native Orchestration**, nơi nền tảng Antigravity chịu trách nhiệm điều phối subagents (`invoke_subagent`, `send_message`, `manage_subagents`), phân bổ model và quản lý workspace.
 
-Việc duy trì song song hai control plane và hai thư mục lưu trữ artifact (`docs/specs/<slug>/` và `workspaces/artifacts/`) gây trùng lặp cấu hình, lệch model tier ở các file deprecated (`.agent/subteams/*.md`), và phân tán tài liệu nghiệm thu.
+Việc duy trì song song một Python headless orchestrator (`scripts/headless/`) và chế độ sinh app tách biệt (`workspaces/output_project/`) gây phình codebase (~12,000 dòng thừa) và làm nhiễu ngữ cảnh tìm kiếm của Remote Agents.
 
 ---
 
 ## 2. Quyết Định Kiến Trúc (Decision)
 
-### 2.1. Primary Control Plane
-- **Primary Control Plane (Mặc định)**: **Antigravity 2.0 Native Orchestration** (`AGENTS.md` + `.agent/agents/*.md` + `.agent/skills/team-pipeline/SKILL.md` + `config/model_router.yaml -> agents_allocation`).
-- **Secondary / Headless Bootstrapper**: `scripts/runner.py`, `scripts/agent_factory.py`, `scripts/synthesis_engine.py`, `scripts/fast_track.py`, và `antigravity_workflow.yaml` chỉ đóng vai trò **Headless CI/CD Runner** và **App Factory Bootstrapper** (sinh dự án độc lập vào `workspaces/output_project/`).
+### 2.1. Primary Control Plane (Single Plane)
+- **Antigravity 2.0 Native & Remote Orchestration**: Toàn bộ điều phối qua [AGENTS.md](../../AGENTS.md), `.agent/agents/*.md`, `.agent/skills/team-pipeline/SKILL.md`, và `config/model_router.yaml -> agents_allocation`.
+- **In-Place Development (`src/`)**: Mọi mã nguồn phát triển trực tiếp trên `src/db/`, `src/backend/`, `src/frontend/`, `src/mobile/`.
+- **Deterministic Guardrails (`scripts/`)**: Giữ lại bộ script kiểm định tất định (`verify_ownership.py`, `verify_contracts.py`, `verify_migrations.py`, `smoke_test.py`, `parse_traceback.py`, `register_agents.py`, `doctor.py`, `checkpoint.py`, `bundle_release.py`, `sync_state.py`, `generate_gate_review.py`).
 
 ### 2.2. Canonical Artifact Path (`docs/specs/<feature-slug>/`)
-- Mọi artifact trong vòng đời SDLC (`prd.md`, `ui_ux_spec.md`, `erd.mermaid`, `security_architecture.md`, `plan.md`, `openapi.yaml`, `test-report.md`, `test_summary.json`, `review-report.md`, `uat_checklist.md`, `USER_MANUAL.md`, `DEPLOYMENT.md`, `review_gate_*.md`) **bắt buộc lưu tập trung tại `docs/specs/<feature-slug>/`**.
-- Thư mục `workspaces/artifacts/` chỉ giữ lại cho **Headless Runner legacy compatibility** và các báo cáo tạm thời sinh ra bởi công cụ (ví dụ: `workspaces/artifacts/04_quality/htmlcov/`).
+- Mọi artifact SDLC (`prd.md`, `ui_ux_spec.md`, `erd.mermaid`, `security_architecture.md`, `plan.md`, `openapi.yaml`, `test-report.md`, `test_summary.json`, `review-report.md`, `uat_checklist.md`, `USER_MANUAL.md`, `DEPLOYMENT.md`, `review_gate_*.md`) **bắt buộc lưu tập trung tại `docs/specs/<feature-slug>/`**.
 
 ---
 
 ## 3. Hệ Quả (Consequences)
-- Xóa bỏ thư mục deprecated `.agent/subteams/` (đã được thay thế hoàn toàn bởi `.agent/agents/*-squad.md` làm Single Source of Truth).
-- `AgentFactory` và `AgentDispatcher` giữ alias mapping ngược trong code để không làm vỡ các CLI scripts và test suite hiện hữu.
-- Mọi subagent chỉ cần đọc/ghi một đường dẫn chuẩn duy nhất `docs/specs/<feature-slug>/`.
+- Loại bỏ `scripts/headless/`, `workspaces/output_project/`, và các OS wrappers trùng lặp (`.ps1`/`.bat`/`.sh`).
+- Remote Agents tập trung 100% ngữ cảnh vào `.agent/`, `config/`, `src/`, `docs/specs/` và `tests/`.

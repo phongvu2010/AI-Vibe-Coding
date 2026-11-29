@@ -9,25 +9,33 @@ Kỹ năng này hướng dẫn `qa-tester` thực thi toàn diện chu trình ki
 
 ---
 
-## 1. Chu Trình Kiểm Thử 5 Tầng Chuẩn Hóa
+## 1. Chu Trình Kiểm Thử 8 Tầng Tự Động (`smoke_test.py` — 5 Nhóm QA Logic)
 
 ### Cách 1: Thực thi Tự Động Hóa 1-Chạm (Khuyên dùng)
 ```bash
-python scripts/smoke_test.py
+# Chế độ phát triển / sandbox (cho phép E2E simulation nếu chưa có server/node_modules)
+python3 scripts/smoke_test.py
+
+# Chế độ Gate 3 Production (BẮT BUỘC trước khi duyệt Gate 3 / đóng gói release)
+python3 scripts/smoke_test.py --strict
 ```
 
 ### Cách 2: Thực thi Chi Tiết Từng Tầng (Manual Granular Verification)
+0. **Tầng 0 - Ownership & Secret Guard**:
+   ```bash
+   python3 scripts/verify_ownership.py --check-tree --scan-secrets
+   ```
 1. **Tầng 1 - Linting & Code Hygiene**:
    ```bash
-   python -m ruff check src/
+   python3 -m ruff check src/
    ```
 2. **Tầng 2 - Cross-Layer Data Contract Validation**:
    ```bash
-   python scripts/verify_contracts.py [feature-slug]
+   python3 scripts/verify_contracts.py [feature-slug]
    ```
 3. **Tầng 3 - Database Migration DAG & Zero Schema Drift**:
    ```bash
-   python scripts/verify_migrations.py
+   python3 scripts/verify_migrations.py
    # Thẩm định Zero Schema Drift giữa SQLAlchemy 2.0 Models và Database:
    alembic check
    ```
@@ -37,8 +45,9 @@ python scripts/smoke_test.py
    pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing
    ```
    *Ngưỡng tối thiểu bắt buộc: Độ phủ Code Coverage đạt $\ge 80\%$.*
-5. **Tầng 5 - Client Typecheck**:
+5. **Tầng 5, 6 & 7 - Headless E2E & Client Typecheck (Web + Mobile)**:
    ```bash
+   node src/frontend/scripts/run_e2e_tests.cjs --offline   # hoặc --strict khi chạy server live
    npm --prefix src/frontend run typecheck
    npm --prefix src/mobile run typecheck
    ```

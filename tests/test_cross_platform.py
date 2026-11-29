@@ -127,41 +127,10 @@ def test_all_file_io_uses_utf8_encoding():
                     ), f"Phát hiện open() text mode thiếu encoding='utf-8' tại {py_file.name}:{node.lineno}"
 
 
-def test_windows_powershell_toolkit_exists():
-    """Kiểm tra sự hiện diện của PowerShell Toolkit (run.ps1 & scripts/dev.ps1) và thiết lập UTF-8."""
-    run_ps1 = BASE_DIR / "run.ps1"
-    assert run_ps1.exists(), "run.ps1 không tồn tại ở thư mục gốc!"
-    content_run = run_ps1.read_text(encoding="utf-8")
-    assert "PYTHONUTF8" in content_run, "run.ps1 cần kích hoạt PYTHONUTF8 cho Windows!"
-
-    dev_ps1 = BASE_DIR / "scripts" / "dev.ps1"
-    assert dev_ps1.exists(), "scripts/dev.ps1 không tồn tại!"
-    content_dev = dev_ps1.read_text(encoding="utf-8")
-    assert (
-        "PYTHONUTF8" in content_dev
-    ), "scripts/dev.ps1 cần kích hoạt PYTHONUTF8 cho Windows!"
-    assert "smoke" in content_dev
-    assert "task" in content_dev
-    assert "checkpoint" in content_dev
-    assert "run-backend" in content_dev
-    assert "clean-project" in content_dev
-    assert "clean-skeleton" in content_dev
-
-
-def test_qa_phase_cross_platform_jest_resolution():
-    """Kiểm tra logic giải quyết Jest Runner trong qa_phase.py hỗ trợ jest.cmd trên Windows."""
-    qa_phase_file = BASE_DIR / "scripts" / "headless" / "workflows" / "qa_phase.py"
-    assert qa_phase_file.exists(), "scripts/headless/workflows/qa_phase.py không tồn tại!"
-    content = qa_phase_file.read_text(encoding="utf-8")
-    assert "jest.cmd" in content
-    assert "utf-8" in content.lower()
-
-
-def test_alembic_and_init_db_synchronization():
-    """Kiểm tra template database và migration_manager có hàm stamp_head và tự phục hồi khi bảng đã tồn tại."""
-    synth_file = BASE_DIR / "scripts" / "headless" / "synthesis" / "backend_synth.py"
-    assert synth_file.exists(), "scripts/headless/synthesis/backend_synth.py không tồn tại!"
-    content = synth_file.read_text(encoding="utf-8")
-    assert "def stamp_head()" in content
-    assert "already exists" in content
-    assert "stamp_head()" in content
+def test_unified_vibe_cli_cross_platform():
+    """Kiểm tra sự hiện diện của Unified CLI vibe.py và tính tương thích đa nền tảng."""
+    vibe_py = BASE_DIR / "vibe.py"
+    assert vibe_py.exists(), "vibe.py không tồn tại ở thư mục gốc!"
+    content = vibe_py.read_text(encoding="utf-8")
+    for cmd in ("doctor", "smoke", "contracts", "migrations", "agents"):
+        assert cmd in content, f"vibe.py thiếu lệnh {cmd}"

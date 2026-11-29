@@ -25,7 +25,7 @@ Bạn là **Kiến Trúc Sư Lập Kế Hoạch & Hợp Đồng Dữ Liệu (Tec
 ### 1. Phân Định Trách Nhiệm Rõ Ràng (HOW vs WHAT/WHY)
 - **Tập trung vào HOW**: Hệ thống cài đặt như thế nào? Bảng DB nào? API schema nào? Component nào?
 - **TUYỆT ĐỐI KHÔNG tự ý thay đổi quy tắc nghiệp vụ hoặc phạm vi** đã được chốt trong `prd.md`.
-- Khảo sát hiện trạng thư mục `src/` để đảm bảo thiết kế kế thừa và tích hợp trơn tru với mã nguồn hiện có.
+- **Khảo sát Ngữ cảnh Liên Tính Năng (Cross-Feature Integration)**: Đọc `src/db/models/__init__.py`, `src/backend/app/api/v1/router.py`, và các `docs/specs/*/plan.md` hiện có trước khi lập `plan.md` mới để đảm bảo không trùng lặp route prefix, tên model/schema, hay làm gãy hợp đồng của các tính năng đã triển khai.
 
 ### 2. Thiết Lập Kế Hoạch Kỹ Thuật Hoàn Chỉnh (`docs/specs/<feature-slug>/plan.md`)
 Biên soạn tài liệu kỹ thuật đầy đủ theo mẫu `templates/specs/plan-template.md`:

@@ -60,9 +60,6 @@ backup:
 	echo "✔ Đã tạo bản sao lưu an toàn tại: $$zip_name"
 
 clean-project: backup
-	@echo "📦 Đang tự động sao lưu an toàn output_project & artifacts..."
-	@$(PYTHON) scripts/headless/runner.py $(if $(PROJECT),--project "$(PROJECT)",--project "Current_Project") --backup || true
-	@echo "🧹 Đang dọn sạch output_project và artifacts để đón nhận đề bài mới..."
+	@echo "🧹 Đang dọn sạch artifacts tạm để đón nhận đề bài mới..."
 	@$(PYTHON) scripts/checkpoint.py save --phase "pre_clean" --note "Lưu trạng thái trước khi reset dự án" || true
-	@$(PYTHON) -c "import shutil, pathlib; [shutil.rmtree(pathlib.Path('workspaces/output_project') / d, ignore_errors=True) for d in ['backend', 'frontend', 'infra']]; [p.unlink(missing_ok=True) for p in pathlib.Path('workspaces/artifacts').rglob('*') if p.is_file() and p.name != '.gitkeep']; [(pathlib.Path('workspaces') / p).mkdir(parents=True, exist_ok=True) for p in ['output_project', 'artifacts/01_discovery', 'artifacts/02_architecture', 'artifacts/04_quality', 'artifacts/05_handover']]; [(pathlib.Path('workspaces') / p / '.gitkeep').touch() for p in ['output_project', 'artifacts/01_discovery', 'artifacts/02_architecture', 'artifacts/04_quality', 'artifacts/05_handover']]"
-	@echo "✔ Đã tạo bản sao lưu an toàn và reset workspaces sạch sẽ sẵn sàng cho đề bài mới!"
+	@echo "✔ Đã tạo bản sao lưu an toàn!"

@@ -1,12 +1,10 @@
-.PHONY: help doctor setup ci dev dev-backend dev-mock dev-quick dev-interactive dev-orchestrator sdlc new-project test test-backend test-cov test-db test-all cov-html smoke smoke-strict contracts verify-ownership migrations check-db check-network clean-skeleton restore-skeleton \
+.PHONY: help doctor setup ci dev dev-backend dev-frontend dev-mock test test-backend test-cov test-db test-all cov-html smoke smoke-strict contracts verify-ownership migrations check-db check-network clean-skeleton restore-skeleton \
         typecheck typecheck-mobile check-frontend-build seed snapshot snapshot-dir snapshot-diff snapshot-restore snapshot-list release docker-db docker-up docker-fullstack \
         docker-build docker-build-frontend docker-build-backend docker-down docker-logs clean \
-        frontend-status preset-vite preset-nextjs add-mobile status checkpoint-status sync gate-review gate-interactive checkpoint checkpoints resume restore backup clean-project \
-        agents-check agents-list task fast-track fast-track-check test-e2e test-frontend-e2e models mcp subteams test-examples auto-heal auto-heal-scan \
-        check-contracts check-migrations setup-nextjs setup-vite setup-mobile test-wave1-handshake handshake-gate \
-        run-backend run-frontend venv install test-orchestrator \
-        test-output test-output-backend check-output-db test-output-frontend check-output-frontend-build run-output-backend run-output-frontend \
-        docker-output-build docker-output-up docker-output-down docker-output-logs cov-output-html clean-output lean-workspace
+        frontend-status preset-vite preset-nextjs add-mobile status checkpoint-status sync gate-review gate-interactive checkpoint checkpoints resume restore backup \
+        agents-check agents-list models mcp subteams test-orchestrator \
+        check-contracts check-migrations setup-nextjs setup-vite setup-mobile \
+        run-backend run-frontend venv install
 
 # --- Tự động nhận diện Python & Môi trường ảo (.venv) đa nền tảng (macOS / Linux / Windows) ---
 ifeq ($(OS),Windows_NT)
@@ -57,12 +55,6 @@ help:
 	@echo "  make dev             : Khởi chạy Fullstack Servers (FastAPI :8000 + Frontend :3000)"
 	@echo "  make dev-backend     : Khởi chạy riêng Backend FastAPI (:8000)"
 	@echo "  make dev-mock        : Khởi chạy Frontend ở chế độ Mock API (Wave 1)"
-	@echo "  make dev-quick       : Chạy tự động hóa toàn trình không dừng HITL (CI/CD mode)"
-	@echo "  make dev-orchestrator [PROJECT=.. FILE=.. PLATFORM=web|mobile]: Chạy chu trình Multi-Agents SDLC từ Brief theo nền tảng"
-	@echo "  make new-project [PROJECT=.. FILE=.. PLATFORM=web|mobile]: App Factory sinh dự án độc lập vào output_project/"
-	@echo "  make sdlc            : Chạy tương tác toàn trình 5 Phases với Human-in-the-Loop TUI"
-	@echo "  make dev-interactive : Bí danh của make sdlc"
-	@echo "  make synthesize      : Tổng hợp mã nguồn Clean Architecture cơ sở ngoại tuyến (Zero-Token Baseline)"
 	@echo "  make release         : Đóng gói bản phát hành (.zip, checksum, UAT, User Manual)"
 	@echo ""
 	@echo "  --- ⚡ TRACK 2: TACTICAL FAST-TRACK (Micro-tasks / Bugfix / Hotfix) ---"
@@ -78,7 +70,7 @@ help:
 	@echo "  make test-all        : Chạy toàn diện kiểm thử Backend, DB check và Frontend"
 	@echo "  make ci              : Chạy local pipeline tương đương GitHub Actions CI"
 	@echo "  make cov-html        : Xuất báo cáo độ phủ Code Coverage dạng HTML (workspaces/artifacts/04_quality/htmlcov/)"
-	@echo "  make smoke           : Chạy bộ kiểm thử tự động 5 tầng (smoke_test.py)"
+	@echo "  make smoke           : Chạy bộ kiểm thử tự động 8 tầng / 5 nhóm QA (smoke_test.py)"
 	@echo "  make contracts       : Kiểm tra đối chiếu hợp đồng dữ liệu đa tầng (AST Cross-Check)"
 	@echo "  make check-network   : Kiểm tra thông mạng đa cổng (Web, Backend API, Database)"
 	@echo "  make migrations      : Kiểm tra toàn vẹn cú pháp AST & đồ thị Alembic Migration"
@@ -112,21 +104,6 @@ help:
 	@echo "  make snapshot-restore NAME=...: Khôi phục mã nguồn vật lý từ bản snapshot theo tên"
 	@echo "  make backup          : Sao lưu toàn bộ mã nguồn và specs vào dist/backups/"
 	@echo "  make clean-project   : Sao lưu an toàn và dọn sạch dự án để nhận brief mới"
-	@echo "  make clean-output    : Dọn sạch workspaces/output_project và artifacts (bảo toàn backups)"
-	@echo "  make lean-workspace  : Chuyển sang chế độ In-Place tinh gọn (Zero output_project clutter)"
-	@echo ""
-	@echo "  --- 🏭 OUTPUT PROJECT (Agency Mode: workspaces/output_project/) ---"
-	@echo "  make test-output     : Chạy kiểm thử toàn diện trên dự án được sinh ra trong output_project/"
-	@echo "  make test-output-backend : Chạy riêng Pytest Backend trong workspaces/output_project/"
-	@echo "  make check-output-db : Kiểm tra Alembic Schema Drift trong workspaces/output_project/"
-	@echo "  make test-output-frontend: Chạy Unit & E2E tests Frontend trong workspaces/output_project/"
-	@echo "  make check-output-frontend-build: Thẩm định tính sẵn sàng Production Build của Output Frontend"
-	@echo "  make cov-output-html : Xuất báo cáo Coverage HTML cho dự án trong output_project/"
-	@echo "  make run-output-backend  : Khởi chạy FastAPI Backend của output_project (:8000)"
-	@echo "  make run-output-frontend : Khởi chạy Web/Mobile Frontend của output_project"
-	@echo "  make docker-output-build : Đóng gói Docker Images cho dự án trong output_project/infra"
-	@echo "  make docker-output-up    : Khởi chạy Multi-Container Docker cho output_project"
-	@echo "  make docker-output-down  : Dừng toàn bộ Docker containers của output_project"
 	@echo ""
 	@echo "  --- 🧠 HỆ THỐNG & MÔ HÌNH AI ---"
 	@echo "  make models          : Hiển thị Ma Trận Phân Bổ Mô Hình AI & Tối Ưu Chi Phí Token"
@@ -183,26 +160,6 @@ dev-mock:
 	@echo "🚀 Đang khởi động Frontend với Mock API Fixtures..."
 	$(PYTHON) scripts/start_dev.py --mode mock
 
-dev-quick:
-	@echo "⚡ Khởi chạy chế độ Headless / CI-CD tự động hóa toàn trình 5 Phases..."
-	$(PYTHON) scripts/headless/run_headless_sdlc.py --project "$(PROJECT)" --feature $(FEATURE) --brief "$(FILE)" --platform "$(PLATFORM)"
-
-sdlc:
-	@echo "🎮 Khởi chạy chế độ Interactive SDLC với Human-in-the-Loop TUI..."
-	$(PYTHON) scripts/headless/run_interactive_sdlc.py --feature $(FEATURE) --platform "$(PLATFORM)"
-
-dev-interactive: sdlc
-
-dev-orchestrator:
-	@echo "🚀 Khởi chạy chu trình Multi-Agents SDLC với Gemini AgentFactory..."
-	$(PYTHON) scripts/headless/runner.py --project "$(PROJECT)" --brief "$(FILE)" --platform "$(PLATFORM)"
-
-new-project:
-	@echo "🏭 [APP FACTORY] Khởi tạo dự án độc lập tại workspaces/output_project/$(PROJECT)..."
-	@mkdir -p workspaces/output_project/$(PROJECT)
-	$(PYTHON) scripts/headless/synthesis_engine.py --brief "$(FILE)" --output-dir workspaces/output_project/$(PROJECT) --project-name "$(PROJECT)" --platform "$(PLATFORM)"
-	@echo "✔ Dự án '$(PROJECT)' đã được sinh mã độc lập thành công tại workspaces/output_project/$(PROJECT)!"
-
 
 test:
 	@echo "🧪 Đang chạy kiểm thử Pytest Backend & DB (Python: $(PYTHON))..."
@@ -235,11 +192,11 @@ cov-html:
 	@echo "✔ Đã xuất báo cáo tại: workspaces/artifacts/04_quality/htmlcov/index.html"
 
 smoke:
-	@echo "🔥 Đang chạy bộ kiểm thử tự động 5 tầng (Python: $(PYTHON))..."
+	@echo "🔥 Đang chạy bộ kiểm thử tự động 8 tầng (Python: $(PYTHON))..."
 	$(PYTHON) scripts/smoke_test.py
 
 smoke-strict:
-	@echo "🛡️ Đang chạy bộ kiểm thử tự động 5 tầng --strict (Gate 3 Production)..."
+	@echo "🛡️ Đang chạy bộ kiểm thử tự động 8 tầng --strict (Gate 3 Production)..."
 	$(PYTHON) scripts/smoke_test.py --strict
 
 contracts:
@@ -340,30 +297,9 @@ seed:
 
 include make/lifecycle.mk
 
-domain-analyze:
-	@$(PYTHON) scripts/headless/domain_analyzer.py $(or $(FILE),examples/sample_client_brief.md)
-
-synthesize:
-	@echo "⚙️ Đang thực hiện tổng hợp mã nguồn cơ sở Clean Architecture ngoại tuyến (Zero-Token)..."
-	@$(PYTHON) scripts/headless/synthesis_engine.py $(if $(FILE),--brief $(FILE),$(if $(BRIEF),--brief $(BRIEF),--brief examples/sample_client_brief.md)) $(if $(PROJECT),--project-name "$(PROJECT)",) $(if $(PLATFORM),--platform $(PLATFORM),) $(if $(OUTPUT),--output-dir $(OUTPUT),)
-
-dag-waves:
-	@echo "📊 Phân tích và xuất kế hoạch sóng song song theo đồ thị DAG..."
-	@$(PYTHON) scripts/headless/dag_engine.py $(if $(FILE),--file $(FILE),--demo) --export-waves dist/waves_plan.json
-
 release:
 	@echo "🎁 Đang đóng gói bản phát hành..."
 	$(PYTHON) scripts/bundle_release.py $(SLUG) --version $(VERSION)
-
-# --- Tactical Fast-Track ---
-task:
-	@$(PYTHON) scripts/headless/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
-
-fast-track:
-	@$(PYTHON) scripts/headless/fast_track.py --task "$(TASK)" $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
-
-fast-track-check:
-	@$(PYTHON) scripts/headless/fast_track.py --verify $(if $(PROJECT),--project "$(PROJECT)",) $(if $(NO_VERIFY),--no-verify,)
 
 # --- Presets & Client Scaffolding ---
 frontend-status:
@@ -382,13 +318,13 @@ models:
 	@echo "=========================================================================="
 	@echo "       🧠 MA TRẬN PHÂN BỔ MÔ HÌNH AI & TỐI ƯU CHI PHÍ TOKEN               "
 	@echo "=========================================================================="
-	$(PYTHON) scripts/headless/agent_dispatcher.py --models
+	@$(PYTHON) -c "import yaml; d=yaml.safe_load(open('config/model_router.yaml', encoding='utf-8')); [print(f'  • {k:22s}: {v[\"tier\"]:10s} | {v.get(\"rationale\",\"\")}') for k, v in d.get('agents_allocation', {}).items()]"
 
 mcp:
 	@echo "=========================================================================="
 	@echo "       🔌 DANH SÁCH MCP SERVERS & TOOLS KHẢ DỤNG TRÊN ANTIGRAVITY 2.0     "
 	@echo "=========================================================================="
-	$(PYTHON) scripts/headless/agent_dispatcher.py --mcp
+	@$(PYTHON) scripts/register_agents.py --validate
 
 # --- Docker & Containerization ---
 docker-db:
@@ -424,7 +360,7 @@ docker-down:
 
 clean:
 	@echo "🧹 Đang dọn dẹp các tệp tạm, caches, coverage và test databases..."
-	@$(PYTHON) -c "import shutil, pathlib; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').rglob('__pycache__')]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').glob('.pytest_cache')]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').glob('.ruff_cache')]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').rglob('htmlcov')]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('*.pyc')]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('.coverage*')]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('.DS_Store')]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').glob('*.db') if 'examples' not in str(p)]"
+	@$(PYTHON) -c "import shutil, pathlib; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').rglob('__pycache__') if '.git' not in p.parts]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').glob('.pytest_cache')]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').glob('.ruff_cache')]; [shutil.rmtree(p, ignore_errors=True) for p in pathlib.Path('.').rglob('htmlcov') if '.git' not in p.parts]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('*.pyc') if '.git' not in p.parts]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('.coverage*') if '.git' not in p.parts]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').rglob('.DS_Store') if '.git' not in p.parts]; [p.unlink(missing_ok=True) for p in pathlib.Path('.').glob('*.db') if 'examples' not in str(p)]"
 	@echo "✔ Đã dọn dẹp môi trường sạch sẽ tuyệt đối!"
 
 clean-skeleton:
@@ -457,36 +393,6 @@ gate-interactive:
 	@echo "🚦 Kích hoạt chốt chặn tương tác Human-in-the-Loop (Gate $(GATE))..."
 	$(PYTHON) scripts/generate_gate_review.py --gate $(GATE) --feature $(FEATURE) --interactive
 
-# --- Heuristic Auto-Healing (Zero-Token Cost) ---
-auto-heal:
-	@echo "🩺 Đang thực thi Heuristic Auto-Healing (Zero-Token Rule Patcher)..."
-	$(PYTHON) scripts/headless/auto_heal_heuristics.py --apply
-
-auto-heal-scan:
-	@echo "🔍 Đang quét mã nguồn tìm lỗi Heuristic..."
-	$(PYTHON) scripts/headless/auto_heal_heuristics.py --scan
-
-# --- Golden Reference Testing ---
-test-examples:
-	@echo "🧪 Đang chạy kiểm thử toàn diện Dự Án Mẫu Tham Khảo (Golden Reference)..."
-	@if [ -d "examples/motocare_reference/output_project" ]; then \
-		echo "▶ [1/4] Chạy Pytest Backend kèm đo độ phủ Coverage:"; \
-		(cd examples/motocare_reference/output_project/backend && PYTHONPATH=. $(PYTHON) -m pytest tests -v --cov=app --cov-report=term-missing); \
-		echo "▶ [2/4] Kiểm tra Alembic Database Migrations & Zero Schema Drift:"; \
-		(cd examples/motocare_reference/output_project/backend && $(PYTHON) -m alembic upgrade head && $(PYTHON) -m alembic check); \
-		if [ -f "examples/motocare_reference/output_project/frontend/run_tests.cjs" ] && command -v node >/dev/null 2>&1; then \
-			echo "▶ [3/4] Chạy Frontend Unit Tests (Jest / CJS Assertions):"; \
-			node examples/motocare_reference/output_project/frontend/run_tests.cjs; \
-		fi; \
-		if [ -f "examples/motocare_reference/output_project/frontend/run_e2e_tests.cjs" ] && command -v node >/dev/null 2>&1; then \
-			echo "▶ [4/4] Chạy Frontend E2E / Contract Tests:"; \
-			node examples/motocare_reference/output_project/frontend/run_e2e_tests.cjs; \
-		fi; \
-		echo "✔ Toàn bộ test suite của Dự án Mẫu Golden Reference ĐÃ PASS 100%!"; \
-	else \
-		echo "ℹ️ Không tìm thấy thư mục examples/motocare_reference/output_project"; \
-	fi
-
 docker-build: docker-build-backend docker-build-frontend
 	@echo "✔ Đã build xong toàn bộ Docker containers (Backend + Frontend)!"
 
@@ -517,8 +423,6 @@ install: setup
 test-orchestrator:
 	@echo "🧪 Đang chạy kiểm thử hệ thống Orchestrator, Fast-Track & System Integrity..."
 	PYTHONPATH=. $(PYTHON) -m pytest tests -v
-
-include make/output_project.mk
 
 # ==============================================================================
 # 🔁 LOCAL CI MIRROR (.github/workflows/ci.yml)

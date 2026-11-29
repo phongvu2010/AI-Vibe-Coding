@@ -97,14 +97,17 @@ Gọi `invoke_subagent`:
 ### Bước 3: Khởi chạy `qa-tester` & Vòng lặp Tự sửa lỗi (Self-Healing Loop)
 Gọi `invoke_subagent` với `TypeName: "qa-tester"`, `Model: "flash"`:
 - *(Dùng Model Flash giúp hoàn thành chuỗi CLI linter/tests nhanh hơn 60% và tiết kiệm token)*.
-- `qa-tester` chạy chuỗi kiểm tra 4 tầng (Khuyên dùng `python scripts/smoke_test.py` hoặc chạy từng bước):
-  1. Linter: `python3 -m ruff check src/` (hoặc `.venv/bin/python -m ruff check src/` nếu dùng `.venv`)
-  2. Contract Verification: `python scripts/verify_contracts.py <feature-slug>`
+- `qa-tester` chạy **chuỗi kiểm định 8 tầng tự động (`python3 scripts/smoke_test.py`: Tầng 0 → Tầng 7)** tương ứng với 5 nhóm QA logic (dùng `--strict` trước Gate 3 Production):
+  0. **Tầng 0 - Ownership & Secret Guard**: `python3 scripts/verify_ownership.py --check-tree --scan-secrets`
+  1. **Tầng 1 - Linter**: `python3 -m ruff check src/` (hoặc `.venv/bin/python -m ruff check src/` nếu dùng `.venv`)
+  2. **Tầng 2 - Contract Verification**: `python3 scripts/verify_contracts.py <feature-slug>`
      *(Kiểm tra tự động tính toàn vẹn của Cross-Layer Contract Matrix và chuẩn casing snake_case giữa Pydantic và TypeScript)*.
-  3. Pytest: `python -m pytest src/backend/tests -v` (tự động nhận `pythonpath = ["src"]` từ pyproject.toml)
-     *(Mặc định chạy SQLite in-memory cô lập. Các bài test có tính năng đặc thù PostgreSQL được gắn `@pytest.mark.postgres_only` sẽ tự động skip an toàn khi chạy trên SQLite)*.
-  4. Frontend Typecheck: `npm --prefix src/frontend run typecheck`
-  5. Visual UI Verification: Khuyến nghị/kích hoạt `/browser http://localhost:3000/<route>` để kiểm định trực quan 5 trạng thái giao diện (*Default*, *Loading*, *Empty*, *Error*, *Success*) và responsive desktop/mobile.
+  3. **Tầng 3 - Migration DAG & Zero Drift**: `python3 scripts/verify_migrations.py` & `alembic check`
+  4. **Tầng 4 - Pytest + Coverage ($\ge 80\%$)**: `python3 -m pytest src/backend/tests src/db/tests -v --cov=src/backend/app` *(tự động nhận `pythonpath = ["src"]` từ `pyproject.toml`; test đặc thù PostgreSQL gắn `@pytest.mark.postgres_only` tự skip an toàn trên SQLite in-memory)*.
+  5. **Tầng 5 - Frontend Headless E2E**: `run_e2e_tests.cjs` (`--offline` ở sandbox / `--strict` live HTTP ở Gate 3).
+  6. **Tầng 6 & 7 - Client Typecheck (Web & Mobile)**: `npm --prefix src/frontend run typecheck` & `npm --prefix src/mobile run typecheck` *(bắt buộc cài `node_modules` khi chạy `smoke_test.py --strict` tại Gate 3)*.
+  7. **Visual UI Verification (Do Tech Lead điều phối)**: Vì `qa-tester` không có tool `invoke_subagent`, **Tech Lead (Main Agent)** trực tiếp gọi `invoke_subagent(TypeName="browser", Model="flash", ...)` (hoặc khuyến nghị User chạy `/browser http://localhost:3000/<route>`) khi nhận `[VISUAL-VERIFICATION-REQUIRED]` từ `qa-tester` để kiểm định trực quan 5 trạng thái giao diện (*Default*, *Loading*, *Empty*, *Error*, *Success*) và responsive desktop/mobile.
+  8. **Domain E2E Alignment**: `qa-tester` đối chiếu `TC-xx` trong `docs/specs/<feature-slug>/plan.md` để bổ sung test tích hợp/E2E đúng domain tính năng mới, không chỉ dựa vào kịch bản skeleton mặc định.
 - Xuất báo cáo theo mẫu `templates/specs/test-report-template.md` tại `docs/specs/<feature-slug>/test-report.md` (bao gồm Bảng Kiểm Định Trực Quan Mục 2.2).
 - **Vòng lặp Self-Healing (Tự sửa lỗi) & Bảo Toàn Ngữ Cảnh (Context Preservation)**:
   - Nếu `overall_status: FAILED`:

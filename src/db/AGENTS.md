@@ -7,8 +7,8 @@ Quy tắc bắt buộc khi bất kỳ Agent nào (`db-dev`, `qa-tester`, `code-r
 ## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
 - **Quyền sở hữu File**: Tác tử `db-dev` chỉ được tạo và chỉnh sửa file trong `src/db/`. Tuyệt đối không can thiệp vào `src/backend/` hay `src/frontend/`.
 - **Lệnh được phép (Đa nền tảng)**:
-  - *Windows*: `.\.venv\Scripts\python.exe -m ruff check src/db/` (hoặc `python -m ruff check src/db/`), `python src/db/seeds/runner.py`, `python src/db/migrations/generate_offline_migration.py <slug>`, `python scripts/verify_migrations.py`, `alembic ...`
-  - *Linux / macOS*: `.venv/bin/python -m ruff check src/db/`, `python src/db/seeds/runner.py`, `python src/db/migrations/generate_offline_migration.py <slug>`, `python scripts/verify_migrations.py`, `alembic ...`
+  - *Windows*: `.\.venv\Scripts\python.exe -m ruff check src/db/` (hoặc `python -m ruff check src/db/`), `python src/db/seeds/runner.py`, `python scripts/generate_offline_migration.py <slug>`, `python scripts/verify_migrations.py`, `alembic ...`
+  - *Linux / macOS*: `.venv/bin/python -m ruff check src/db/`, `python src/db/seeds/runner.py`, `python3 scripts/generate_offline_migration.py <slug>`, `python scripts/verify_migrations.py`, `alembic ...`
   - *Cú pháp chung*: `python -m py_compile src/db/...`
 - **Lệnh cấm tuyệt đối**:
   - Cấm `rm -rf`, `dropdb`, `git reset`, `git checkout`.
@@ -41,7 +41,7 @@ Quy tắc bắt buộc khi bất kỳ Agent nào (`db-dev`, `qa-tester`, `code-r
   - SQLite in-memory test (`:memory:`) được sinh bảng tự động qua `Base.metadata.create_all` trong `conftest.py`. Không áp dụng Alembic cho SQLite in-memory test.
   - Khi dùng Supabase: BẮT BUỘC dùng `DIRECT_DATABASE_URL` (Session Pooler hoặc Direct port `5432`, `ssl=require`) để chạy `alembic upgrade head`. Không dùng Transaction Pooler port `6543` vì không hỗ trợ prepared statements & session locks cho migration DDL.
   - Khi có PostgreSQL runtime local: Dùng `alembic upgrade head` (`docker compose up -d postgres`).
-  - Trong sandbox / môi trường không có PostgreSQL: Chạy `python src/db/migrations/generate_offline_migration.py <slug>` để tự động sinh file migration chuẩn xác (kèm ID revision hợp lệ) trong `src/db/migrations/versions/`, sau đó hoàn thiện logic `upgrade()` và `downgrade()`. Xác nhận tính toàn vẹn bằng `python scripts/verify_migrations.py`.
+  - Trong sandbox / môi trường không có PostgreSQL: Chạy `python3 scripts/generate_offline_migration.py <slug>` để tự động sinh file migration chuẩn xác (kèm ID revision hợp lệ) trong `src/db/migrations/versions/`, sau đó hoàn thiện logic `upgrade()` và `downgrade()`. Xác nhận tính toàn vẹn bằng `python scripts/verify_migrations.py`.
 - **Seed Data**: Đặt tại `src/db/seeds/<module>_seed.py`, đảm bảo tính idempotent (kiểm tra tồn tại trước khi add). Chạy qua `python src/db/seeds/runner.py`.
 - **Bàn giao Wave Handshake (`[HANDSHAKE-HANDOVER]`)**: Khi hoàn thành models, migrations và seeds, `db-dev` gửi thông điệp chuẩn hóa kèm cờ `Contract Modified: TRUE/FALSE` và chi tiết thay đổi để Tech Lead thẩm định tại Handshake Gate trước khi kích hoạt Wave 2.
 

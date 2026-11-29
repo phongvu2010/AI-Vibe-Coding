@@ -587,7 +587,7 @@ def main():
     parser.add_argument(
         "--root",
         default=str(Path(__file__).resolve().parent.parent),
-        help="Thư mục gốc dự án cần kiểm tra (hỗ trợ cả src/ và workspaces/output_project/<Project>)",
+        help="Thư mục gốc dự án cần kiểm tra (mặc định: repo root với src/)",
     )
     args = parser.parse_args()
 

@@ -1,4 +1,3 @@
-import sys
 from pathlib import Path
 
 import yaml
@@ -135,10 +134,10 @@ def test_subteams_definition_files():
 
 
 def test_playbook_and_e2e_suite_exist():
-    """Kiểm tra docs/company/TEAM_PLAYBOOK.md và Frontend headless E2E suite."""
+    """Kiểm tra docs/company/PLAYBOOK.md và Frontend headless E2E suite."""
     assert (
-        BASE_DIR / "docs" / "company" / "TEAM_PLAYBOOK.md"
-    ).exists(), "Thiếu docs/company/TEAM_PLAYBOOK.md!"
+        BASE_DIR / "docs" / "company" / "PLAYBOOK.md"
+    ).exists(), "Thiếu docs/company/PLAYBOOK.md!"
     assert (
         BASE_DIR / "src" / "frontend" / "scripts" / "run_e2e_tests.cjs"
     ).exists(), "Thiếu run_e2e_tests.cjs!"
@@ -186,117 +185,33 @@ def test_auto_healing_prompt_generation():
     assert "src/backend/app/api/v1/users.py" in prompt
 
 
-def test_sdlc_pydantic_schemas():
-    """Kiểm tra tính hợp lệ của các Pydantic Schemas trong scripts/schemas.py."""
-    from scripts.headless.schemas import (
-        GateDecision,
-        GateDecisionStatus,
-        UserStoryModel,
-    )
-
-    story = UserStoryModel(
-        id="US-01",
-        title="Đăng ký tài khoản",
-        as_a="Khách hàng",
-        i_want_to="Đăng ký tài khoản",
-        so_that="Tôi có thể đặt lịch",
-        acceptance_criteria_gherkin="Scenario: Thành công\nGiven...\nWhen...\nThen...",
-    )
-    assert story.id == "US-01"
-
-    decision = GateDecision(
-        gate_id="gate_1_client_signoff",
-        reviewer="Product Owner",
-        status=GateDecisionStatus.APPROVED,
-    )
-    assert decision.status == GateDecisionStatus.APPROVED
-
-
-def test_heuristic_auto_patcher():
-    """Kiểm tra động cơ Heuristic Auto-Healing (Zero-Token Rule Patcher)."""
-    from scripts.headless.auto_heal_heuristics import HeuristicAutoPatcher
-
-    patcher = HeuristicAutoPatcher()
-
-    # Test patch hardcoded secret (must NOT retain original secret as fallback)
-    dummy_code = 'SECRET_KEY = "my_super_secret_key_12345"'
-    new_code, patched = patcher.patch_hardcoded_secrets(dummy_code)
-    assert patched is True
-    assert 'os.getenv("SECRET_KEY", "")' in new_code
-    assert "my_super_secret_key_12345" not in new_code
-
-    # Test patch UUID collision
-    dummy_code2 = 'order_id = f"ORD_{count + 1}"'
-    new_code2, patched2 = patcher.patch_uuid_collision(dummy_code2)
-    assert patched2 is True
-    assert "uuid.uuid4()" in new_code2
-
-
-def test_headless_runner_and_gate_interactive():
-    """Kiểm tra sự hiện diện của run_headless_sdlc.py và generate_gate_review.py."""
-    assert (
-        BASE_DIR / "scripts" / "headless" / "run_headless_sdlc.py"
-    ).exists(), "Thiếu scripts/headless/run_headless_sdlc.py!"
+def test_gate_review_script_exists():
+    """Kiểm tra sự hiện diện của generate_gate_review.py."""
     assert (
         BASE_DIR / "scripts" / "generate_gate_review.py"
     ).exists(), "Thiếu generate_gate_review.py!"
 
 
 def test_makefile_extended_targets():
-    """Kiểm tra các targets mở rộng và aliases trong Makefile."""
+    """Kiểm tra các targets cốt lõi và aliases trong Lean Makefile."""
     makefile_content = (BASE_DIR / "Makefile").read_text(encoding="utf-8")
     expected_targets = [
         "subteams:",
-        "test-examples:",
         "docker-build:",
-        "auto-heal:",
         "gate-interactive:",
         "check-contracts:",
         "check-migrations:",
         "setup-nextjs:",
         "setup-vite:",
         "setup-mobile:",
+        "ci:",
     ]
     for target in expected_targets:
         assert target in makefile_content, f"Thiếu target trong Makefile: {target}"
 
 
-def test_adaptive_code_synthesizer(tmp_path: Path):
-    """Kiểm tra AdaptiveCodeSynthesizer sinh đúng bộ khung Clean Architecture 5 tầng."""
-    sys.path.insert(0, str(BASE_DIR / "scripts" / "headless"))
-    from synthesis_engine import AdaptiveCodeSynthesizer, analyze_requirements
-
-    domain_info = analyze_requirements(
-        "Cần làm ứng dụng đặt lịch cắt tóc tối đa 3 khách mỗi giờ",
-        project_name="BarberShop",
-        platform="mobile",
-    )
-    assert domain_info["project_name"] == "BarberShop"
-    assert domain_info["max_slot"] == 3
-
-    synthesizer = AdaptiveCodeSynthesizer(tmp_path)
-    synthesizer.synthesize_all(domain_info)
-
-    # Kiểm tra cấu trúc backend
-    assert (tmp_path / "backend" / "app" / "core" / "config.py").exists()
-    assert (tmp_path / "backend" / "app" / "models" / "order.py").exists()
-    assert (tmp_path / "backend" / "app" / "routers" / "orders.py").exists()
-    assert (tmp_path / "backend" / "alembic" / "env.py").exists()
-
-    # Kiểm tra cấu trúc frontend/mobile & runners độc lập
-    assert (tmp_path / "frontend" / "types.ts").exists()
-    assert (tmp_path / "frontend" / "__tests__" / "App.test.tsx").exists()
-    assert (tmp_path / "frontend" / "run_tests.cjs").exists()
-    assert (tmp_path / "frontend" / "run_e2e_tests.cjs").exists()
-
-    # Kiểm tra cấu trúc infra
-    assert (tmp_path / "infra" / "Dockerfile.backend").exists()
-    assert (tmp_path / "infra" / "docker-compose.yml").exists()
-
-
-def test_integrated_advanced_capabilities(tmp_path: Path):
-    """Kiểm tra các tính năng nâng cao kế thừa từ Multi-Agents-Dev & AI-Team-Dev."""
-    # 1. Kiểm tra Secret Scanner 7 regex patterns
+def test_secret_scanner_skill_patterns():
+    """Kiểm tra Secret Scanner 7 regex patterns trong SKILL.md."""
     secret_skill_content = (
         BASE_DIR / ".agent" / "skills" / "secret_scanner" / "SKILL.md"
     ).read_text(encoding="utf-8")
@@ -306,94 +221,32 @@ def test_integrated_advanced_capabilities(tmp_path: Path):
     assert "Private Keys & Certificates" in secret_skill_content
     assert "[CRITICAL]" in secret_skill_content
 
-    # 2. Kiểm tra Web Frontend Synthesis
-    from scripts.headless.synthesis_engine import AdaptiveCodeSynthesizer
-
-    synth = AdaptiveCodeSynthesizer(tmp_path)
-    synth.synthesize_frontend_web(
-        {
-            "project_name": "WebShop",
-            "primary_entity": "Product",
-            "order_entity": "Order",
-            "primary_label": "Sản phẩm",
-            "unit_name": "cái",
-            "default_price": 50000.0,
-            "max_slot": 5,
-            "rule_desc": "Giới hạn 5 đơn",
-        }
-    )
-    fe_dir = tmp_path / "frontend"
-    assert (fe_dir / "src" / "components" / "Navbar.tsx").exists()
-    assert (fe_dir / "src" / "components" / "CatalogView.tsx").exists()
-    assert (fe_dir / "src" / "components" / "BookingForm.tsx").exists()
-    assert (fe_dir / "src" / "components" / "OrderTracker.tsx").exists()
-    assert (fe_dir / "src" / "store" / "appStore.ts").exists()
-    assert (fe_dir / "run_tests.cjs").exists()
-    assert (fe_dir / "run_e2e_tests.cjs").exists()
-
-    # 3. Kiểm tra AutoHealingCoordinator
-    from scripts.headless.auto_healing import AutoHealingCoordinator
-    from scripts.headless.schemas import DefectTicket
-
-    coordinator = AutoHealingCoordinator(max_iterations=2)
-    assert coordinator.max_iterations == 2
-    dummy_ticket = DefectTicket(
-        id="DEF-01",
-        target_team="backend",
-        file_path="app/core/config.py",
-        issue_description="Hardcoded secret detected",
-        suggested_fix="Use os.getenv()",
-    )
-    prompt = coordinator.format_fix_prompt_for_dev(dummy_ticket, 'SECRET_KEY = "123"')
-    assert "DEF-01" in prompt
-
 
 def test_unified_template_enhancements():
-    """Kiểm tra các tính năng nâng cao hợp nhất từ AI-Team-Dev và Multi-Agents-Dev."""
+    """Kiểm tra các tính năng nâng cao của Lean Antigravity Template."""
     skills_dir = BASE_DIR / ".agent" / "skills"
     assert skills_dir.exists(), "Thư mục skills không tồn tại!"
 
-    # 1. Kiểm tra hàm bóc tách plan matrix và kiểm tra camelCase trong verify_contracts
-    from scripts.verify_contracts import (
-        extract_plan_matrix_fields,
-        is_camel_case,
-        is_snake_case,
-    )
+    # 1. Kiểm tra hàm kiểm tra camelCase/snake_case trong verify_contracts
+    from scripts.verify_contracts import is_camel_case, is_snake_case
 
-    plan_path = (
-        BASE_DIR
-        / "examples"
-        / "motocare_reference"
-        / "specs"
-        / "motocare-booking"
-        / "plan.md"
-    )
-    assert plan_path.exists()
-    fields = extract_plan_matrix_fields(plan_path)
-    assert (
-        len(fields) >= 5
-    ), "extract_plan_matrix_fields phải bóc tách được các trường từ motocare-booking/plan.md"
     assert is_camel_case("userEmail") is True
     assert is_camel_case("user_email") is False
     assert is_snake_case("user_email") is True
 
-    # 3. Kiểm tra User Guide có phần ClinicCare Walkthrough
+    # 2. Kiểm tra User Guide và Playbook
     user_guide = (BASE_DIR / "docs" / "company" / "USER_GUIDE.md").read_text(
         encoding="utf-8"
     )
-    assert "ClinicCare" in user_guide
     assert "Gate 1" in user_guide and "Gate 2" in user_guide and "Gate 3" in user_guide
 
-    # 4. Kiểm tra Team Playbook có Circuit Breaker Escalation
-    playbook = (BASE_DIR / "docs" / "company" / "TEAM_PLAYBOOK.md").read_text(
+    playbook = (BASE_DIR / "docs" / "company" / "PLAYBOOK.md").read_text(
         encoding="utf-8"
     )
-    assert "CIRCUIT BREAKER ESCALATION" in playbook
-    assert "SELF-HEALING ACTION REQUIRED" in playbook
+    assert "Quality Gates" in playbook
+    assert "Self-Healing" in playbook
 
-    # 5. Kiểm tra 100% Agent Markdown Files đều có mainAgent: true & subagent: true
-    import yaml
-
+    # 3. Kiểm tra 100% Agent Markdown Files đều có mainAgent: true & subagent: true
     agents_dir = BASE_DIR / ".agent" / "agents"
     for md_file in agents_dir.glob("*.md"):
         content = md_file.read_text(encoding="utf-8")
@@ -403,21 +256,14 @@ def test_unified_template_enhancements():
         assert meta.get("mainAgent") is True, f"{md_file.name} thiếu mainAgent: true"
         assert meta.get("subagent") is True, f"{md_file.name} thiếu subagent: true"
 
-    # 6. Kiểm tra hooks.json có đầy đủ checkpoint reminder và guardrails
-    hooks_file = BASE_DIR / ".agent" / "hooks.json"
+    # 4. Kiểm tra hooks.json có đầy đủ checkpoint reminder, guardrails và post-tool-audit
     import json
 
+    hooks_file = BASE_DIR / ".agent" / "hooks.json"
     hooks_data = json.loads(hooks_file.read_text(encoding="utf-8"))
-    assert (
-        "sdlc-checkpoint-reminder" in hooks_data
-    ), "hooks.json thiếu sdlc-checkpoint-reminder"
-    assert (
-        "vibe-coding-guardrails-reminder" in hooks_data
-    ), "hooks.json thiếu vibe-coding-guardrails-reminder"
-
-    # 7. Kiểm tra Quy ước phân vùng hồ sơ trong USER_GUIDE.md
-    assert "Quy Ước Phân Vùng Lưu Trữ Hồ Sơ & Giao Phẩm" in user_guide
-    assert "01_discovery" in user_guide and "05_handover" in user_guide
+    assert "sdlc-checkpoint-reminder" in hooks_data
+    assert "vibe-coding-guardrails-reminder" in hooks_data
+    assert hooks_data["post-tool-audit"]["enabled"] is True
 
 
 def test_ownership_boundary_enforcement(tmp_path: Path):
@@ -463,17 +309,8 @@ def test_ownership_boundary_enforcement(tmp_path: Path):
     assert tree_res["passed"] is True
 
 
-def test_unified_output_topology_and_p0_configs(tmp_path: Path):
-    """Kiểm tra layout unified (src/) của AdaptiveCodeSynthesizer và các sửa lỗi P0."""
-    from scripts.headless.synthesis_engine import AdaptiveCodeSynthesizer
-
-    synth = AdaptiveCodeSynthesizer(tmp_path, layout="unified")
-    assert synth.backend_dir == (tmp_path / "src" / "backend").resolve()
-    assert synth.db_dir == (tmp_path / "src" / "db").resolve()
-    assert synth.frontend_dir == (tmp_path / "src" / "frontend").resolve()
-    assert synth.mobile_dir == (tmp_path / "src" / "mobile").resolve()
-
-    # Kiểm tra quality_gates.yaml đã đồng bộ G1-05 và uat_checklist.md
+def test_p0_configs_consistency():
+    """Kiểm tra quality_gates.yaml và model_router.yaml SSOT."""
     qg_data = yaml.safe_load(
         (BASE_DIR / "config" / "quality_gates.yaml").read_text(encoding="utf-8")
     )
@@ -487,7 +324,6 @@ def test_unified_output_topology_and_p0_configs(tmp_path: Path):
     ]
     assert "docs/specs/{slug}/uat_checklist.md" in g3_artifacts
 
-    # Kiểm tra model_router.yaml SSOT (devops-engineer == flash)
     mr_data = yaml.safe_load(
         (BASE_DIR / "config" / "model_router.yaml").read_text(encoding="utf-8")
     )
@@ -509,54 +345,6 @@ def test_devops_engineer_ownership_consistency():
     res_be_fail = check_files_ownership("backend-dev", ["docker-compose.yml"])
     assert res_be_fail["passed"] is False
     assert res_be_fail["violations"][0]["rule"] == "ROOT_CONFIG_PROTECTION"
-
-
-def test_workflows_domain_agnostic_helpers(tmp_path: Path):
-    """Đảm bảo engineering_phase và qa_phase không hardcode domain Booking/MotoCare."""
-    from scripts.headless.workflows.engineering_phase import _resolve_target_heal_file
-    from scripts.headless.workflows.qa_phase import (
-        _ensure_baseline_backend_tests,
-        _validate_frontend_structure,
-    )
-
-    # 1. _resolve_target_heal_file resolves domain-specific files dynamically
-    be_app = tmp_path / "backend" / "app"
-    (be_app / "routers").mkdir(parents=True)
-    (be_app / "core").mkdir(parents=True)
-    (be_app / "routers" / "patients.py").write_text(
-        "# patients router", encoding="utf-8"
-    )
-    (be_app / "core" / "config.py").write_text("# config", encoding="utf-8")
-
-    assert (
-        _resolve_target_heal_file(tmp_path, "Fix bug in patients endpoint")
-        == "backend/app/routers/patients.py"
-    )
-
-    # 2. _ensure_baseline_backend_tests generates generic smoke test for non-booking app
-    tests_dir = tmp_path / "backend" / "tests"
-    tests_dir.mkdir(parents=True)
-    _ensure_baseline_backend_tests(tmp_path / "backend", tests_dir)
-    assert (tests_dir / "test_api_smoke.py").exists()
-    assert not (tests_dir / "test_orders.py").exists()
-    assert not (tests_dir / "test_auth.py").exists()
-
-    # 3. _validate_frontend_structure accepts generic web app without BookingForm.tsx
-    fe_dir = tmp_path / "frontend"
-    (fe_dir / "src" / "api").mkdir(parents=True)
-    (fe_dir / "src" / "components").mkdir(parents=True)
-    (fe_dir / "package.json").write_text("{}", encoding="utf-8")
-    (fe_dir / "tsconfig.json").write_text("{}", encoding="utf-8")
-    (fe_dir / "App.tsx").write_text(
-        "export default function App() { return null; }", encoding="utf-8"
-    )
-    (fe_dir / "src" / "api" / "client.ts").write_text(
-        "export const api = {};", encoding="utf-8"
-    )
-    (fe_dir / "src" / "components" / "PatientList.tsx").write_text(
-        "export function PatientList() { return null; }", encoding="utf-8"
-    )
-    assert _validate_frontend_structure(fe_dir, is_web_frontend=True) == []
 
 
 def test_antigravity_workflow_canonical_alignment():
@@ -598,36 +386,36 @@ def test_antigravity_workflow_canonical_alignment():
     assert expected_15.issubset(defined_ids)
 
 
-def test_output_project_ownership_partitioning():
-    """Đảm bảo workspaces/output_project/ được phân vùng chặt chẽ theo từng layer."""
+def test_src_ownership_partitioning():
+    """Đảm bảo src/ được phân vùng chặt chẽ theo từng layer (ADR-001)."""
     from scripts.verify_ownership import check_files_ownership
 
     assert (
         check_files_ownership(
             "frontend-dev",
             [
-                "workspaces/output_project/Demo/frontend/App.tsx",
-                "workspaces/output_project/src/mobile/App.tsx",
+                "src/frontend/src/App.tsx",
+                "src/mobile/src/App.tsx",
             ],
         )["passed"]
         is True
     )
     assert (
         check_files_ownership(
-            "frontend-dev", ["workspaces/output_project/Demo/backend/app/main.py"]
+            "frontend-dev", ["src/backend/app/main.py"]
         )["passed"]
         is False
     )
 
     assert (
         check_files_ownership(
-            "backend-dev", ["workspaces/output_project/Demo/backend/app/main.py"]
+            "backend-dev", ["src/backend/app/main.py"]
         )["passed"]
         is True
     )
     assert (
         check_files_ownership(
-            "backend-dev", ["workspaces/output_project/Demo/frontend/App.tsx"]
+            "backend-dev", ["src/frontend/src/App.tsx"]
         )["passed"]
         is False
     )
@@ -636,15 +424,15 @@ def test_output_project_ownership_partitioning():
         check_files_ownership(
             "db-dev",
             [
-                "workspaces/output_project/Demo/backend/app/models/item.py",
-                "workspaces/output_project/Demo/src/db/models/item.py",
+                "src/db/models/item.py",
+                "src/db/repositories/item_repo.py",
             ],
         )["passed"]
         is True
     )
     assert (
         check_files_ownership(
-            "db-dev", ["workspaces/output_project/Demo/backend/app/routers/item.py"]
+            "db-dev", ["src/backend/app/routers/item.py"]
         )["passed"]
         is False
     )
@@ -652,79 +440,28 @@ def test_output_project_ownership_partitioning():
     assert (
         check_files_ownership(
             "devops-engineer",
-            ["workspaces/output_project/Demo/infra/docker-compose.yml"],
+            ["infra/nginx.conf", "docker-compose.yml"],
         )["passed"]
         is True
     )
     assert (
         check_files_ownership(
-            "devops-engineer", ["workspaces/output_project/Demo/backend/app/main.py"]
+            "devops-engineer", ["src/backend/app/main.py"]
         )["passed"]
         is False
     )
 
 
-def test_makefile_fail_fast_and_domain_config(tmp_path: Path):
-    """Kiểm tra Makefile bỏ || true ở test-frontend-* và synthesis_engine hỗ trợ --domain-config."""
-    import json
-
-    from scripts.headless.synthesis_engine import analyze_requirements, load_domain_config
-
+def test_makefile_fail_fast():
+    """Kiểm tra Makefile bỏ || true ở test-frontend-*."""
     makefile_text = (BASE_DIR / "Makefile").read_text(encoding="utf-8")
     assert "node scripts/run_tests.cjs || true" not in makefile_text
     assert "npm --prefix src/frontend run typecheck || true" not in makefile_text
 
-    cfg_file = tmp_path / "domain.json"
-    cfg_file.write_text(
-        json.dumps(
-            {
-                "domain": "logistics",
-                "primary_entity": "Shipment",
-                "order_entity": "DispatchOrder",
-                "unit_name": "kiện",
-                "max_slot": 20,
-            }
-        ),
-        encoding="utf-8",
-    )
-    loaded = load_domain_config(cfg_file)
-    result = analyze_requirements(
-        "", project_name="LogiFlow", platform="web", domain_config=loaded
-    )
-    assert result["domain"] == "logistics"
-    assert result["primary_entity"] == "Shipment"
-    assert result["order_entity"] == "DispatchOrder"
-    assert result["max_slot"] == 20
-    assert result["frontend_target"] == "web"
 
-
-def test_ssot_and_nextgen_model_router(monkeypatch):
-    """Kiểm tra ModelRouter hỗ trợ nextgen_model, frontend-dev=flash và AgentFactory ưu tiên .agent/agents/."""
-    from scripts.headless.agent_factory import AgentFactory
-    from scripts.headless.model_router import ModelRouter
-
-    router = ModelRouter(BASE_DIR / "config" / "model_router.yaml")
-    _, fe_tier = router.get_model_for_agent("frontend-dev")
-    assert fe_tier == "flash"
-
-    monkeypatch.setenv("USE_NEXTGEN_MODELS", "true")
-    assert router.get_tier_model("pro") == "gemini-3.8-pro"
-    assert router.get_tier_model("flash") == "gemini-3.8-flash"
-    assert router.get_tier_model("flash_lite") == "gemini-3.8-flash-lite"
-
-    factory = AgentFactory(BASE_DIR)
-    prompt_text = factory._read_prompt("subteam_3_engineering.md")
-    assert "dev-squad" in prompt_text or "Sub-Team 3" in prompt_text
-
-
-def test_hook_guard_and_modular_core_exports(tmp_path: Path):
-    """Kiểm tra verify_ownership.run_hook_guard và khả năng import từ scripts/core/."""
-    from scripts.headless.core.dynamic_agent import DynamicAgent, DynamicAgentResponse
-    from scripts.headless.core.fast_track_helpers import analyze_task_impact
+def test_hook_guard_baseline(tmp_path: Path):
+    """Kiểm tra verify_ownership.run_hook_guard hoạt động sạch trên workspace trống."""
     from scripts.verify_ownership import run_hook_guard
-
-    assert DynamicAgent is not None and DynamicAgentResponse is not None
-    assert analyze_task_impact("Fix FastAPI router")["backend"] is True
 
     (tmp_path / "src" / "backend").mkdir(parents=True)
     res = run_hook_guard(tmp_path)
@@ -796,16 +533,9 @@ def test_hook_guard_secret_scanning_and_agent_ownership(tmp_path: Path):
     assert run_hook_guard(tmp_path)["passed"] is True
 
 
-def test_agent_dispatcher_ssot_and_hook_guard_attribution(monkeypatch, tmp_path: Path):
-    """Kiểm tra AgentDispatcher ưu tiên .agent/agents/ SSOT và hook guard nhận diện ANTIGRAVITY_SUBAGENT_ID."""
-    from scripts.headless.agent_dispatcher import AgentDispatcher
+def test_hook_guard_attribution(monkeypatch, tmp_path: Path):
+    """Kiểm tra hook guard nhận diện ANTIGRAVITY_SUBAGENT_ID và cảnh báo khi unattributed."""
     from scripts.verify_ownership import run_hook_guard
-
-    dispatcher = AgentDispatcher(BASE_DIR)
-    subteam_prompt = dispatcher.load_subteam_prompt("discovery_team")
-    assert "discovery-squad" in subteam_prompt
-    ba_prompt = dispatcher.load_agent_prompt("@ba")
-    assert "lead-ba" in ba_prompt
 
     # Hook guard với ANTIGRAVITY_SUBAGENT_ID phát hiện ghi chéo vùng
     (tmp_path / "src" / "backend" / "app").mkdir(parents=True)
@@ -1091,47 +821,51 @@ def test_antigravity_workflow_syncs_with_agents_and_router():
                 )
 
 
-def test_model_router_and_dynamic_agent_fallback(monkeypatch):
-    """Kiểm tra cơ chế fallback nextgen_model -> default_model trên ModelRouter và DynamicAgent."""
-    import asyncio
-    from types import SimpleNamespace
+def test_hook_guard_root_config_protection(monkeypatch, tmp_path: Path):
+    """Kiểm tra cảnh báo và chế độ strict cho PROTECTED_ROOT_FILES khi unattributed."""
+    from scripts.verify_ownership import run_hook_guard
 
-    from scripts.headless.core import dynamic_agent as da_mod
-    from scripts.headless.model_router import ModelRouter
-
-    router = ModelRouter()
-    assert router.get_fallback_model("gemini-3.8-pro", "pro") == "gemini-2.5-pro"
-    assert router.get_fallback_model("gemini-3.8-flash", "flash") == "gemini-2.5-flash"
-    assert router.get_fallback_model("gemini-2.5-pro", "pro") is None
-
-    called_models: list[str] = []
-
-    class _FakeModels:
-        def generate_content(self, model: str, contents: str, **kwargs):
-            called_models.append(model)
-            if model == "gemini-3.8-pro":
-                raise RuntimeError("404 model not found")
-            return SimpleNamespace(text="ok-from-fallback", parsed=None)
-
-    class _FakeClient:
-        def __init__(self, api_key: str):
-            self.models = _FakeModels()
-
-    monkeypatch.setattr(da_mod, "HAS_GOOGLE_GENAI", True)
-    monkeypatch.setattr(da_mod, "genai", SimpleNamespace(Client=_FakeClient))
-
-    agent = da_mod.DynamicAgent(
-        name="test-fallback-agent",
-        instruction="Test instruction",
-        api_key="dummy-key",
-        model="gemini-3.8-pro",
-        model_tier="pro",
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+    monkeypatch.delenv("ANTIGRAVITY_SUBAGENT_ID", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_AGENT_ID", raising=False)
+    monkeypatch.delenv("SUBAGENT_ID", raising=False)
+    monkeypatch.delenv("HOOK_STRICT_ROOT_GUARD", raising=False)
+    monkeypatch.setattr(
+        "scripts.verify_ownership.get_git_changed_files",
+        lambda _root: ["pyproject.toml"],
     )
-    resp = asyncio.run(agent.chat("Dự án: FallbackCheck\nXin chào"))
-    assert called_models == ["gemini-3.8-pro", "gemini-2.5-pro"]
-    assert resp.model_used == "gemini-2.5-pro"
-    assert asyncio.run(resp.text()) == "ok-from-fallback"
 
+    res_warn = run_hook_guard(tmp_path)
+    assert res_warn["passed"] is True
+    assert res_warn["root_config_touched"] == ["pyproject.toml"]
+    assert any("[ROOT-CONFIG-GUARD]" in w for w in res_warn["warnings"])
+
+    monkeypatch.setenv("HOOK_STRICT_ROOT_GUARD", "1")
+    res_strict = run_hook_guard(tmp_path)
+    assert res_strict["passed"] is False
+    assert any(
+        v["rule"] == "PROTECTED_ROOT_CONFIG_UNATTRIBUTED"
+        for v in res_strict["violations"]
+    )
+
+
+def test_smoke_test_tier_terminology_sync():
+    """Đảm bảo tài liệu QA/Pipeline đồng bộ chuẩn 8 tầng smoke_test.py và --strict ở Gate 3."""
+    targets = [
+        BASE_DIR / ".agent" / "skills" / "team-pipeline" / "SKILL.md",
+        BASE_DIR / ".agent" / "agents" / "qa-tester.md",
+        BASE_DIR / ".agent" / "skills" / "test_runner_suite" / "SKILL.md",
+    ]
+    for path in targets:
+        content = path.read_text(encoding="utf-8")
+        lowered = content.lower()
+        assert "chuỗi kiểm tra 4 tầng" not in lowered, f"Thuật ngữ cũ 4 tầng trong {path}"
+        assert "8 tầng" in lowered, f"Thiếu chuẩn '8 tầng' trong {path}"
+        assert "--strict" in content, f"Thiếu yêu cầu '--strict' trong {path}"
+
+    wf_text = (BASE_DIR / "antigravity_workflow.yaml").read_text(encoding="utf-8")
+    assert "${feature_name}" not in wf_text
+    assert "${slug}" in wf_text
 
 
 

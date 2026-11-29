@@ -119,14 +119,9 @@ def show_dashboard():
             "Ruff + Contract + Alembic + Pytest + TS",
         )
         table.add_row(
-            'vibe task "<mô tả>"',
-            "Làn chạy cao tốc cho Micro-Tasks & Bugfix",
-            "Tactical Fast-Track Squad (Impact Analysis)",
-        )
-        table.add_row(
-            'vibe new "<tên>"',
-            "Khởi chạy quy trình phát triển dự án mới",
-            "5 Sub-Teams (15 Agents) qua 3 HITL Gates",
+            "vibe doctor",
+            "Kiểm tra sức khỏe môi trường & Gate 3 readiness",
+            "Python / Node / .venv / .env / Docker",
         )
         table.add_row(
             "vibe contract",
@@ -134,9 +129,14 @@ def show_dashboard():
             "AST Cross-Layer Matching (100% snake_case)",
         )
         table.add_row(
-            "vibe heal",
-            "Vá lỗi tự động Heuristic ngoại tuyến (0 Token)",
-            "Secrets, datetime.now, Pydantic v2, CORS",
+            "vibe migrations",
+            "Kiểm tra toàn vẹn đồ thị Alembic Migration",
+            "DAG & Zero Schema Drift",
+        )
+        table.add_row(
+            "vibe agents",
+            "Xác thực toàn bộ 21 Subagent specs (.agent/agents/)",
+            "Antigravity 2.0 Registry Validator",
         )
         table.add_row(
             "vibe fix-env",
@@ -151,7 +151,7 @@ def show_dashboard():
 
         console.print(table)
         console.print(
-            "\n[dim]💡 Mẹo: Bạn cũng có thể dùng `make <target>` hoặc `.\\run.ps1 <command>` trên Windows.[/dim]\n"
+            "\n[dim]💡 Mẹo: Bạn cũng có thể dùng `make <target>` (hoặc `make ci`).[/dim]\n"
         )
     else:
         print(
@@ -164,13 +164,11 @@ def show_dashboard():
             "========================================================================"
         )
         print("  vibe dev              : Khởi chạy toàn bộ hệ thống Fullstack")
+        print("  vibe doctor           : Kiểm tra môi trường & Gate 3 readiness")
         print("  vibe test             : Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)")
-        print(
-            '  vibe task "<mô tả>"   : Kích hoạt Fast-Track Squad cho micro-task/bugfix'
-        )
-        print('  vibe new "<tên>"      : Khởi chạy quy trình 5 Sub-Teams cho dự án mới')
         print("  vibe contract         : Kiểm tra đối chiếu Hợp đồng Dữ liệu Đa tầng")
-        print("  vibe heal             : Tự động vá lỗi Heuristic 0-Token")
+        print("  vibe migrations       : Kiểm tra toàn vẹn Alembic Migration DAG")
+        print("  vibe agents           : Xác thực toàn bộ 21 Subagent specs")
         print("  vibe fix-env          : Sửa lỗi shebang đường dẫn .venv")
         print("  vibe status           : Xem sức khỏe dự án & Checkpoints")
         print(
@@ -189,37 +187,20 @@ def main():
     if command == "dev":
         return run_script("start_dev.py", extra_args)
 
+    elif command in ["doctor", "check-env"]:
+        return run_script("doctor.py", extra_args)
+
     elif command in ["test", "smoke"]:
         return run_script("smoke_test.py", extra_args)
-
-    elif command in ["task", "fast-track", "fix"]:
-        if not extra_args:
-            print(
-                '❌ Vui lòng cung cấp mô tả task. Ví dụ: vibe task "Sửa validation email trong UserService"'
-            )
-            return 1
-        # Nếu truyền chuỗi trực tiếp mà không có flag --task
-        if not any(a.startswith("--task") for a in extra_args):
-            return run_script(
-                "headless/fast_track.py", ["--task", extra_args[0]] + extra_args[1:]
-            )
-        return run_script("headless/fast_track.py", extra_args)
-
-    elif command in ["new", "sdlc", "project"]:
-        if not extra_args:
-            print('❌ Vui lòng cung cấp tên dự án. Ví dụ: vibe new "ECommerce_Portal"')
-            return 1
-        if not any(a.startswith("--project") for a in extra_args):
-            return run_script(
-                "headless/runner.py", ["--project", extra_args[0]] + extra_args[1:]
-            )
-        return run_script("headless/runner.py", extra_args)
 
     elif command in ["contract", "contracts", "verify-contracts"]:
         return run_script("verify_contracts.py", extra_args)
 
-    elif command in ["heal", "auto-heal"]:
-        return run_script("headless/auto_heal_heuristics.py", ["--apply"] + extra_args)
+    elif command in ["migrations", "verify-migrations"]:
+        return run_script("verify_migrations.py", extra_args)
+
+    elif command in ["agents", "agents-check"]:
+        return run_script("register_agents.py", ["--validate"] + extra_args)
 
     elif command in ["fix-env", "fix_venv"]:
         return run_script("fix_venv.py", extra_args)

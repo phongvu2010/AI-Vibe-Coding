@@ -1,19 +1,15 @@
 #!/usr/bin/env node
 /**
  * Frontend End-to-End (E2E) Test Suite for AI-Vibe-Coding (`src/frontend/scripts/run_e2e_tests.cjs`).
- * Validates complete User Journeys, State Transitions & API contracts against the backend:
- *   1. [E2E-01] Health & Connectivity Check
- *   2. [E2E-02] User Registration (Happy Path & Schema Validation)
- *   3. [E2E-03] Authentication & JWT Bearer Header Injection
- *   4. [E2E-04] Catalog Browsing & Schema Integrity Check
- *   5. [E2E-05] Order / Booking Creation (Happy Path HTTP 201)
- *   6. [E2E-06] Business Rule Guard (Capacity Limit BR-01 Verification)
- *   7. [E2E-07] Order History & Store State Synchronization
  *
- * Supports both Live HTTP Backend Mode (http://127.0.0.1:8000/api/v1) and High-Fidelity Contract Simulation (Sandbox/CI).
+ * Domain-agnostic + Pluggable E2E Runner:
+ *   1. Validates core starter skeleton contracts (/health, /api/v1/users) in --strict (Live HTTP)
+ *      or --offline (ContractSimulationEngine) mode.
+ *   2. Automatically discovers and executes feature-specific E2E modules in:
+ *      `src/frontend/scripts/e2e/*.e2e.cjs`
  *
  * Usage:
- *   node src/frontend/scripts/run_e2e_tests.cjs
+ *   node src/frontend/scripts/run_e2e_tests.cjs [--offline|--strict]
  *   npm --prefix src/frontend run test:e2e
  *   make test-e2e
  */
@@ -21,12 +17,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://127.0.0.1:8000/api/v1';
+const ROOT_URL = (process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://127.0.0.1:8000').replace(/\/api\/v1\/?$/, '');
+const API_V1_URL = `${ROOT_URL}/api/v1`;
 
 let totalScenarios = 0;
 let passedScenarios = 0;
 let failedScenarios = 0;
-const results = [];
 
 function assert(condition, message) {
   if (!condition) {
@@ -43,126 +39,75 @@ async function runScenario(id, title, testFn) {
     const elapsed = Date.now() - startTime;
     passedScenarios++;
     console.log(`\x1b[32mPASSED\x1b[0m (${elapsed}ms)`);
-    results.push({ id, title, status: 'PASSED', duration: elapsed });
   } catch (err) {
     const elapsed = Date.now() - startTime;
     failedScenarios++;
     console.log(`\x1b[31mFAILED\x1b[0m (${elapsed}ms)`);
     console.error(`    \x1b[31mError:\x1b[0m ${err.message}`);
-    results.push({ id, title, status: 'FAILED', duration: elapsed, error: err.message });
   }
+}
+
+function isSnakeCase(key) {
+  return /^[a-z0-9]+(_[a-z0-9]+)*$/.test(key);
 }
 
 // In-Memory Contract & State Engine for Sandbox / Offline E2E execution
 class ContractSimulationEngine {
   constructor() {
-    this.users = new Map();
-    this.catalog = [
-      { id: 'item_001', name: 'Phụ tùng & Dịch vụ Sửa chữa Tiêu chuẩn', price: 150000.0, stock_quantity: 50, is_active: true },
-      { id: 'item_002', name: 'Gói Chăm sóc & Bảo dưỡng Định kỳ Cao cấp', price: 350000.0, stock_quantity: 20, is_active: true },
-      { id: 'item_003', name: 'Dịch vụ Kiểm tra & Thay dầu Động cơ', price: 90000.0, stock_quantity: 100, is_active: true },
-    ];
-    this.orders = [];
-    this.maxSlotCapacity = 3;
+    this.users = [];
   }
 
   async healthCheck() {
-    return { status: 200, data: { status: 'healthy', version: '1.0.0', service: 'AI-Vibe-Coding API' } };
+    return { status: 200, data: { status: 'healthy' } };
   }
 
-  async register(phone, fullName, password) {
-    if (this.users.has(phone)) {
-      return { status: 409, data: { detail: 'Số điện thoại hoặc email đã tồn tại' } };
+  async createUser(payload) {
+    if (this.users.some(u => u.email === payload.email)) {
+      return { status: 409, data: { detail: 'Email already registered' } };
     }
-    const user = { phone, fullName, role: 'CUSTOMER' };
-    this.users.set(phone, { ...user, password });
-    const token = `jwt_mock_token_${Buffer.from(phone).toString('base64')}_${Date.now()}`;
-    return {
-      status: 201,
-      data: {
-        access_token: token,
-        token_type: 'bearer',
-        role: 'CUSTOMER',
-        phone_number: phone
-      }
+    const now = new Date().toISOString();
+    const user = {
+      id: `00000000-0000-4000-8000-${String(this.users.length + 1).padStart(12, '0')}`,
+      email: payload.email,
+      full_name: payload.full_name,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
     };
+    this.users.push(user);
+    return { status: 201, data: user };
   }
 
-  async login(phone, password) {
-    const user = this.users.get(phone);
-    if (!user || user.password !== password) {
-      return { status: 401, data: { detail: 'Thông tin đăng nhập không chính xác' } };
-    }
-    const token = `jwt_mock_token_${Buffer.from(phone).toString('base64')}_${Date.now()}`;
-    return {
-      status: 200,
-      data: {
-        access_token: token,
-        token_type: 'bearer',
-        role: user.role,
-        phone_number: phone
-      }
-    };
+  async listUsers() {
+    return { status: 200, data: [...this.users] };
   }
 
-  async getCatalog() {
-    return { status: 200, data: this.catalog };
-  }
-
-  async createOrder(token, itemId, scheduledTime, notes) {
-    if (!token || (!token.startsWith('jwt_mock_token_') && !token.startsWith('Bearer '))) {
-      return { status: 401, data: { detail: 'Chưa đăng nhập hoặc token không hợp lệ' } };
+  async getUserById(userId) {
+    const user = this.users.find(u => u.id === userId);
+    if (!user) {
+      return { status: 404, data: { detail: 'User not found' } };
     }
-
-    const item = this.catalog.find(c => c.id === itemId);
-    if (!item) {
-      return { status: 404, data: { detail: 'Mặt hàng không tồn tại' } };
-    }
-
-    // Capacity limit check per scheduled slot (Business Rule BR-01)
-    const existingCount = this.orders.filter(o => o.scheduled_time === scheduledTime).length;
-    if (existingCount >= this.maxSlotCapacity) {
-      return {
-        status: 400,
-        data: { detail: `Khung giờ ${scheduledTime} đã đạt giới hạn tối đa ${this.maxSlotCapacity} đơn. Vui lòng chọn khung giờ khác.` }
-      };
-    }
-
-    const orderId = `ORD_${Date.now().toString(36).toUpperCase()}_${this.orders.length + 1}`;
-    const newOrder = {
-      id: orderId,
-      item_id: itemId,
-      scheduled_time: scheduledTime,
-      status: 'CONFIRMED',
-      total_amount: item.price,
-      notes: notes || '',
-      created_at: new Date().toISOString()
-    };
-    this.orders.push(newOrder);
-    return { status: 201, data: newOrder };
-  }
-
-  async getOrders(token) {
-    if (!token) {
-      return { status: 401, data: { detail: 'Unauthorized' } };
-    }
-    return { status: 200, data: [...this.orders] };
+    return { status: 200, data: user };
   }
 }
 
-// Client HTTP / Bridge Adapter
 class E2EClientAdapter {
-  constructor() {
+  constructor({ strictMode, offlineMode }) {
+    this.strictMode = strictMode;
+    this.offlineMode = offlineMode;
     this.liveMode = false;
     this.contractEngine = new ContractSimulationEngine();
-    this.authToken = null;
   }
 
   async detectMode() {
+    if (this.offlineMode) {
+      this.liveMode = false;
+      return;
+    }
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1200);
-      const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal });
+      const timeoutId = setTimeout(() => controller.abort(), 1500);
+      const res = await fetch(`${ROOT_URL}/health`, { signal: controller.signal });
       clearTimeout(timeoutId);
       if (res.ok) {
         this.liveMode = true;
@@ -170,195 +115,167 @@ class E2EClientAdapter {
     } catch {
       this.liveMode = false;
     }
+    if (this.strictMode && !this.liveMode) {
+      throw new Error(`Strict E2E mode requires live backend at ${ROOT_URL}/health`);
+    }
   }
 
-  setToken(token) {
-    this.authToken = token;
+  async request(url, options = {}) {
+    const res = await fetch(url, options);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    return { status: res.status, data };
   }
 
   async healthCheck() {
     if (this.liveMode) {
-      const res = await fetch(`${API_BASE_URL}/health`);
-      const data = await res.json();
-      return { status: res.status, data };
+      return this.request(`${ROOT_URL}/health`);
     }
     return this.contractEngine.healthCheck();
   }
 
-  async register(phone, fullName, password) {
+  async createUser(payload) {
     if (this.liveMode) {
-      const res = await fetch(`${API_BASE_URL}/auth/register`, {
+      return this.request(`${API_V1_URL}/users/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: phone, full_name: fullName, password })
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      return { status: res.status, data };
     }
-    return this.contractEngine.register(phone, fullName, password);
+    return this.contractEngine.createUser(payload);
   }
 
-  async login(phone, password) {
+  async listUsers() {
     if (this.liveMode) {
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: phone, password })
-      });
-      const data = await res.json();
-      return { status: res.status, data };
+      return this.request(`${API_V1_URL}/users/`);
     }
-    return this.contractEngine.login(phone, password);
+    return this.contractEngine.listUsers();
   }
 
-  async getCatalog() {
+  async getUserById(userId) {
     if (this.liveMode) {
-      const headers = this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {};
-      const res = await fetch(`${API_BASE_URL}/catalog`, { headers });
-      const data = await res.json();
-      return { status: res.status, data };
+      return this.request(`${API_V1_URL}/users/${userId}`);
     }
-    return this.contractEngine.getCatalog();
-  }
-
-  async createOrder(itemId, scheduledTime, notes) {
-    if (this.liveMode) {
-      const headers = { 'Content-Type': 'application/json' };
-      if (this.authToken) headers['Authorization'] = `Bearer ${this.authToken}`;
-      const res = await fetch(`${API_BASE_URL}/orders`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ item_id: itemId, scheduled_time: scheduledTime, notes })
-      });
-      const data = await res.json();
-      return { status: res.status, data };
-    }
-    return this.contractEngine.createOrder(this.authToken, itemId, scheduledTime, notes);
-  }
-
-  async getOrders() {
-    if (this.liveMode) {
-      const headers = this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {};
-      const res = await fetch(`${API_BASE_URL}/orders`, { headers });
-      const data = await res.json();
-      return { status: res.status, data };
-    }
-    return this.contractEngine.getOrders(this.authToken);
+    return this.contractEngine.getUserById(userId);
   }
 }
 
-async function main() {
-  console.log(`\n========================================================================`);
-  console.log(`  🌐 AI-VIBE-CODING — FRONTEND HEADLESS USER JOURNEY & E2E SUITE`);
-  console.log(`  Target: 7 User Journeys, State Transitions & API Contracts`);
-  console.log(`========================================================================`);
+async function runCoreSkeletonSuite(client) {
+  const uniqueEmail = `e2e_${Date.now()}@vibe.local`;
+  let createdUser = null;
 
-  const isStrict = process.argv.includes('--strict') || process.env.E2E_STRICT === 'true';
-  const isOffline = process.argv.includes('--offline') || process.env.E2E_OFFLINE === 'true';
-
-  const client = new E2EClientAdapter();
-  if (!isOffline) {
-    await client.detectMode();
-  }
-
-  if (isStrict && !client.liveMode) {
-    console.error(`\x1b[31m  ❌ [STRICT E2E FAILED] Live backend server at ${API_BASE_URL} is unreachable.\x1b[0m`);
-    console.error(`\x1b[31m     Simulation fallback (ContractSimulationEngine) is disabled in --strict mode.\x1b[0m\n`);
-    process.exit(1);
-  }
-
-  const modeLabel = client.liveMode
-    ? `\x1b[32mTarget Server Live HTTP (${API_BASE_URL})\x1b[0m`
-    : `\x1b[36mHigh-Fidelity Contract Engine (Offline/Sandbox Simulation)\x1b[0m`;
-  console.log(`  Execution Mode: ${modeLabel}\n`);
-
-  // Shared test context
-  const testPhone = `09${Math.floor(10000000 + Math.random() * 90000000)}`;
-  const testPassword = 'Password123!';
-  const testSlotTime = `2026-10-25T${String(Math.floor(8 + Math.random() * 8)).padStart(2, '0')}:00:00Z`;
-  let catalogItem = null;
-  let createdOrderId = null;
-
-  // Scenario 1: Health Check
   await runScenario('E2E-01', 'Health & Connectivity Handshake', async () => {
     const res = await client.healthCheck();
-    assert(res.status === 200, `Expected status 200, got ${res.status}`);
-    assert(res.data && (res.data.status === 'healthy' || res.data.status === 'ok'), 'Expected status to be "healthy"');
+    assert(res.status === 200, `Expected 200, got ${res.status}`);
+    assert(res.data && res.data.status === 'healthy', `Expected healthy status, got ${JSON.stringify(res.data)}`);
   });
 
-  // Scenario 2: User Registration
-  await runScenario('E2E-02', 'User Registration Journey (US-01 Happy Path)', async () => {
-    const res = await client.register(testPhone, 'Nguyễn Văn Vibe', testPassword);
-    assert(res.status === 201, `Registration expected 201, got ${res.status}`);
-    assert(res.data.access_token, 'Response must include access_token');
-    assert(res.data.role === 'CUSTOMER', `Expected role CUSTOMER, got ${res.data.role}`);
-  });
-
-  // Scenario 3: Login & Token Injection
-  await runScenario('E2E-03', 'Authentication & JWT Bearer Header Injection', async () => {
-    const res = await client.login(testPhone, testPassword);
-    assert(res.status === 200, `Login expected 200, got ${res.status}`);
-    assert(res.data.access_token, 'Access token is required');
-    client.setToken(res.data.access_token);
-  });
-
-  // Scenario 4: Catalog Browsing & Schema Integrity
-  await runScenario('E2E-04', 'Catalog Browsing & Schema Integrity Check', async () => {
-    const res = await client.getCatalog();
-    assert(res.status === 200, `Catalog expected 200, got ${res.status}`);
-    assert(Array.isArray(res.data), 'Catalog response must be an array');
-    assert(res.data.length > 0, 'Catalog must contain at least 1 item');
-    catalogItem = res.data[0];
-    assert(catalogItem.id, 'Catalog item must have id');
-    assert(catalogItem.price > 0, 'Catalog item price must be > 0');
-    assert(catalogItem.name, 'Catalog item must have name');
-  });
-
-  // Scenario 5: Order / Booking Creation
-  await runScenario('E2E-05', 'Order Booking Creation Flow (US-02 Happy Path)', async () => {
-    assert(catalogItem, 'Requires catalog item from E2E-04');
-    const res = await client.createOrder(catalogItem.id, testSlotTime, 'Ghi chú kiểm thử E2E Vibe Coding');
-    assert(res.status === 201, `Order creation expected 201, got ${res.status}`);
-    assert(res.data.id, 'Created order must have an id');
-    assert(res.data.status === 'CONFIRMED', `Expected CONFIRMED status, got ${res.data.status}`);
-    createdOrderId = res.data.id;
-  });
-
-  // Scenario 6: Business Rule BR-01 Capacity Exhaustion
-  await runScenario('E2E-06', 'Business Rule BR-01 Capacity Exhaustion Guard', async () => {
-    assert(catalogItem, 'Requires catalog item');
-    const maxCapacity = 3;
-    for (let i = 0; i < maxCapacity; i++) {
-      await client.createOrder(catalogItem.id, testSlotTime, `Saturating slot ${i}`);
+  await runScenario('E2E-02', 'User Creation & Cross-Layer snake_case Contract', async () => {
+    const res = await client.createUser({
+      email: uniqueEmail,
+      full_name: 'E2E Test User',
+      password: 'SecurePassword123!',
+    });
+    assert(res.status === 201, `Expected 201, got ${res.status}: ${JSON.stringify(res.data)}`);
+    createdUser = res.data;
+    const requiredKeys = ['id', 'email', 'full_name', 'is_active', 'created_at', 'updated_at'];
+    for (const key of requiredKeys) {
+      assert(Object.prototype.hasOwnProperty.call(createdUser, key), `Missing contract field '${key}'`);
     }
-    const overflowRes = await client.createOrder(catalogItem.id, testSlotTime, 'Cố tình đặt vượt giới hạn');
-    assert(overflowRes.status === 400, `Expected 400 Bad Request on slot overflow, got ${overflowRes.status}`);
+    for (const key of Object.keys(createdUser)) {
+      assert(isSnakeCase(key), `Contract violation: field '${key}' is not snake_case`);
+    }
+    assert(!Object.prototype.hasOwnProperty.call(createdUser, 'hashed_password'), 'Security leak: hashed_password exposed');
+  });
+
+  await runScenario('E2E-03', 'Duplicate Email Guard & Standard Error Schema', async () => {
+    const res = await client.createUser({
+      email: uniqueEmail,
+      full_name: 'Duplicate User',
+      password: 'SecurePassword123!',
+    });
+    assert(res.status === 409 || res.status === 400, `Expected 409/400 on duplicate email, got ${res.status}`);
+    assert(res.data && typeof res.data.detail === 'string', `Expected {"detail": "..."} error schema, got ${JSON.stringify(res.data)}`);
+  });
+
+  await runScenario('E2E-04', 'User Listing & Persistence Verification', async () => {
+    const res = await client.listUsers();
+    assert(res.status === 200, `Expected 200, got ${res.status}`);
+    assert(Array.isArray(res.data), 'Users response must be an array');
     assert(
-      overflowRes.data && overflowRes.data.detail &&
-      (overflowRes.data.detail.includes('giới hạn') || overflowRes.data.detail.includes('tối đa')),
-      `Expected capacity limit error message, got: ${JSON.stringify(overflowRes.data)}`
+      createdUser && res.data.some(u => u.id === createdUser.id || u.email === uniqueEmail),
+      'Created user must appear in GET /api/v1/users/'
     );
   });
 
-  // Scenario 7: Order History & State Reconciliation
-  await runScenario('E2E-07', 'Order History & Store State Reconciliation', async () => {
-    const res = await client.getOrders();
-    assert(res.status === 200, `Get orders expected 200, got ${res.status}`);
-    assert(Array.isArray(res.data), 'Orders must be an array');
-    const found = res.data.some(o => o.id === createdOrderId || o.scheduled_time === testSlotTime);
-    assert(found, `Newly created order ${createdOrderId} must be present in order history`);
+  await runScenario('E2E-05', 'User Detail & 404 Not Found Guard', async () => {
+    assert(createdUser, 'Requires createdUser from E2E-02');
+    const foundRes = await client.getUserById(createdUser.id);
+    assert(foundRes.status === 200, `Expected 200 for existing user, got ${foundRes.status}`);
+    assert(foundRes.data.id === createdUser.id, 'Returned user ID mismatch');
+
+    const missingRes = await client.getUserById('00000000-0000-4000-8000-999999999999');
+    assert(missingRes.status === 404, `Expected 404 for missing user, got ${missingRes.status}`);
+    assert(missingRes.data && typeof missingRes.data.detail === 'string', 'Expected standard {"detail": "..."} on 404');
   });
+}
+
+async function runFeaturePlugins(client) {
+  const e2eDir = path.join(__dirname, 'e2e');
+  if (!fs.existsSync(e2eDir)) {
+    return 0;
+  }
+  const files = fs.readdirSync(e2eDir).filter(f => f.endsWith('.e2e.cjs')).sort();
+  for (const file of files) {
+    const fullPath = path.join(e2eDir, file);
+    const plugin = require(fullPath);
+    if (typeof plugin === 'function') {
+      await plugin({
+        rootUrl: ROOT_URL,
+        apiBaseUrl: API_V1_URL,
+        liveMode: client.liveMode,
+        runScenario,
+        assert,
+      });
+    } else if (plugin && typeof plugin.runFeatureE2E === 'function') {
+      await plugin.runFeatureE2E({
+        rootUrl: ROOT_URL,
+        apiBaseUrl: API_V1_URL,
+        liveMode: client.liveMode,
+        runScenario,
+        assert,
+      });
+    }
+  }
+  return files.length;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const strictMode = args.includes('--strict');
+  const offlineMode = args.includes('--offline');
+
+  const client = new E2EClientAdapter({ strictMode, offlineMode });
+  await client.detectMode();
+
+  console.log(`\n========================================================================`);
+  console.log(`  🌐 AI-VIBE-CODING — FRONTEND HEADLESS E2E & CONTRACT SUITE`);
+  console.log(`  Mode: ${client.liveMode ? `Live HTTP Backend (${API_V1_URL})` : 'Offline Contract Simulation (Sandbox)'}`);
+  console.log(`========================================================================\n`);
+
+  await runCoreSkeletonSuite(client);
+  const pluginCount = await runFeaturePlugins(client);
 
   console.log(`\n------------------------------------------------------------------------`);
-  console.log(`  E2E Test Suites: 1 passed, 1 total`);
+  console.log(`  Feature E2E Plugins Loaded: ${pluginCount}`);
   console.log(`  Scenarios:      ${passedScenarios} passed, ${failedScenarios} failed, ${totalScenarios} total`);
   console.log(`========================================================================\n`);
 
-  if (failedScenarios > 0) {
-    process.exit(1);
-  } else {
-    process.exit(0);
-  }
+  process.exit(failedScenarios > 0 ? 1 : 0);
 }
 
 main().catch(err => {

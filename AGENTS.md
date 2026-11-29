@@ -8,10 +8,9 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
 1. **Tri-Tier Execution**:
    - **Enterprise (15 Agents / 3 Gates)**: Dự án mới hoặc phân hệ lớn (`discovery` $\to$ `architecture` $\to$ `engineering` $\to$ `qa` $\to$ `release`).
    - **Lean Matrix (7 Agents)**: Tính năng vừa; Tech Lead điều phối trực tiếp `lead-ba`, `tech-planner`, `db-dev`, `frontend-dev`, `backend-dev`, `qa-tester`, `code-reviewer` trên `src/`.
-   - **Tactical Fast-Track**: Micro-tasks / bugfix qua `@fast-track-squad` (`make task TASK="..."`), bỏ qua Gate 1 & 2.
-2. **Target Workspace Dual Mode**:
-   - **In-Place (`src/`) — Mặc định**: `src/db/`, `src/backend/`, `src/frontend/`, `src/mobile/`.
-   - **Greenfield (`workspaces/output_project/`)**: Sinh dự án độc lập từ Brief (`make dev-orchestrator` / `make new-project`), artifacts lưu tại `workspaces/artifacts/`.
+   - **Tactical Fast-Track**: Micro-tasks / bugfix qua `@fast-track-squad`, bỏ qua Gate 1 & 2.
+2. **Target Workspace (`src/` In-Place)**:
+   - Toàn bộ mã nguồn phát triển trực tiếp trên `src/db/`, `src/backend/`, `src/frontend/`, `src/mobile/`, và hồ sơ kỹ thuật lưu tại `docs/specs/<slug>/`.
 
 ---
 
@@ -53,8 +52,9 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
 
 ## 4. Dispatch, Wave Handshake & Self-Healing Protocol
 1. **Triệu hồi Subagent, Topology & Registry**:
-   - **Flat Matrix (Khuyến nghị mặc định)**: Tech Lead gọi trực tiếp từng specialist subagent (`lead-ba`, `tech-planner`, `db-dev`, `frontend-dev`, `backend-dev`, `qa-tester`, `code-reviewer`, `release-engineer`...) qua `invoke_subagent` để giữ phẳng cây điều phối và kiểm soát tập trung `SQUAD_REGISTRY`.
-   - **Hierarchical Squads (Enterprise)**: Tech Lead có thể ủy quyền theo cụm qua 5 `*-squad` orchestrators (`discovery-squad`, `architecture-squad`, `dev-squad`, `qa-squad`, `release-squad` — đều đã cấp quyền `invoke_subagent`, `send_message`, `manage_subagents`).
+   - **Flat Matrix (Mặc định cho IDE & Remote Agents)**: Tech Lead gọi trực tiếp từng specialist subagent (`lead-ba`, `tech-planner`, `db-dev`, `frontend-dev`, `backend-dev`, `qa-tester`, `code-reviewer`, `release-engineer`...) hoặc `fast-track-squad` qua `invoke_subagent` để giữ phẳng cây điều phối và kiểm soát tập trung `SQUAD_REGISTRY`.
+   - **Hierarchical Squads (Tùy chọn cho Enterprise quy mô lớn)**: Chỉ dùng 5 `*-squad` orchestrators (`discovery-squad`, `architecture-squad`, `dev-squad`, `qa-squad`, `release-squad`) khi cần ủy quyền trọn cụm; mặc định ưu tiên Flat Matrix để tối giản độ trễ và giữ ngữ cảnh phẳng.
+   - **Model Routing**: Frontmatter `model:` trong `.agent/agents/*.md` dùng alias native (`pro`, `flash`, `flash_lite`, `inherit`) khớp SSOT `config/model_router.yaml`; `active_generation` chỉ áp dụng cho SDK/Router tooling ngoài.
    - Kiểm tra đồng bộ toàn bộ specs bằng `python3 scripts/register_agents.py --validate`.
    - Lưu `conversationId` vào `SQUAD_REGISTRY`. Khi sửa lỗi hoặc review fixes, **bắt buộc dùng `send_message(Recipient=conv_id, Message=...)`** để bảo toàn ngữ cảnh.
    - Kết thúc phase/feature gọi `manage_subagents(Action="kill_all")`.

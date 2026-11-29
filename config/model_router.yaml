@@ -2,6 +2,11 @@
 # CẤU HÌNH PHÂN BỔ MÔ HÌNH AI & TỐI ƯU CHI PHÍ TOKEN (MODEL ALLOCATION MATRIX)
 # Hệ thống AI-Vibe-Coding (Google Antigravity 2.0 & Gemini API)
 # Single Source of Truth (SSOT): PHẦN 2 (`agents_allocation`).
+# Lưu ý:
+# - `.agent/agents/*.md` sử dụng tier alias (`pro`, `flash`, `flash_lite`, `inherit`)
+#   để Antigravity 2.0 IDE / Remote Agents điều phối native.
+# - `active_generation` & `tiers.*.nextgen_model` dùng cho các script/SDK định tuyến
+#   ngoài hoặc khi cấu hình model cụ thể qua biến môi trường.
 # ==============================================================================
 
 # Chọn thế hệ model mặc định: "default" (2.5) hoặc "nextgen" (3.8)
