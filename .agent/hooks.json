@@ -5,7 +5,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"injectSteps\\\":[{\\\"ephemeralMessage\\\":\\\"[VIBE CODING GUARDRAILS] Adhere to Clean Architecture 5 layers (models->schemas->repos->services->routers), strict snake_case across all layers, Zero Hardcoded Secrets, and 5 UI states (loading, empty, error, success, default).\\\"}]}))\"'",
+        "command": "python scripts/hook_dispatcher.py --action guardrails-reminder",
         "timeout": 5
       }
     ]
@@ -15,21 +15,21 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"injectSteps\\\":[{\\\"ephemeralMessage\\\":\\\"[CHECKPOINT REMINDER] Remember to run make sync or python3 scripts/sync_state.py after source code modifications to persist updates into SDLC SQLite checkpoints.\\\"}]}))\"'",
+        "command": "python scripts/hook_dispatcher.py --action checkpoint-reminder",
         "timeout": 5
       }
     ]
   },
   "post-tool-audit": {
     "enabled": true,
-    "description": "Fast (<50ms) deterministic PostToolUse guard checking src/ tree partitioning and sensitive file exposure on write/edit. Note: per-agent boundary checks also run explicitly via verify_ownership.py --agent <id> at Wave Handshake Gate.",
+    "description": "Fast (<50ms) cross-platform deterministic PostToolUse guard checking src/ tree partitioning and sensitive file exposure on write/edit.",
     "PostToolUse": [
       {
         "matcher": "write_file|edit_file",
         "hooks": [
           {
             "type": "command",
-            "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" scripts/verify_ownership.py --hook-guard'",
+            "command": "python scripts/hook_dispatcher.py --action post-tool-audit",
             "timeout": 5
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh -c 'PY=.venv/bin/python; [ -x \"$PY\" ] || PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python3; exec \"$PY\" -c \"import json; print(json.dumps({\\\"audit\\\":\\\"Command executed. State synchronizer and audit trail active.\\\"}))\"'",
+            "command": "python scripts/hook_dispatcher.py --action post-command-audit",
             "timeout": 5
           }
         ]

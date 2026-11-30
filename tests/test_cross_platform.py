@@ -134,3 +134,17 @@ def test_unified_vibe_cli_cross_platform():
     content = vibe_py.read_text(encoding="utf-8")
     for cmd in ("doctor", "smoke", "contracts", "migrations", "agents"):
         assert cmd in content, f"vibe.py thiếu lệnh {cmd}"
+
+
+def test_hook_dispatcher_cross_platform():
+    """Kiểm tra hook_dispatcher.py thực thi mượt mà trên mọi OS không phụ thuộc sh."""
+    from scripts import hook_dispatcher
+
+    # Kiểm tra các actions trả về exit code 0
+    assert hook_dispatcher.dispatch_guardrails_reminder() == 0
+    assert hook_dispatcher.dispatch_checkpoint_reminder() == 0
+    assert hook_dispatcher.dispatch_post_command_audit() == 0
+    # post_tool_audit kiểm tra trên repo
+    res_code = hook_dispatcher.dispatch_post_tool_audit()
+    assert res_code in (0, 1)
+

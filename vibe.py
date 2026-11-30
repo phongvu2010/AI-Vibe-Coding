@@ -7,15 +7,20 @@ Cách sử dụng:
     vibe                  : Mở bảng điều khiển tổng quan và trợ giúp trực quan
     vibe dev              : Khởi động hệ thống phát triển Fullstack (FastAPI + Web)
     vibe test             : Kích hoạt toàn diện Bộ kiểm thử tự động 5 tầng (Smoke Test)
-    vibe task "<mô tả>"  : Kích hoạt Tactical Fast-Track Squad xử lý micro-task / bugfix
-    vibe new "<dự án>"   : Kích hoạt Chu trình 5 Sub-Teams phát triển dự án mới (SDLC)
+    vibe task / fast-track: Kiểm tra nhanh cho Tactical Fast-Track Squad (Contracts + Test)
+    vibe doctor           : Kiểm tra sức khỏe môi trường & Gate 3 readiness
     vibe contract         : Kiểm tra và đối chiếu đồng bộ Hợp đồng Dữ liệu Đa tầng (AST)
-    vibe heal             : Vá lỗi tự động ngoại tuyến theo luật Heuristics (0 Token)
+    vibe migrations       : Kiểm tra toàn vẹn đồ thị Alembic Migration DAG
+    vibe agents           : Xác thực toàn bộ 21 Subagent specs (.agent/agents/)
     vibe fix-env          : Sửa lỗi shebang đường dẫn môi trường ảo .venv
     vibe status           : Kiểm tra trạng thái sức khỏe, Checkpoint và Model Routing
+    vibe checkpoint       : Quản lý lưu, xem hoặc khôi phục Checkpoint SDLC
+    vibe resume           : Xem vị trí dừng và hướng dẫn tiếp tục phiên làm việc
+    vibe ts-check         : Thẩm định tĩnh TypeScript Air-Gapped (Zero any)
+    vibe telemetry        : Báo cáo chi phí token & tỷ lệ tiết kiệm theo Model Tiers
+    vibe release          : Đóng gói bản phát hành (.zip, checksum, UAT, Manual)
 """
 
-import argparse
 import os
 import platform
 import subprocess
@@ -41,7 +46,6 @@ SCRIPTS_DIR = ROOT_DIR / "scripts"
 
 try:
     from rich.console import Console
-    from rich.panel import Panel
     from rich.table import Table
 
     console = Console()
@@ -89,12 +93,12 @@ def show_dashboard():
     """Hiển thị Dashboard chỉ huy trực quan."""
     if HAS_RICH:
         banner = """[bold cyan]
-   █████╗ ██╗      ██╗   ██╗██╗██████╗ ███████╗     ██████╗ ██████╗ ██████╗ ██╗███╗   ██╗ ██████╗ 
-  ██╔══██╗██║      ██║   ██║██║██╔══██╗██╔════╝    ██╔════╝██╔═══██╗██╔══██╗██║████╗  ██║██╔════╝ 
+   █████╗ ██╗      ██╗   ██╗██╗██████╗ ███████╗     ██████╗ ██████╗ ██████╗ ██╗███╗   ██╗ ██████╗
+  ██╔══██╗██║      ██║   ██║██║██╔══██╗██╔════╝    ██╔════╝██╔═══██╗██╔══██╗██║████╗  ██║██╔════╝
   ███████║██║█████╗██║   ██║██║██████╔╝█████╗      ██║     ██║   ██║██║  ██║██║██╔██╗ ██║██║  ███╗
   ██╔══██║██║╚════╝╚██╗ ██╔╝██║██╔══██╗██╔══╝      ██║     ██║   ██║██║  ██║██║██║╚██╗██║██║   ██║
   ██║  ██║██║       ╚████╔╝ ██║██████╔╝███████╗    ╚██████╗╚██████╔╝██████╔╝██║██║ ╚████║╚██████╔╝
-  ╚═╝  ╚═╝╚═╝        ╚═══╝  ╚═╝╚═════╝ ╚══════╝     ╚═════╝ ╚═════╝ ╚═════╝ ╚═╝╚═╝  ╚═══╝ ╚═════╝ 
+  ╚═╝  ╚═╝╚═╝        ╚═══╝  ╚═╝╚═════╝ ╚══════╝     ╚═════╝ ╚═════╝ ╚═════╝ ╚═╝╚═╝  ╚═══╝ ╚═════╝
         [/bold cyan]
         [bold green]Hệ Thống Công Ty Phần Mềm AI Toàn Năng trên Nền Tảng Antigravity 2.0[/bold green]
         """
@@ -117,6 +121,11 @@ def show_dashboard():
             "vibe test",
             "Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)",
             "Ruff + Contract + Alembic + Pytest + TS",
+        )
+        table.add_row(
+            "vibe task / fast-track",
+            "Kiểm tra nhanh cho Tactical Fast-Track Squad",
+            "Contracts + Linter + Pytest",
         )
         table.add_row(
             "vibe doctor",
@@ -144,6 +153,26 @@ def show_dashboard():
             "Cross-Platform Relocation Fixer",
         )
         table.add_row(
+            "vibe resume",
+            "Xem hướng dẫn tiếp tục phiên làm việc & mẹo quản lý context",
+            "SDLC Session Resume & Playbook",
+        )
+        table.add_row(
+            "vibe checkpoint",
+            "Quản lý lưu, xem hoặc khôi phục Checkpoint SDLC",
+            "Phase Checkpoints & Code Snapshots",
+        )
+        table.add_row(
+            "vibe ts-check",
+            "Thẩm định tĩnh TypeScript Air-Gapped (Zero any, imports)",
+            "Offline Static TS & Contract Validator",
+        )
+        table.add_row(
+            "vibe telemetry",
+            "Báo cáo chi phí token & tỷ lệ tiết kiệm theo Model Tiers",
+            "Token Economics & Cost Optimizer",
+        )
+        table.add_row(
             "vibe status",
             "Xem sức khỏe dự án, Checkpoints & Model Tiers",
             "State Synchronizer & Verification Trail",
@@ -166,10 +195,14 @@ def show_dashboard():
         print("  vibe dev              : Khởi chạy toàn bộ hệ thống Fullstack")
         print("  vibe doctor           : Kiểm tra môi trường & Gate 3 readiness")
         print("  vibe test             : Kiểm thử tự động 5 tầng 1-chạm (Smoke Test)")
+        print("  vibe task             : Kiểm tra nhanh cho Fast-Track Squad (Contracts + Test)")
         print("  vibe contract         : Kiểm tra đối chiếu Hợp đồng Dữ liệu Đa tầng")
         print("  vibe migrations       : Kiểm tra toàn vẹn Alembic Migration DAG")
         print("  vibe agents           : Xác thực toàn bộ 21 Subagent specs")
         print("  vibe fix-env          : Sửa lỗi shebang đường dẫn .venv")
+        print("  vibe resume           : Hướng dẫn tiếp tục phiên làm việc & Context Hygiene")
+        print("  vibe checkpoint       : Quản lý lưu/khôi phục Checkpoints SDLC")
+        print("  vibe ts-check         : Thẩm định tĩnh TypeScript Air-Gapped (Zero any)")
         print("  vibe status           : Xem sức khỏe dự án & Checkpoints")
         print(
             "========================================================================\n"
@@ -186,6 +219,13 @@ def main():
 
     if command == "dev":
         return run_script("start_dev.py", extra_args)
+
+    elif command in ["task", "fast-track"]:
+        print("⚡ [FAST-TRACK] Đang kiểm tra nhanh cú pháp, hợp đồng dữ liệu và bộ test...")
+        ret = run_script("verify_contracts.py")
+        if ret != 0:
+            return ret
+        return run_script("smoke_test.py", extra_args)
 
     elif command in ["doctor", "check-env"]:
         return run_script("doctor.py", extra_args)
@@ -213,6 +253,18 @@ def main():
 
     elif command in ["bundle", "release"]:
         return run_script("bundle_release.py", extra_args)
+
+    elif command in ["resume"]:
+        return run_script("checkpoint.py", ["resume"] + extra_args)
+
+    elif command in ["checkpoint", "checkpoints"]:
+        return run_script("checkpoint.py", extra_args)
+
+    elif command in ["ts-check", "ts", "typecheck-offline"]:
+        return run_script("verify_typescript_offline.py", extra_args)
+
+    elif command in ["telemetry", "cost", "tokens"]:
+        return run_script("telemetry.py", extra_args)
 
     else:
         print(f"❌ Không nhận diện được lệnh: '{command}'")

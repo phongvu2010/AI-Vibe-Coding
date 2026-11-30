@@ -114,6 +114,11 @@ def main():
         "--cov", action="store_true", help="Bắt buộc kiểm tra độ phủ mã nguồn Backend"
     )
     parser.add_argument(
+        "--air-gapped",
+        action="store_true",
+        help="Kích hoạt chế độ kiểm định Air-Gapped: dùng verify_typescript_offline.py khi thiếu node_modules",
+    )
+    parser.add_argument(
         "--root",
         default=str(ROOT_DIR),
         help="Thư mục gốc dự án cần kiểm tra (mặc định: repo root)",
@@ -126,7 +131,14 @@ def main():
     args = parser.parse_args()
     target_root = Path(args.root).resolve()
     is_strict = bool(args.strict)
-    mode_name = "STRICT (PRODUCTION GATE)" if is_strict else "OFFLINE / SANDBOX"
+    is_air_gapped = bool(args.air_gapped or os.getenv("AIR_GAPPED") == "1")
+    mode_name = (
+        "STRICT (AIR-GAPPED GATE)"
+        if is_strict and is_air_gapped
+        else (
+            "STRICT (PRODUCTION GATE)" if is_strict else "OFFLINE / SANDBOX"
+        )
+    )
 
     python_bin = get_python_executable()
 
@@ -256,11 +268,11 @@ def main():
     if (frontend_dir / "package.json").exists():
         e2e_script = frontend_dir / "scripts" / "run_e2e_tests.cjs"
         if e2e_script.exists():
-            e2e_flag = "--strict" if is_strict else "--offline"
+            e2e_flag = "--strict" if (is_strict and not is_air_gapped) else "--offline"
             e2e_title = (
                 "Kiểm thử Frontend Live E2E (Strict HTTP Mode)"
-                if is_strict
-                else "Kiểm thử Frontend Headless E2E Simulation (Offline Mode)"
+                if (is_strict and not is_air_gapped)
+                else "Kiểm thử Frontend Headless E2E Simulation (Air-Gapped / Offline Mode)"
             )
             e2e_ok = run_step(
                 5,
@@ -282,16 +294,28 @@ def main():
             )
 
     # Tầng 6: TypeScript Typecheck Web Client (chạy độc lập, không bị nuốt bởi E2E)
+    offline_ts_script = ROOT_DIR / "scripts" / "verify_typescript_offline.py"
+
     if (frontend_dir / "package.json").exists():
         if (frontend_dir / "node_modules").exists():
             ts_ok = run_step(
                 6,
-                "Kiểm tra Typecheck TypeScript Web Client (Strict Mode)",
+                "Kiểm tra Typecheck TypeScript Web Client (Strict Compiler Mode)",
                 [npm_bin, "--prefix", "src/frontend", "run", "typecheck"],
                 strict=is_strict,
             )
             if not ts_ok:
                 print("❌ [TẦNG 6 FAILED] TypeScript Web Typecheck có lỗi.")
+                sys.exit(6)
+        elif is_air_gapped and offline_ts_script.exists():
+            ts_ok = run_step(
+                6,
+                "Kiểm tra Typecheck TypeScript Web Client (Air-Gapped Static Validator)",
+                [python_bin, str(offline_ts_script), "--strict"],
+                strict=is_strict,
+            )
+            if not ts_ok:
+                print("❌ [TẦNG 6 FAILED] TypeScript Air-Gapped Static Check có lỗi.")
                 sys.exit(6)
         else:
             print("\n=======================================================")
@@ -301,13 +325,16 @@ def main():
                 print(
                     "❌ [TẦNG 6 FAILED] Chế độ --strict: Thư mục 'src/frontend/node_modules' chưa được cài đặt!"
                 )
+                print(
+                    "   👉 Mẹo: Trong môi trường không mạng (Air-Gapped/Sandbox), hãy chạy: python scripts/smoke_test.py --strict --air-gapped"
+                )
                 sys.exit(6)
             else:
                 print(
                     "⚠️ [CHÚ Ý] Thư mục 'src/frontend/node_modules' chưa được cài đặt."
                 )
                 print(
-                    "   ✅ Tạm thời chấp thuận Tầng 6 (chạy: npm --prefix src/frontend install khi có mạng)."
+                    "   ✅ Tạm thời chấp thuận Tầng 6 (chạy: npm --prefix src/frontend install khi có mạng, hoặc dùng --air-gapped)."
                 )
 
     # Tầng 7: TypeScript Typecheck Mobile Client (React Native / Expo)
@@ -322,6 +349,16 @@ def main():
             if not mob_ok:
                 print("❌ [TẦNG 7 FAILED] TypeScript Mobile Typecheck có lỗi.")
                 sys.exit(7)
+        elif is_air_gapped and offline_ts_script.exists():
+            mob_ok = run_step(
+                7,
+                "Kiểm tra Typecheck Mobile Client (Air-Gapped Static Validator)",
+                [python_bin, str(offline_ts_script), "--strict"],
+                strict=is_strict,
+            )
+            if not mob_ok:
+                print("❌ [TẦNG 7 FAILED] Mobile Air-Gapped Static Check có lỗi.")
+                sys.exit(7)
         else:
             print("\n=======================================================")
             print("▶ TẦNG 7: Kiểm tra Typecheck Mobile Client (React Native / Expo)")
@@ -329,6 +366,9 @@ def main():
             if is_strict:
                 print(
                     "❌ [TẦNG 7 FAILED] Chế độ --strict: Thư mục 'src/mobile/node_modules' chưa được cài đặt!"
+                )
+                print(
+                    "   👉 Mẹo: Trong môi trường không mạng (Air-Gapped/Sandbox), hãy chạy: python scripts/smoke_test.py --strict --air-gapped"
                 )
                 sys.exit(7)
             else:

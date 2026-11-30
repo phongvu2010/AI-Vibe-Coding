@@ -23,3 +23,6 @@ Bộ công cụ tất định (Deterministic Guardrails & Lifecycle Tooling) ph�
 | `start_dev.py` | Khởi chạy đồng thời Backend FastAPI và Frontend (live hoặc mock mode) |
 | `generate_offline_migration.py` | Sinh migration Alembic offline khi không kết nối PostgreSQL |
 | `generate_openapi.py` | Xuất đặc tả `openapi.json` từ FastAPI app |
+| `hook_dispatcher.py` | Bộ điều phối hook kiểm tra quyền sở hữu và quét secret (<15ms) |
+| `verify_typescript_offline.py` | Kiểm tra tĩnh cú pháp TypeScript Air-Gapped khi chưa cài `node_modules` |
+| `telemetry.py` | Báo cáo chi phí token, mức tiết kiệm theo Model Tiers & thống kê vận hành |

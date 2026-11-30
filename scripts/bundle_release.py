@@ -383,6 +383,14 @@ def bundle_release(
     (handover_docs_dir / "USER_MANUAL.md").write_text(manual_content, encoding="utf-8")
 
     # Step 5: Write Manifest
+    telemetry_summary = {}
+    try:
+        from scripts.telemetry import calculate_telemetry
+
+        telemetry_summary = calculate_telemetry(slug_label)
+    except Exception as e:
+        telemetry_summary = {"error": f"Không thể tính toán telemetry: {e}"}
+
     manifest_data = {
         "project_name": project_name,
         "feature_slug": slug_label,
@@ -403,6 +411,21 @@ def bundle_release(
             "smoke_tests_passed": not skip_tests,
             "security_guardrails": "OWASP API Top 10 + STRIDE Threat Model Enforced",
             "contract_alignment": "100% Cross-Layer Data Contract Matrix Sync",
+        },
+        "token_telemetry": {
+            "total_tokens_estimated": telemetry_summary.get(
+                "total_tokens_estimated", 0
+            ),
+            "actual_weighted_cost_units": telemetry_summary.get(
+                "actual_weighted_cost_units", 0
+            ),
+            "baseline_all_pro_cost_units": telemetry_summary.get(
+                "baseline_all_pro_cost_units", 0
+            ),
+            "cost_savings_percent": telemetry_summary.get("cost_savings_percent", 0),
+            "efficiency_verdict": telemetry_summary.get(
+                "efficiency_verdict", "N/A"
+            ),
         },
         "included_specs": specs_included,
     }

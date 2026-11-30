@@ -4,7 +4,7 @@
         frontend-status preset-vite preset-nextjs add-mobile status checkpoint-status sync gate-review gate-interactive checkpoint checkpoints resume restore backup \
         agents-check agents-list models mcp subteams test-orchestrator \
         check-contracts check-migrations setup-nextjs setup-vite setup-mobile \
-        run-backend run-frontend venv install
+        run-backend run-frontend venv install task fast-track fast-track-check
 
 # --- Tự động nhận diện Python & Môi trường ảo (.venv) đa nền tảng (macOS / Linux / Windows) ---
 ifeq ($(OS),Windows_NT)
@@ -190,6 +190,17 @@ cov-html:
 	@mkdir -p workspaces/artifacts/04_quality/htmlcov
 	$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-report=html:workspaces/artifacts/04_quality/htmlcov --cov-fail-under=0 src/backend/tests src/db/tests
 	@echo "✔ Đã xuất báo cáo tại: workspaces/artifacts/04_quality/htmlcov/index.html"
+
+# --- ⚡ TRACK 2: TACTICAL FAST-TRACK (Micro-tasks / Bugfix) ---
+task: fast-track
+fast-track:
+	@echo "⚡ [FAST-TRACK] Đang thẩm định nhanh tác vụ: $(TASK)..."
+	@$(PYTHON) -m ruff check src/
+	@$(PYTHON) scripts/verify_contracts.py
+	@$(PYTHON) -m pytest src/backend/tests src/db/tests -v
+	@echo "✅ [FAST-TRACK PASSED] Tác vụ '$(TASK)' đã sẵn sàng commit!"
+
+fast-track-check: fast-track
 
 smoke:
 	@echo "🔥 Đang chạy bộ kiểm thử tự động 8 tầng (Python: $(PYTHON))..."

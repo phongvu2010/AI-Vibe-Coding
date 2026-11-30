@@ -82,6 +82,13 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     )
 
     # 2. Core Python packages
+    if has_venv:
+        venv_lib = root_dir / ".venv" / ("Lib" if platform.system() == "Windows" else "lib")
+        if venv_lib.exists():
+            for sp in venv_lib.glob("**/site-packages"):
+                if str(sp) not in sys.path:
+                    sys.path.insert(0, str(sp))
+
     missing_pkgs = [
         pkg_name
         for pkg_name, mod_name in CORE_PY_MODULES

@@ -115,19 +115,18 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
 
 ---
 
-## 📂 Cơ Chế Phân Định Hai Không Gian Thực Thi (Target Workspace Dual Mode)
+## 📂 Cơ Chế Không Gian Thực Thi & Làm Sạch Day-0 (Target Workspace & Clean Skeleton)
 
-Để loại bỏ hoàn toàn sự nhập nhằng giữa khung mã nguồn có sẵn và các dự án sinh tự động:
+Để đảm bảo quy trình phát triển nhất quán và tối ưu hóa context cho Remote Agents (theo [ADR-001](docs/company/ADR-001-control-plane-and-artifacts.md)):
 1. **Chế độ In-Place Development (`src/`) — Mặc định**:
    - Sử dụng khi lập trình, mở rộng hoặc bảo trì ứng dụng chính trong repository.
    - Các Subagents thao tác trực tiếp tại: `src/db/`, `src/backend/`, `src/frontend/`, `src/mobile/`.
-   - Kiểm thử và review code trực tiếp trên cây thư mục `src/`.
-2. **Chế độ Greenfield Autonomous Generation (`workspaces/output_project/`)**:
-   - Sử dụng khi tiếp nhận một Client Brief độc lập hoàn toàn mới từ bên ngoài qua CLI:
-     `make dev-orchestrator PROJECT="TênDựÁn" FILE="examples/sample_client_brief.md" PLATFORM="web|mobile"`
-     (hoặc sinh dự án độc lập bằng `make new-project PROJECT="TênDựÁn" FILE="examples/sample_client_brief.md" PLATFORM="web|mobile"`).
-   - Mã nguồn sinh mới được lưu cô lập trong `workspaces/output_project/<PROJECT>/`, còn hồ sơ SDLC chuẩn lưu tại `docs/specs/<slug>/` (theo `ADR-001`; `workspaces/artifacts/` chỉ giữ cho Headless Runner legacy compatibility).
-   - Có thể sao lưu an toàn qua `make backup` hoặc làm sạch sẵn sàng cho dự án tiếp theo qua `make clean-project`.
+   - Kiểm thử và review code trực tiếp trên cây thư mục `src/`, còn hồ sơ SDLC chuẩn lưu tại `docs/specs/<slug>/`.
+2. **Khởi Tạo Trạng Thái Sạch Day-0 (`clean_skeleton.py`)**:
+   - Khi tiếp nhận một Client Brief mới hoàn toàn độc lập, bạn có thể đưa `src/` về trạng thái Clean Skeleton trắng bằng lệnh:
+     `make clean-skeleton` (hoặc `python scripts/clean_skeleton.py --reset`).
+   - Script tự động chụp snapshot an toàn trước khi dọn dẹp, và bạn có thể khôi phục lại code demo bất kỳ lúc nào qua `make restore-skeleton` (hoặc `python scripts/clean_skeleton.py --restore`).
+   - Có thể sao lưu an toàn toàn bộ dự án qua `make backup`.
 
 ---
 
@@ -154,9 +153,9 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
 6. **Quản Trị Trạng Thái SDLC & Phục Hồi Phiên (State Checkpoints & Rollback - Tinh hoa từ `Multi-Agents-Dev`)**:
    - Tự động lưu checkpoint tại từng Quality Gate kèm bản chụp mã nguồn sạch (< 1s), hỗ trợ tiếp tục phiên làm việc (`make resume`) hoặc khôi phục mã nguồn an toàn khi gặp sự cố (`make restore ID=...`).
 
-7. **Headless SDLC & Heuristic Auto-Healing (Tự Động Hóa CI/CD & Vá Lỗi Zero-Token - Tinh hoa từ `Multi-Agents-Dev`)**:
-   - Chạy tự động hóa toàn bộ 5 Phase không cần giao diện qua `make dev-quick` (`scripts/run_headless_sdlc.py`), hỗ trợ chốt chặn tương tác Terminal TUI qua `make gate-interactive`.
-   - Tự động sửa lỗi phổ biến (secret leaks, UUID collision, CORS, Pydantic v2) không tốn token LLM qua `make auto-heal` (`scripts/auto_heal_heuristics.py`).
+7. **Native Antigravity SDLC & Self-Healing (Tự Động Hóa CI/CD & Vá Lỗi Zero-Token)**:
+   - Điều phối toàn bộ chu trình 5 Phase trực tiếp qua Native Antigravity Subagents (`invoke_subagent`, `send_message`), hỗ trợ chốt chặn tương tác Terminal TUI qua `make gate-interactive`.
+   - Tự động cắt tỉa log lỗi (15-25 dòng) qua `scripts/parse_traceback.py` phục vụ vòng lặp tự vá lỗi với chốt ngắt Circuit Breaker (tối đa 3 vòng).
    - Tương thích ngược toàn diện với các lệnh quen thuộc của `AI-Team-Dev` (`make check-contracts`, `make check-migrations`, `make setup-nextjs/vite/mobile`).
 
 ---
@@ -168,14 +167,10 @@ AI-Vibe-Coding/
 ├── AGENTS.md                                # Cẩm nang điều phối tổng của Tech Lead (Main Agent)
 ├── GEMINI.md                                # Quy chuẩn chỉ dẫn gốc cho Antigravity 2.0
 ├── docs/company/ADR-001-control-plane-and-artifacts.md # Quyết định Control Plane & Canonical Artifact Path
-├── docs/company/RACI_MATRIX.md              # Ma trận trách nhiệm RACI 7 giai đoạn
-├── docs/company/WORKFLOW.md                 # SOP chi tiết quy trình 7 giai đoạn của công ty
+├── docs/company/PLAYBOOK.md                 # Sổ tay vận hành, RACI Matrix, SLA & 5-Phase Pipeline
 ├── docs/company/USER_GUIDE.md               # Cẩm nang hướng dẫn sử dụng chi tiết
-├── docs/company/TEAM_PLAYBOOK.md            # Sổ tay vận hành & giao thức xử lý sự cố
-├── docs/company/TEMPLATE_GUIDE.md           # Hướng dẫn sử dụng cấu trúc template
 ├── vibe / vibe.bat / vibe.ps1 / vibe.py     # Unified Vibe CLI (1-chạm đa nền tảng)
 ├── Makefile                                 # Bộ tự động hóa 1-chạm (dev, test, smoke, presets, checkpoints)
-├── run.ps1 / run.bat                        # Bộ tự động hóa PowerShell / Batch cho Windows
 ├── docker-compose.yml                       # Khởi chạy Fullstack (PostgreSQL, Backend, Frontend)
 ├── pyproject.toml                           # Cấu hình dự án Python & dependencies
 ├── alembic.ini                              # Cấu hình database migrations
@@ -193,24 +188,26 @@ AI-Vibe-Coding/
 │   └── quality_gates.yaml
 │
 ├── templates/                               # Kho Presets Client kế thừa từ AI-Team-Dev
-│   └── presets/                             # Next.js 15, React Vite, React Native Expo
+│   ├── presets/                             # Next.js 15, React Vite, React Native Expo
+│   └── specs/                               # Mẫu tài liệu PRD, Plan, Test Report, Review Report
 │
 ├── docs/                                    # Hồ sơ bóc tách theo tính năng (docs/specs/<slug>/)
-├── scripts/                                 # Động cơ điều phối SDLC, Automation Day-0, Checkpoints, Presets & Release
-│   ├── runner.py                            # Headless & Interactive SDLC Multi-Agent Runner
-│   ├── fast_track.py                        # Động cơ Track 2 Fast-Track (Tactical Agile Squad)
-│   ├── dag_engine.py                        # Động cơ đồ thị phân giải phụ thuộc Wave DAG
-│   ├── synthesis_engine.py                  # Adaptive Code Synthesizer (Gemini API & AST)
-│   ├── hitl.py                              # Human-in-the-Loop Review Gate Generator
-│   ├── persistence.py & state.py            # SQLite State Machine & Checkpoints
-│   ├── setup_frontend.py                    # Chuyển đổi linh hoạt Web Vite / Next.js / Mobile Expo
+├── scripts/                                 # Bộ kịch bản kiểm định tất định & Automation Day-0
+│   ├── smoke_test.py                        # Bộ kiểm thử tự động 8 tầng / 5 nhóm QA
+│   ├── verify_contracts.py                  # Kiểm tra đồng bộ hợp đồng dữ liệu đa tầng (AST)
+│   ├── verify_ownership.py                  # Cưỡng chế ranh giới sở hữu file & quét secret leak
+│   ├── verify_migrations.py                 # Kiểm tra toàn vẹn đồ thị Alembic Migration DAG
+│   ├── verify_typescript_offline.py         # Kiểm tra tĩnh TypeScript Air-Gapped khi thiếu node_modules
+│   ├── register_agents.py                   # Xác thực 21 Subagent specs & đồng bộ model_router
 │   ├── checkpoint.py                        # Quản lý State Checkpoints, Session Resume & Rollback
 │   ├── sync_state.py                        # Quét mã nguồn và đồng bộ ngược vào State Checkpoint
 │   ├── snapshot.py                          # Chụp nhanh mã nguồn < 1s
-│   ├── verify_contracts.py                  # Kiểm tra đồng bộ hợp đồng dữ liệu đa tầng (AST)
-│   ├── verify_ownership.py                  # Cưỡng chế ranh giới sở hữu file & quét secret leak
-│   ├── register_agents.py                   # Xác thực 21 Subagent specs & đồng bộ model_router
-│   ├── smoke_test.py / .sh / .ps1           # Kiểm thử tự động đa tầng (Python / Bash / PowerShell)
+│   ├── doctor.py                            # Chẩn đoán sức khỏe môi trường & Gate 3 readiness
+│   ├── clean_skeleton.py                    # Reset/Restore Clean Skeleton Day-0
+│   ├── setup_frontend.py                    # Chuyển đổi linh hoạt Web Vite / Next.js / Mobile Expo
+│   ├── parse_traceback.py                   # Thu gọn traceback 15-25 dòng phục vụ Self-Healing
+│   ├── hook_dispatcher.py                   # Bộ điều phối hook kiểm tra quyền sở hữu < 15ms
+│   ├── telemetry.py                         # Tính toán token economics & chi phí vận hành
 │   └── bundle_release.py                    # Đóng gói bản phát hành (.zip, SHA-256 checksum, manifest, docs)
 │
 ├── src/                                     # Toàn bộ mã nguồn thực tế (In-Place Development Mode)
@@ -219,16 +216,14 @@ AI-Vibe-Coding/
 │   ├── frontend/                            # Next.js 15 / React Vite, Tailwind CSS, TypeScript
 │   └── mobile/                              # React Native Expo, NativeWind Tailwind
 │
-├── workspaces/                              # Phân vùng làm việc độc lập (Multi-Project Agency Mode)
-│   ├── output_project/                      # Mã nguồn dự án đích được sinh tự động
-│   ├── artifacts/                           # Headless Runner legacy artifacts & báo cáo công cụ (htmlcov/)
+├── workspaces/                              # Phân vùng làm việc & báo cáo công cụ
+│   ├── artifacts/                           # Báo cáo tạm sinh bởi công cụ (htmlcov/)
 │   ├── checkpoints/                         # SDLC State Checkpoints lưu trữ
 │   └── backups/                             # Bản sao lưu an toàn tự động (Overwrite Protection)
 │
-├── examples/                                # Đề bài thực tế & Golden Reference
+├── examples/                                # Đề bài thực tế mẫu
 │   ├── sample_client_brief.md               # Đề bài mẫu MotoCare
-│   ├── cliniccare_sample_brief.md           # Đề bài mẫu y tế ClinicCare
-│   └── motocare_reference/                  # Dự án mẫu hoàn chỉnh làm chuẩn tham chiếu
+│   └── cliniccare_sample_brief.md           # Đề bài mẫu y tế ClinicCare
 ├── tests/                                   # Bộ kiểm thử tự động cho chính template/orchestrator
 └── dist/                                    # Gói phát hành & Checkpoint lưu trữ
     ├── checkpoints/                         # SDLC State Checkpoints & LATEST_CHECKPOINT.json
@@ -261,19 +256,21 @@ make test
 
 ### 2. Bảng Tra Cứu Lệnh Vận Hành Nhanh (Developer Cheat Sheet)
 
-| Luồng nghiệp vụ | Lệnh Makefile | PowerShell (Windows) | Ý nghĩa & Mô tả |
+| Luồng nghiệp vụ | Lệnh Makefile | Unified Vibe CLI (Windows/macOS/Linux) | Ý nghĩa & Mô tả |
 | :--- | :--- | :--- | :--- |
-| **Track 1: Enterprise SDLC** | `make dev-orchestrator` | `.\run.ps1 dev-orchestrator` | Chạy toàn trình 5 pha với 5 Sub-teams từ Client Brief |
-| **Track 2: Tactical Fast-Track** | `make fast-track TASK="..."` | `.\run.ps1 fast-track -Task "..."` | Chạy nhanh micro-task/bugfix với Fast-Track Squad |
-| **Duyệt Chốt Chặn Tương Tác** | `make gate-interactive` | `.\run.ps1 gate-interactive` | Mở Terminal TUI review & sign-off tại các Gate |
-| **Đồng Bộ Mã Nguồn Ngược** | `make sync` | `.\run.ps1 sync` | Quét thay đổi code thủ công và cập nhật lại Checkpoint DB |
-| **Tiếp Tục Phiên Làm Việc** | `make resume` | `.\run.ps1 resume` | Tiếp tục chính xác từ trạng thái dừng trước đó |
-| **Kiểm Thử 5 Tầng 1-Click** | `make smoke` | `.\scripts\smoke_test.ps1` | Chạy linter, contracts, migrations, pytest & network |
-| **Kiểm Thử Output Project** | `make test-output` | `.\run.ps1 test-output` | Chạy kiểm thử Backend, DB drift và Frontend trên output_project |
-| **Chạy Output Project Server** | `make run-output-backend` | `.\run.ps1 run-backend` | Khởi chạy server FastAPI độc lập của output_project |
-| **Chế Độ Tinh Gọn (Lean)** | `make lean-workspace` | `.\run.ps1 lean-workspace` | Dọn dẹp output_project, kích hoạt chế độ In-Place Vibe Coding |
-| **Sao Lưu Dự Phòng** | `make backup` | `.\run.ps1 backup` | Tạo bản sao lưu an toàn trước khi overwrite dự án |
-| **Khởi Chạy Servers** | `make dev` | `.\run.ps1 dev` | Chạy FastAPI (:8000) và Frontend (:3000) |
-| **Đóng Gói Bàn Giao** | `make release` | `.\run.ps1 release` | Xuất file `.zip` kèm mã băm SHA-256, UAT & User Manual |
+| **Track 1: Enterprise SDLC** | Điều phối qua IDE | `invoke_subagent` / Chat Canvas | Vận hành toàn trình 5 pha với 15 Subagents từ Client Brief |
+| **Track 2: Tactical Fast-Track** | `make fast-track TASK="..."` | `.\vibe.ps1 task` (hoặc `vibe task`) | Thẩm định nhanh micro-task/bugfix (Contracts + Test) |
+| **Chẩn Đoán Môi Trường** | `make doctor` | `.\vibe.ps1 doctor` (hoặc `vibe doctor`) | Kiểm tra sức khỏe môi trường & tính sẵn sàng Gate 3 |
+| **Kiểm Thử 5 Tầng 1-Chạm** | `make smoke` | `.\vibe.ps1 test` (hoặc `vibe test`) | Chạy linter, contracts, migrations, pytest & offline E2E |
+| **Đối Chiếu Hợp Đồng AST** | `make contracts` | `.\vibe.ps1 contract` (hoặc `vibe contract`) | Quét cú pháp AST đảm bảo 100% `snake_case` đa tầng |
+| **Kiểm Tra Alembic DAG** | `make migrations` | `.\vibe.ps1 migrations` (hoặc `vibe migrations`) | Kiểm tra đồ thị migration và bảo đảm Zero Schema Drift |
+| **Duyệt Chốt Chặn Tương Tác** | `make gate-interactive` | `python scripts/generate_gate_review.py -i` | Mở Terminal TUI review & sign-off tại các Quality Gate |
+| **Khởi Tạo Clean Skeleton** | `make clean-skeleton` | `python scripts/clean_skeleton.py --reset` | Đưa `src/` về trạng thái Clean Skeleton trắng cho đề bài mới |
+| **Khôi Phục Code Demo** | `make restore-skeleton` | `python scripts/clean_skeleton.py --restore` | Khôi phục lại mã nguồn demo mẫu User Entity |
+| **Đồng Bộ Trạng Thái SDLC** | `make sync` | `.\vibe.ps1 sync` (hoặc `vibe sync`) | Quét thay đổi code và đồng bộ vào Checkpoint DB |
+| **Tiếp Tục Phiên Làm Việc** | `make resume` | `.\vibe.ps1 resume` (hoặc `vibe resume`) | Tiếp tục chính xác từ trạng thái dừng trước đó |
+| **Sao Lưu Dự Phòng** | `make backup` | `make backup` | Tạo bản sao lưu an toàn trước khi chỉnh sửa lớn |
+| **Khởi Chạy Servers** | `make dev` | `.\vibe.ps1 dev` (hoặc `vibe dev`) | Chạy FastAPI (:8000) và Frontend (:3000) |
+| **Đóng Gói Bàn Giao** | `make release` | `.\vibe.ps1 release` (hoặc `vibe release`) | Xuất file `.zip` kèm mã băm SHA-256, UAT & User Manual |
 
 Truy cập Swagger UI tự động tại: `http://localhost:8000/api/v1/docs`.

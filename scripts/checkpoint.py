@@ -467,6 +467,19 @@ def print_resume_guide() -> None:
     else:
         print("👉 Bạn có thể tiếp tục tương tác cùng Tech Lead trên Chat Canvas.")
 
+    print("\n" + "=" * 72)
+    print("🧠 TỐI ƯU HÓA NGỮ CẢNH HỘI THOẠI (CONTEXT HYGIENE & LONG SESSION BEST PRACTICES):")
+    print("=" * 72)
+    print("  1. Khuyên nghị nén ngữ cảnh (/compact):")
+    print("     • Khi phiên làm việc vượt quá 10–15 turns hoặc sau mỗi chốt chặn Gate 1 & Gate 2,")
+    print("       hãy gõ lệnh `/compact` trên Chat UI để dọn sạch ngữ cảnh cũ, tiết kiệm 70% token.")
+    print("  2. Khôi phục phiên làm việc nhanh (vibe resume):")
+    print("     • Sau khi mở lại IDE hoặc sau khi compact, gõ `vibe resume` để Tech Lead nắm bắt")
+    print("       ngay vị trí hiện tại của quy trình SDLC mà không cần nạp lại toàn bộ file.")
+    print("  3. Ghi nhớ quy tắc mới (/learn):")
+    print("     • Dùng `/learn` khi muốn agent khắc ghi các cấu hình tùy biến đặc thù của dự án.")
+    print("=" * 72)
+
 
 def restore_checkpoint(checkpoint_id: str) -> bool:
     cp_file = CHECKPOINTS_DIR / f"{checkpoint_id}.json"

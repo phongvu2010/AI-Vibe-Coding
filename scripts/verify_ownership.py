@@ -379,7 +379,6 @@ _SECRET_SCAN_IGNORE_PREFIXES = (
 )
 _SECRET_SCAN_IGNORE_NAMES = {
     "verify_ownership.py",
-    "auto_heal_heuristics.py",
     "package-lock.json",
 }
 
@@ -419,9 +418,38 @@ def scan_files_for_secrets(
     return violations
 
 
-def _read_hook_stdin_context() -> dict[str, Any]:
-    """Đọc JSON payload tùy chọn từ stdin nếu hook runner truyền metadata (non-TTY)."""
+def _has_stdin_data() -> bool:
+    """Kiểm tra phi chặn (non-blocking) xem stdin có dữ liệu hay không."""
     if sys.stdin is None or sys.stdin.isatty():
+        return False
+    if sys.platform == "win32":
+        try:
+            import msvcrt
+            from ctypes import byref, windll
+            from ctypes.wintypes import DWORD, HANDLE
+
+            handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+            avail = DWORD()
+            if windll.kernel32.PeekNamedPipe(
+                HANDLE(handle), None, 0, None, byref(avail), None
+            ):
+                return avail.value > 0
+        except Exception:
+            return False
+        return False
+    else:
+        try:
+            import select
+
+            r, _, _ = select.select([sys.stdin], [], [], 0)
+            return bool(r)
+        except Exception:
+            return False
+
+
+def _read_hook_stdin_context() -> dict[str, Any]:
+    """Đọc JSON payload tùy chọn từ stdin nếu hook runner truyền metadata (non-TTY, non-blocking)."""
+    if not _has_stdin_data():
         return {}
     try:
         raw = sys.stdin.read().strip()

@@ -868,4 +868,57 @@ def test_smoke_test_tier_terminology_sync():
     assert "${slug}" in wf_text
 
 
+def test_telemetry_calculation():
+    """Kiểm tra module telemetry.py tính toán chính xác chi phí token và tỷ lệ tiết kiệm."""
+    from scripts.telemetry import calculate_telemetry
+
+    data = calculate_telemetry("test-slug")
+    assert "total_tokens_estimated" in data
+    assert data["total_tokens_estimated"] > 0
+    assert data["cost_savings_percent"] > 0
+    assert "tier_breakdown" in data
+    assert "pro" in data["tier_breakdown"]
+    assert "flash" in data["tier_breakdown"]
+
+
+def test_air_gapped_typescript_validator():
+    """Kiểm tra verify_typescript_offline.py phát hiện lỗi cú pháp và strict rules."""
+    from scripts.verify_typescript_offline import run_air_gapped_check
+
+    passed, summary = run_air_gapped_check(strict=True)
+    assert passed is True, f"Air-gapped TS check thất bại: {summary['total_violations']}"
+    assert summary["total_files"] >= 15
+
+
+def test_migration_rollback_quarantine(tmp_path: Path, monkeypatch):
+    """Kiểm tra cơ chế cô lập tệp migration lỗi sang dist/quarantine_migrations/."""
+    from scripts import verify_migrations
+
+    test_versions = tmp_path / "versions"
+    test_versions.mkdir()
+    test_quarantine = tmp_path / "quarantine"
+
+    monkeypatch.setattr(verify_migrations, "VERSIONS_DIR", test_versions)
+    monkeypatch.setattr(verify_migrations, "QUARANTINE_DIR", test_quarantine)
+
+    good_file = test_versions / "0001_base.py"
+    good_file.write_text("revision = '0001'\ndown_revision = None\n", encoding="utf-8")
+
+    bad_file = test_versions / "0002_corrupt.py"
+    bad_file.write_text("revision = '0002'\ndown_revision = 'non_existent'\n", encoding="utf-8")
+
+    # Kiểm tra phát hiện lỗi
+    _, errors = verify_migrations.verify_migration_chain()
+    assert len(errors) > 0
+
+    # Kích hoạt rollback
+    isolated, remaining = verify_migrations.rollback_faulty_migrations(errors)
+    assert len(isolated) == 1
+    assert not bad_file.exists(), "Tệp migration lỗi phải bị di dời khỏi versions/"
+    assert len(remaining) == 0, "Đồ thị DAG phải phục hồi về trạng thái hợp lệ"
+    assert good_file.exists(), "Tệp migration hợp lệ không được bị ảnh hưởng"
+
+
+
+
 

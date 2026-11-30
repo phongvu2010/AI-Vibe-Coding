@@ -2,7 +2,12 @@ import { User, UserCreatePayload } from '../src/types/user';
 
 declare const describe: (name: string, fn: () => void) => void;
 declare const test: (name: string, fn: () => void) => void;
-declare const expect: (actual: any) => any;
+declare const expect: (actual: unknown) => {
+  toBe: (expected: unknown) => void;
+  toContain: (expected: unknown) => void;
+  toBeGreaterThan: (expected: number) => void;
+  [key: string]: unknown;
+};
 
 describe('Frontend Client Unit Test Suite (AI-Vibe-Coding)', () => {
   const mockUser: User = {
