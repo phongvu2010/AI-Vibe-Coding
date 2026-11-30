@@ -116,8 +116,8 @@ test-db:
 test-orchestrator:
 	@PYTHONPATH=. $(PYTHON) -m pytest tests -v
 cov-html:
-	@mkdir -p workspaces/artifacts/04_quality/htmlcov
-	@$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-report=html:workspaces/artifacts/04_quality/htmlcov --cov-fail-under=0 src/backend/tests src/db/tests
+	@mkdir -p dist/coverage/htmlcov
+	@$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-report=html:dist/coverage/htmlcov --cov-fail-under=0 src/backend/tests src/db/tests
 smoke:
 	@$(PYTHON) scripts/smoke_test.py
 smoke-strict:

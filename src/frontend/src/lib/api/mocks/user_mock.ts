@@ -10,17 +10,17 @@ export const mockUsers: User[] = [
     "email": "alex.techlead@vibe.dev",
     "full_name": "Alex Tech Lead",
     "is_active": true,
-    "id": "824b4bb0-91a2-49d7-8059-9256ea6cecc7",
-    "created_at": "2026-11-30T11:12:50Z",
-    "updated_at": "2026-11-30T11:12:50Z"
+    "id": "ab4688e1-374f-415a-a5cf-53a3b99246b4",
+    "created_at": "2026-11-30T14:03:59Z",
+    "updated_at": "2026-11-30T14:03:59Z"
 },
   {
     "email": "sarah.qa@vibe.dev",
     "full_name": "Sarah QA Lead",
     "is_active": true,
-    "id": "d35e3f3f-34c1-4847-af09-9b6acfef8316",
-    "created_at": "2026-11-30T11:12:50Z",
-    "updated_at": "2026-11-30T11:12:50Z"
+    "id": "561f32d9-e536-49e0-a219-0a92f0f33432",
+    "created_at": "2026-11-30T14:03:59Z",
+    "updated_at": "2026-11-30T14:03:59Z"
 },
 ];
 

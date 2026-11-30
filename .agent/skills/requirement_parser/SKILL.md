@@ -3,10 +3,12 @@ name: requirement_parser
 description: "Phân tích và bóc tách yêu cầu thô của khách hàng (email, chat, biên bản họp), trích xuất tác nhân (actors), thực thể dữ liệu, phát hiện vùng mờ (Ambiguity Detection) và sinh bảng câu hỏi làm rõ (Clarification Q&A)."
 ---
 
-# Requirement Parser Skill
+# Requirement Parser Skill (Consolidated into requirement_elicitation)
+
+> 💡 **Lưu ý Tinh Gọn (Lean Architecture)**: Kỹ năng này đã được hợp nhất toàn diện vào [requirement_elicitation](../requirement_elicitation/SKILL.md). Lead BA (`lead-ba`) có thể tham chiếu trực tiếp kỹ năng `requirement_elicitation` để có đầy đủ quy trình từ bóc tách văn bản thô, trích xuất tác nhân, phát hiện vùng mờ đến lập Gherkin PRD.
 
 ## Mục đích
-Hỗ trợ `account-lead` và `lead-ba` bóc tách các văn bản phi cấu trúc từ khách hàng (email, đoạn chat, biên bản họp, voice memo transcript) thành danh sách yêu cầu có cấu trúc trước khi lập PRD.
+Hỗ trợ `lead-ba` bóc tách các văn bản phi cấu trúc từ khách hàng (email, đoạn chat, biên bản họp, voice memo transcript) thành danh sách yêu cầu có cấu trúc trước khi lập PRD.
 
 ## Quy trình 4 bước thực hiện:
 

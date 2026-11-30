@@ -5,6 +5,8 @@ description: "Instructions for Client Handover Lead and Lead BA on converting Gh
 
 # Kỹ Năng: UAT Checklist Builder (Client Acceptance & Handover)
 
+> 💡 **Lưu ý Tinh Gọn (Lean Architecture)**: Kỹ năng này đã được tích hợp làm một phần của [release_packager](../release_packager/SKILL.md). Các tác tử có thể tham chiếu trực tiếp `release_packager` để thực hiện toàn diện quy trình đóng gói bản phát hành và lập bảng kiểm nghiệm thu.
+
 ## 🎯 1. Mục Đích
 Kỹ năng này hỗ trợ `handover-lead`, `lead-ba` và Tech Lead chuyển hóa các yêu cầu kỹ thuật phức tạp thành một **Bản Kiểm Thử Nghiệm Thu Thân Thiện (UAT Acceptance Checklist)** để:
 - Khách hàng hoặc Product Owner phi kỹ thuật có thể tự tay kiểm tra (Manual Visual Testing).

@@ -360,7 +360,7 @@ def clean_snapshots(keep_latest: int = 3, clean_all: bool = False) -> None:
     print("✅ Đã hoàn tất dọn dẹp snapshots!")
 
 
-def main():
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Chụp ảnh nhanh & khôi phục an toàn (Snapshot & Rollback)."
     )
@@ -400,7 +400,8 @@ def main():
     )
 
     # Cú pháp ngắn: python scripts/snapshot.py [tag]
-    if len(sys.argv) > 1 and sys.argv[1] not in [
+    target_args = sys.argv[1:] if argv is None else argv
+    if len(target_args) > 0 and target_args[0] not in [
         "take",
         "list",
         "diff",
@@ -409,10 +410,10 @@ def main():
         "-h",
         "--help",
     ]:
-        create_snapshot(sys.argv[1], as_dir=False)
-        return
+        create_snapshot(target_args[0], as_dir=False)
+        return 0
 
-    args = parser.parse_args()
+    args = parser.parse_args(target_args)
     if args.command == "take":
         create_snapshot(args.name, as_dir=args.dir)
     elif args.command == "list":
@@ -425,7 +426,8 @@ def main():
         clean_snapshots(keep_latest=args.keep, clean_all=args.all)
     else:
         create_snapshot("manual", as_dir=False)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

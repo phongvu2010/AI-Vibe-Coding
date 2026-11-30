@@ -55,6 +55,7 @@ sdlc_tracks:
     orchestrator: "fast-track-squad"
 
 team_modes:
+  default_mode: "lean_7_agents"
   enterprise_15_agents:
     description: "Công ty hoàn chỉnh gồm 5 Sub-Teams chuyên sâu (15 subagents) quản lý toàn diện quy trình từ khách hàng đến phát hành."
     subagents:

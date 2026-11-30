@@ -580,6 +580,16 @@ def main() -> int:
         "checkpoint_id", help="Mã ID của checkpoint cần khôi phục"
     )
 
+    # snapshot
+    snapshot_parser = subparsers.add_parser(
+        "snapshot", help="Thao tác chụp ảnh nhanh mã nguồn hoặc khôi phục snapshot"
+    )
+    snapshot_parser.add_argument(
+        "snapshot_args",
+        nargs="*",
+        help="Tham số chuyển tiếp cho snapshot (take, list, diff, restore, clean)",
+    )
+
     args = parser.parse_args()
 
     if args.command == "save":
@@ -603,6 +613,13 @@ def main() -> int:
     elif args.command == "restore":
         success = restore_checkpoint(args.checkpoint_id)
         return 0 if success else 1
+    elif args.command == "snapshot":
+        try:
+            import snapshot
+            return snapshot.main(args.snapshot_args)
+        except ImportError:
+            from scripts import snapshot
+            return snapshot.main(args.snapshot_args)
     else:
         print_status()
         return 0

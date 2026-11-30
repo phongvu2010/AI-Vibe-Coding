@@ -16,6 +16,13 @@ Tài liệu vận hành hợp nhất cho **AI-Vibe-Coding Software House** (Anti
 | **3. Automated QA & Review (Gate 3)** | I | **A** | I | I | C (Self-Healing) | **R** (`qa-tester`, `code-reviewer`) | I |
 | **4. Release & Handover** | **A** | C | I | I | I | I | **R** (`release`, `writer`, `handover`) |
 
+> ⚡ **Lean Matrix RACI (Chế độ Tinh gọn Mặc định - 7 Core Agents)**:
+> - **Gate 1 (Discovery)**: Chịu trách nhiệm chính bởi `@lead-ba` (bao gồm Scope, Clarification Q&A, Gherkin PRD & UI Spec).
+> - **Gate 2 (Architecture)**: Chịu trách nhiệm chính bởi `@tech-planner` (bao gồm Clean Architecture, ERD, STRIDE & Contract Matrix).
+> - **Phase 2 (Engineering)**: 2-Wave Pipelined với `@db-dev` + `@frontend-dev` (Wave 1) $\rightarrow$ Handshake $\rightarrow$ `@backend-dev` (Wave 2).
+> - **Gate 3 (QA & Review)**: Phối hợp nhịp nhàng giữa `@qa-tester` (Smoke Test) và `@code-reviewer` (Audit mã nguồn).
+> - **Release**: Thực thi 1-chạm qua `make release` (tự động hóa gói phát hành, SHA256 và UAT checklist).
+
 ---
 
 ## 2. SLA Mục Tiêu & Ngân Sách Token

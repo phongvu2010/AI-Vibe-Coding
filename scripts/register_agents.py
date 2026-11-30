@@ -223,19 +223,41 @@ def validate_agents(agents: list[dict[str, Any]]) -> bool:
     return all_ok
 
 
-def list_agents(agents: list[dict[str, Any]]) -> None:
-    print("\n🏛️ DANH SÁCH 5 SUB-TEAMS & 15 SUBAGENTS (AI-VIBE-CODING):")
-    print("-" * 72)
-    print(f"{'Tên Tác Tử':<22} | {'Tier Model':<10} | {'Mô Tả & Trách Nhiệm'}")
-    print("-" * 72)
+LEAN_CORE_AGENTS = {
+    "lead-ba",
+    "tech-planner",
+    "db-dev",
+    "backend-dev",
+    "frontend-dev",
+    "qa-tester",
+    "code-reviewer",
+    "fast-track-squad",
+}
+
+
+def list_agents(agents: list[dict[str, Any]], lean_only: bool = False) -> None:
+    title = (
+        "⚡ ĐỘI NGŨ TINH GỌN LEAN MATRIX (7 CORE AGENTS + FAST-TRACK):"
+        if lean_only
+        else "🏛️ DANH SÁCH SUBAGENTS & SQUADS (AI-VIBE-CODING):"
+    )
+    print(f"\n{title}")
+    print("-" * 78)
+    print(f"{'Tên Tác Tử':<20} | {'Mode':<11} | {'Tier':<8} | {'Mô Tả & Trách Nhiệm'}")
+    print("-" * 78)
     for ag in agents:
         name = ag.get("name", "")
+        if lean_only and name not in LEAN_CORE_AGENTS:
+            continue
         model = ag.get("model", "inherit")
         desc = ag.get("description", "")
-        if len(desc) > 60:
-            desc = desc[:57] + "..."
-        print(f"{name:<22} | {model:<10} | {desc}")
-    print("-" * 72)
+        if len(desc) > 42:
+            desc = desc[:39] + "..."
+        mode_tag = "⚡ LEAN CORE" if name in LEAN_CORE_AGENTS else "🏢 ENTERPRISE"
+        print(f"{name:<20} | {mode_tag:<11} | {model:<8} | {desc}")
+    print("-" * 78)
+    if not lean_only:
+        print("💡 Chạy 'python scripts/register_agents.py --list --lean' để chỉ xem 7 Core Agents.")
 
 
 def main():
@@ -243,7 +265,10 @@ def main():
         description="Quản lý & xác thực Subagents trên Antigravity 2.0"
     )
     parser.add_argument(
-        "--list", action="store_true", help="Liệt kê danh sách toàn bộ subagents"
+        "--list", action="store_true", help="Liệt kê danh sách subagents"
+    )
+    parser.add_argument(
+        "--lean", action="store_true", help="Chỉ hiển thị đội ngũ tinh gọn (Lean Core)"
     )
     parser.add_argument(
         "--validate", action="store_true", help="Kiểm tra tính hợp lệ của specs"
@@ -261,8 +286,8 @@ def main():
         print("❌ Không tìm thấy file tác tử nào trong .agent/agents/")
         sys.exit(1)
 
-    if args.list:
-        list_agents(agents)
+    if args.list or args.lean:
+        list_agents(agents, lean_only=args.lean)
     elif args.export_json:
         payload = [
             {

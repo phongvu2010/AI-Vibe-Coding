@@ -197,6 +197,115 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     }
 
 
+def is_port_open(host: str, port: int, timeout: float = 1.0) -> bool:
+    """Check if a TCP port is open and listening."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(timeout)
+        return sock.connect_ex((host, port)) == 0
+
+
+def check_http_endpoint(
+    url: str, headers: dict[str, str] | None = None
+) -> tuple[bool, int, str]:
+    """Test HTTP endpoint status code and response."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=2.0) as resp:
+            body = resp.read().decode("utf-8")
+            return True, resp.status, body
+    except urllib.error.HTTPError as e:
+        return False, e.code, str(e)
+    except Exception as e:
+        return False, 0, str(e)
+
+
+def run_network_diagnostics(root_dir: Path = ROOT_DIR) -> int:
+    """Kiểm tra toàn diện cổng mạng, backend health, frontend port và database."""
+    print("=" * 72)
+    print("🌐 AI-VIBE-CODING — NETWORK, PORT & CORS DIAGNOSTIC SUITE")
+    print("=" * 72)
+
+    # 1. Backend Port 8000
+    backend_host = "127.0.0.1"
+    backend_port = 8000
+    p8000_open = is_port_open(backend_host, backend_port)
+
+    print(f"\n[1] Backend API Server (FastAPI @ http://{backend_host}:{backend_port}):")
+    if p8000_open:
+        print(f"    ✅ Port {backend_port} is OPEN and listening.")
+        ok, status, body = check_http_endpoint(f"http://{backend_host}:{backend_port}/health")
+        if ok and status == 200:
+            print(f"    ✅ GET /health returned HTTP 200: {body.strip()}")
+        else:
+            ok_v1, status_v1, body_v1 = check_http_endpoint(
+                f"http://{backend_host}:{backend_port}/api/v1/health"
+            )
+            if ok_v1 and status_v1 == 200:
+                print(f"    ✅ GET /api/v1/health returned HTTP 200: {body_v1.strip()}")
+            else:
+                print(f"    ⚠️ Health check endpoint returned status {status} (or {status_v1})")
+
+        cors_headers = {
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        }
+        ok_cors, status_cors, _ = check_http_endpoint(
+            f"http://{backend_host}:{backend_port}/api/v1/health", headers=cors_headers
+        )
+        if ok_cors:
+            print("    ✅ CORS request succeeded from origin http://localhost:3000")
+        else:
+            print(f"    ⚠️ CORS test failed or endpoint unavailable (status {status_cors})")
+    else:
+        print(f"    ℹ️ Port {backend_port} is not listening (start with: make dev or vibe dev)")
+
+    # 2. Frontend Port 3000 / 3001
+    frontend_host = "127.0.0.1"
+    p3000_open = is_port_open(frontend_host, 3000)
+    p3001_open = is_port_open(frontend_host, 3001)
+
+    print(f"\n[2] Frontend Web App (Next.js/Vite @ http://{frontend_host}:3000 / 3001):")
+    if p3000_open:
+        print("    ✅ Port 3000 is OPEN (Primary Web port).")
+    elif p3001_open:
+        print("    ✅ Port 3001 is OPEN (Fallback Web port).")
+    else:
+        print("    ℹ️ Frontend is not currently running (start with: npm --prefix src/frontend run dev)")
+
+    # 3. Database Port 5432
+    db_host = "127.0.0.1"
+    db_port = 5432
+    db_open = is_port_open(db_host, db_port)
+    print(f"\n[3] Database Connection Check (PostgreSQL @ {db_host}:{db_port}):")
+    if db_open:
+        print(f"    ✅ Port {db_port} is OPEN (PostgreSQL active).")
+    else:
+        print(f"    ℹ️ Port {db_port} is not listening locally.")
+        print("       (Note: Automated Pytest runs completely isolated using SQLite in-memory without needing PG)")
+
+    # 4. Environment Variables
+    print("\n[4] Environment Variables Alignment:")
+    db_url = os.getenv("DATABASE_URL", "default local")
+    test_db_url = os.getenv("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+    next_api_url = os.getenv("NEXT_PUBLIC_API_URL", "http://localhost:8000")
+    next_mocks = os.getenv("NEXT_PUBLIC_USE_MOCKS", "false")
+
+    print(f"    - DATABASE_URL: {db_url}")
+    print(f"    - TEST_DATABASE_URL: {test_db_url}")
+    print(f"    - NEXT_PUBLIC_API_URL: {next_api_url}")
+    print(f"    - NEXT_PUBLIC_USE_MOCKS: {next_mocks}")
+
+    print("\n" + "=" * 72)
+    print("✨ Diagnostics complete.")
+    print("=" * 72)
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="AI-Vibe-Coding — Day-0 Environment & Gate 3 Readiness Doctor"
@@ -206,9 +315,17 @@ def main() -> None:
         action="store_true",
         help="Trả về exit code 1 nếu chưa đủ điều kiện chạy Gate 3 (`smoke_test.py --strict`)",
     )
+    parser.add_argument(
+        "--network",
+        action="store_true",
+        help="Kiểm tra trạng thái cổng mạng Backend, Frontend, Database và CORS",
+    )
     parser.add_argument("--json", action="store_true", help="Xuất kết quả dạng JSON")
     parser.add_argument("--root", default=str(ROOT_DIR), help="Thư mục gốc dự án")
     args = parser.parse_args()
+
+    if args.network:
+        sys.exit(run_network_diagnostics(Path(args.root).resolve()))
 
     report = run_diagnostics(Path(args.root).resolve())
 

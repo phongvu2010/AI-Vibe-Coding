@@ -148,8 +148,8 @@ def show_dashboard():
             "Web Client Package Installer",
         )
         table.add_row(
-            "vibe agents",
-            "Xác thực toàn bộ 21 Subagent specs (.agent/agents/)",
+            "vibe agents [--lean]",
+            "Xác thực specs hoặc xem Đội ngũ Tinh gọn (7 Core Agents)",
             "Antigravity 2.0 Registry Validator",
         )
         table.add_row(
@@ -274,7 +274,9 @@ def main():
         r2 = subprocess.run([npm_cmd, "--prefix", "src/mobile", "install"], cwd=str(ROOT_DIR))
         return r1.returncode or r2.returncode
 
-    elif command in ["agents", "agents-check"]:
+    elif command in ["agents", "agents-check", "agents-list"]:
+        if any(arg in extra_args for arg in ["--list", "--lean", "--export-json"]):
+            return run_script("register_agents.py", extra_args)
         return run_script("register_agents.py", ["--validate"] + extra_args)
 
     elif command in ["fix-env", "fix_venv"]:
@@ -294,6 +296,9 @@ def main():
 
     elif command in ["checkpoint", "checkpoints"]:
         return run_script("checkpoint.py", extra_args)
+
+    elif command in ["snapshot", "snapshots"]:
+        return run_script("checkpoint.py", ["snapshot"] + extra_args)
 
     elif command in ["ts-check", "ts", "typecheck-offline"]:
         return run_script("verify_typescript_offline.py", extra_args)
