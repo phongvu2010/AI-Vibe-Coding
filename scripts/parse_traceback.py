@@ -27,7 +27,7 @@ except ImportError:
         def model_dump(self):
             return self.__dict__
 
-    def Field(*args, **kwargs):
+    def Field(*_args, **_kwargs):
         return None
 
 
@@ -215,7 +215,18 @@ def format_fix_prompt_for_dev(defect: dict, file_content: str = "") -> str:
     elif "src/frontend/" in fpath or "src/mobile/" in fpath:
         target_squad = "frontend-dev"
 
-    start_line, end_line, snippet = get_code_context(fpath, line_no)
+    if file_content:
+        lines = file_content.splitlines()
+        window = 10
+        start_line = max(1, line_no - window)
+        end_line = min(len(lines), line_no + window)
+        snippet_lines = []
+        for i in range(start_line, end_line + 1):
+            marker = ">> " if i == line_no else "   "
+            snippet_lines.append(f"{marker}{i:4d} | {lines[i - 1]}")
+        snippet = "\n".join(snippet_lines)
+    else:
+        start_line, end_line, snippet = get_code_context(fpath, line_no)
 
     prompt = f"""BẠN LÀ SENIOR ENGINEER THUỘC PHÂN ĐỘI `{target_squad.upper()}` (AI-VIBE-CODING).
 Hệ thống kiểm thử tự động (PyTest / Contract / Linter) vừa phát hiện lỗi trong file: `{fpath}#L{line_no}`.

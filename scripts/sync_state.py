@@ -491,7 +491,7 @@ class VibeStateSynchronizer:
         self,
         phase_label: str,
         gate_statuses: dict[str, str],
-        specs: dict[str, Any],
+        _specs: dict[str, Any],
         stats: dict[str, Any],
         audits: dict[str, Any],
     ):

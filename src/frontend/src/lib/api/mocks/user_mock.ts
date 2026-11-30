@@ -1,23 +1,27 @@
 import { User } from '../../../types/user';
 import type { PaginatedResponse, ApiResponseWrapper } from '../client';
 
+/**
+ * Wave 1 Mock Fixtures tự động sinh từ OpenAPI đặc tả (UserResponse).
+ * Đồng bộ chuẩn hóa 100% snake_case và RFC 4122 UUID.
+ */
 export const mockUsers: User[] = [
   {
-    id: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-    email: "alex.techlead@vibe.dev",
-    full_name: "Alex Tech Lead",
-    is_active: true,
-    created_at: "2026-10-17T08:00:00Z",
-    updated_at: "2026-10-17T08:00:00Z",
-  },
+    "email": "alex.techlead@vibe.dev",
+    "full_name": "Alex Tech Lead",
+    "is_active": true,
+    "id": "824b4bb0-91a2-49d7-8059-9256ea6cecc7",
+    "created_at": "2026-11-30T11:12:50Z",
+    "updated_at": "2026-11-30T11:12:50Z"
+},
   {
-    id: "f8e7d6c5-b4a3-2109-8765-43210fedcba9",
-    email: "sarah.qa@vibe.dev",
-    full_name: "Sarah QA Lead",
-    is_active: true,
-    created_at: "2026-10-17T09:30:00Z",
-    updated_at: "2026-10-17T09:30:00Z",
-  },
+    "email": "sarah.qa@vibe.dev",
+    "full_name": "Sarah QA Lead",
+    "is_active": true,
+    "id": "d35e3f3f-34c1-4847-af09-9b6acfef8316",
+    "created_at": "2026-11-30T11:12:50Z",
+    "updated_at": "2026-11-30T11:12:50Z"
+},
 ];
 
 /**

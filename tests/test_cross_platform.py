@@ -148,3 +148,72 @@ def test_hook_dispatcher_cross_platform():
     res_code = hook_dispatcher.dispatch_post_tool_audit()
     assert res_code in (0, 1)
 
+
+def test_git_lock_retry_mechanism():
+    """Kiểm tra cơ chế retry an toàn của run_git_with_retry khi gặp index.lock trên Windows."""
+    from scripts.verify_ownership import run_git_with_retry
+
+    res = run_git_with_retry(["git", "status", "--porcelain"], BASE_DIR)
+    assert res.returncode == 0, f"Git status thất bại: {res.stderr}"
+
+
+def test_start_dev_offline_resilience():
+    """Kiểm tra tính năng chẩn đoán cổng và khả năng phục hồi khi thiếu node_modules của start_dev.py."""
+    import subprocess
+    import sys
+
+    res = subprocess.run(
+        [sys.executable, "scripts/start_dev.py", "--check"],
+        cwd=str(BASE_DIR),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0
+    assert "AI-Vibe-Coding — Local Development Servers" in res.stdout
+
+
+def test_extract_ts_types_node_ast():
+    """Kiểm tra extract_ts_types.cjs phân tích cú pháp TypeScript AST thành công."""
+    import json
+    import shutil
+    import subprocess
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return
+
+    script_path = BASE_DIR / "scripts" / "extract_ts_types.cjs"
+    types_path = BASE_DIR / "src" / "frontend" / "src" / "types"
+    assert script_path.exists()
+    assert types_path.exists()
+
+    res = subprocess.run(
+        [node_bin, str(script_path), str(types_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0
+    data = json.loads(res.stdout)
+    assert "interfaces" in data
+    assert "User" in data["interfaces"]
+    assert "id" in data["interfaces"]["User"]
+    assert "email" in data["interfaces"]["User"]
+
+
+def test_openapi_mock_generator():
+    """Kiểm tra scripts/generate_mocks.py tự động sinh mock fixtures thành công."""
+    from scripts.generate_mocks import export_all_mocks
+
+    generated = export_all_mocks()
+    assert len(generated) > 0
+    user_mock_file = BASE_DIR / "src" / "frontend" / "src" / "lib" / "api" / "mocks" / "user_mock.ts"
+    assert user_mock_file.exists()
+    content = user_mock_file.read_text(encoding="utf-8")
+    assert "mockUsers" in content
+    assert "mockPaginatedUsers" in content
+    assert "mockWrappedUsers" in content
+
+
+

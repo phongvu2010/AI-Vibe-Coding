@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI):
     """Application lifespan context manager for startup and shutdown events."""
     # Tự động đồng bộ schema và self-healing database migrations nếu AUTO_MIGRATE được bật
     auto_migrate = os.getenv("AUTO_MIGRATE", "false").lower() in ("true", "1", "yes")

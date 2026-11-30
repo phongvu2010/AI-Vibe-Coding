@@ -32,7 +32,7 @@ def is_postgres_test_db() -> bool:
 
 
 def pytest_collection_modifyitems(
-    config: pytest.Config, items: list[pytest.Item]
+    config: pytest.Config, items: list[pytest.Item]  # noqa: ARG001
 ) -> None:
     """Skip tests marked with `postgres_only` when executing against SQLite in-memory."""
     if not is_postgres_test_db():

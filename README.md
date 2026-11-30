@@ -198,6 +198,9 @@ AI-Vibe-Coding/
 │   ├── verify_ownership.py                  # Cưỡng chế ranh giới sở hữu file & quét secret leak
 │   ├── verify_migrations.py                 # Kiểm tra toàn vẹn đồ thị Alembic Migration DAG
 │   ├── verify_typescript_offline.py         # Kiểm tra tĩnh TypeScript Air-Gapped khi thiếu node_modules
+│   ├── extract_ts_types.cjs                 # Trích xuất AST TypeScript interfaces (Node.js AST)
+│   ├── generate_mocks.py                    # Tự động sinh TypeScript Mock Fixtures & Standalone Mock Server
+│   ├── generate_openapi.py                  # Xuất đặc tả OpenAPI 3.0+ (JSON/YAML) từ FastAPI backend
 │   ├── register_agents.py                   # Xác thực 21 Subagent specs & đồng bộ model_router
 │   ├── checkpoint.py                        # Quản lý State Checkpoints, Session Resume & Rollback
 │   ├── sync_state.py                        # Quét mã nguồn và đồng bộ ngược vào State Checkpoint
@@ -261,8 +264,12 @@ make test
 | **Track 1: Enterprise SDLC** | Điều phối qua IDE | `invoke_subagent` / Chat Canvas | Vận hành toàn trình 5 pha với 15 Subagents từ Client Brief |
 | **Track 2: Tactical Fast-Track** | `make fast-track TASK="..."` | `.\vibe.ps1 task` (hoặc `vibe task`) | Thẩm định nhanh micro-task/bugfix (Contracts + Test) |
 | **Chẩn Đoán Môi Trường** | `make doctor` | `.\vibe.ps1 doctor` (hoặc `vibe doctor`) | Kiểm tra sức khỏe môi trường & tính sẵn sàng Gate 3 |
-| **Kiểm Thử 5 Tầng 1-Chạm** | `make smoke` | `.\vibe.ps1 test` (hoặc `vibe test`) | Chạy linter, contracts, migrations, pytest & offline E2E |
+| **Kiểm Thử 8 Tầng 1-Chạm** | `make smoke` | `.\vibe.ps1 test` (hoặc `vibe test`) | Chạy linter, contracts, migrations, pytest & offline E2E |
 | **Đối Chiếu Hợp Đồng AST** | `make contracts` | `.\vibe.ps1 contract` (hoặc `vibe contract`) | Quét cú pháp AST đảm bảo 100% `snake_case` đa tầng |
+| **Sinh Mock Fixtures API** | `make mocks` | `.\vibe.ps1 mocks` (hoặc `vibe mocks`) | Tự động sinh TypeScript Mock Fixtures từ OpenAPI spec |
+| **Xuất Bản OpenAPI Spec** | `make openapi` | `.\vibe.ps1 openapi` (hoặc `vibe openapi`) | Xuất đặc tả OpenAPI 3.0+ từ FastAPI backend |
+| **Báo Cáo Token Telemetry** | `make telemetry` | `.\vibe.ps1 telemetry` (hoặc `vibe telemetry`) | Báo cáo chi phí token & tỷ lệ tiết kiệm theo Model Tiers |
+| **Dọn Sạch Workspace** | `make clean` | `.\vibe.ps1 clean` (hoặc `vibe clean`) | Xóa sạch cache, `.pyc`, coverage, `.egg-info` và tệp tạm |
 | **Kiểm Tra Alembic DAG** | `make migrations` | `.\vibe.ps1 migrations` (hoặc `vibe migrations`) | Kiểm tra đồ thị migration và bảo đảm Zero Schema Drift |
 | **Duyệt Chốt Chặn Tương Tác** | `make gate-interactive` | `python scripts/generate_gate_review.py -i` | Mở Terminal TUI review & sign-off tại các Quality Gate |
 | **Khởi Tạo Clean Skeleton** | `make clean-skeleton` | `python scripts/clean_skeleton.py --reset` | Đưa `src/` về trạng thái Clean Skeleton trắng cho đề bài mới |

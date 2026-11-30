@@ -67,8 +67,23 @@ EXCLUDE_EXTS = {
 
 
 def get_git_info() -> dict[str, str]:
-    """Retrieve current git commit hash and branch."""
+    """Retrieve current git commit hash and branch with lock resilience."""
     info = {"commit": "uncommitted", "branch": "unknown"}
+    try:
+        from scripts.verify_ownership import run_git_with_retry
+
+        res_c = run_git_with_retry(["git", "rev-parse", "--short", "HEAD"], ROOT_DIR)
+        if res_c.returncode == 0 and res_c.stdout:
+            info["commit"] = res_c.stdout.strip()
+
+        res_b = run_git_with_retry(["git", "branch", "--show-current"], ROOT_DIR)
+        if res_b.returncode == 0 and res_b.stdout:
+            info["branch"] = res_b.stdout.strip()
+
+        return info
+    except Exception:
+        pass
+
     try:
         commit = subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -235,6 +250,7 @@ def generate_user_manual(
     return f"""# TÀI LIỆU HƯỚNG DẪN VẬN HÀNH & SỬ DỤNG (USER & OPS MANUAL)
 
 **Dự án**: {project_name}
+**Tính năng**: {feature_slug or 'Toàn hệ thống'}
 **Phiên bản**: v{version}
 **Nền tảng**: Google Antigravity 2.0 (FastAPI + SQLAlchemy 2.0 + Next.js / Vite / Expo)
 

@@ -143,6 +143,11 @@ def show_dashboard():
             "DAG & Zero Schema Drift",
         )
         table.add_row(
+            "vibe install-fe",
+            "Cài đặt npm dependencies cho Web Frontend (src/frontend)",
+            "Web Client Package Installer",
+        )
+        table.add_row(
             "vibe agents",
             "Xác thực toàn bộ 21 Subagent specs (.agent/agents/)",
             "Antigravity 2.0 Registry Validator",
@@ -168,9 +173,19 @@ def show_dashboard():
             "Offline Static TS & Contract Validator",
         )
         table.add_row(
+            "vibe mocks",
+            "Tự động sinh TypeScript Mock Fixtures từ OpenAPI spec",
+            "Wave 1 Mock Generator & Server",
+        )
+        table.add_row(
             "vibe telemetry",
             "Báo cáo chi phí token & tỷ lệ tiết kiệm theo Model Tiers",
             "Token Economics & Cost Optimizer",
+        )
+        table.add_row(
+            "vibe clean",
+            "Dọn dẹp triệt để cache, .pyc, coverage, egg-info và tệp tạm",
+            "Workspace Hygiene & Artifact Purge",
         )
         table.add_row(
             "vibe status",
@@ -203,6 +218,7 @@ def show_dashboard():
         print("  vibe resume           : Hướng dẫn tiếp tục phiên làm việc & Context Hygiene")
         print("  vibe checkpoint       : Quản lý lưu/khôi phục Checkpoints SDLC")
         print("  vibe ts-check         : Thẩm định tĩnh TypeScript Air-Gapped (Zero any)")
+        print("  vibe clean            : Dọn dẹp triệt để cache, .pyc, coverage, tệp tạm")
         print("  vibe status           : Xem sức khỏe dự án & Checkpoints")
         print(
             "========================================================================\n"
@@ -239,6 +255,25 @@ def main():
     elif command in ["migrations", "verify-migrations"]:
         return run_script("verify_migrations.py", extra_args)
 
+    elif command in ["install-fe", "install-frontend", "setup-frontend"]:
+        npm_cmd = "npm.cmd" if platform.system() == "Windows" else "npm"
+        print("📦 Đang cài đặt dependencies cho Web Frontend (npm install)...")
+        res = subprocess.run([npm_cmd, "--prefix", "src/frontend", "install"] + extra_args, cwd=str(ROOT_DIR))
+        return res.returncode
+
+    elif command in ["install-mobile", "setup-mobile-deps"]:
+        npm_cmd = "npm.cmd" if platform.system() == "Windows" else "npm"
+        print("📦 Đang cài đặt dependencies cho Mobile App (npm install)...")
+        res = subprocess.run([npm_cmd, "--prefix", "src/mobile", "install"] + extra_args, cwd=str(ROOT_DIR))
+        return res.returncode
+
+    elif command in ["install-all"]:
+        npm_cmd = "npm.cmd" if platform.system() == "Windows" else "npm"
+        print("📦 Đang cài đặt dependencies cho toàn bộ Web Frontend & Mobile App...")
+        r1 = subprocess.run([npm_cmd, "--prefix", "src/frontend", "install"], cwd=str(ROOT_DIR))
+        r2 = subprocess.run([npm_cmd, "--prefix", "src/mobile", "install"], cwd=str(ROOT_DIR))
+        return r1.returncode or r2.returncode
+
     elif command in ["agents", "agents-check"]:
         return run_script("register_agents.py", ["--validate"] + extra_args)
 
@@ -263,8 +298,43 @@ def main():
     elif command in ["ts-check", "ts", "typecheck-offline"]:
         return run_script("verify_typescript_offline.py", extra_args)
 
+    elif command in ["mocks", "generate-mocks", "mock"]:
+        return run_script("generate_mocks.py", extra_args)
+
+    elif command in ["openapi", "export-openapi"]:
+        return run_script("generate_openapi.py", extra_args)
+
     elif command in ["telemetry", "cost", "tokens"]:
         return run_script("telemetry.py", extra_args)
+
+    elif command in ["clean", "purge"]:
+        import shutil
+
+        print("🧹 [VIBE CLEAN] Đang dọn dẹp triệt để cache, tệp tạm và build artifacts...")
+        cleaned = 0
+        for p in ROOT_DIR.rglob("__pycache__"):
+            if ".git" not in p.parts and ".venv" not in p.parts:
+                shutil.rmtree(p, ignore_errors=True)
+                cleaned += 1
+        for name in [".pytest_cache", ".ruff_cache", "htmlcov", "build"]:
+            for p in ROOT_DIR.rglob(name):
+                if ".git" not in p.parts and ".venv" not in p.parts:
+                    shutil.rmtree(p, ignore_errors=True)
+                    cleaned += 1
+        for p in ROOT_DIR.glob("*.egg-info"):
+            shutil.rmtree(p, ignore_errors=True)
+            cleaned += 1
+        for ext in ["*.pyc", "*.pyo", ".coverage*", ".DS_Store", "Thumbs.db"]:
+            for p in ROOT_DIR.rglob(ext):
+                if ".git" not in p.parts and ".venv" not in p.parts:
+                    p.unlink(missing_ok=True)
+                    cleaned += 1
+        for p in ROOT_DIR.glob("*.db"):
+            if "examples" not in str(p):
+                p.unlink(missing_ok=True)
+                cleaned += 1
+        print(f"✔ [VIBE CLEAN] Hoàn tất dọn dẹp ({cleaned} mục đã được làm sạch)!")
+        return 0
 
     else:
         print(f"❌ Không nhận diện được lệnh: '{command}'")

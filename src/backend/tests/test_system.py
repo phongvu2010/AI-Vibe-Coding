@@ -60,9 +60,7 @@ async def test_postgres_only_marker_skips_on_sqlite(
 
 
 @pytest.mark.asyncio
-async def test_cross_db_uuid_and_json_compatibility(
-    async_db_session: AsyncSession,
-) -> None:
+async def test_cross_db_uuid_and_json_compatibility() -> None:
     """Verify cross-DB data types (Python UUID4 & JSON default list) work seamlessly on SQLite & Postgres."""
     # Simulate cross-DB schema attributes
     entity_id = uuid.uuid4()

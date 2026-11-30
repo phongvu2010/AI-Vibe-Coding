@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -140,15 +141,93 @@ def normalize_rel_path(file_path: str, root_dir: Path) -> str:
     return posix.lstrip("/")
 
 
+def run_git_with_retry(
+    cmd: list[str],
+    cwd: Path,
+    retries: int = 4,
+    initial_delay: float = 0.15,
+    backoff_factor: float = 2.0,
+    stale_lock_timeout_sec: float = 10.0,
+) -> subprocess.CompletedProcess:
+    """Thực thi lệnh git an toàn với cơ chế retry khi gặp xung đột file lock (.git/index.lock).
+
+    Giải quyết triệt để tranh chấp lock trên Windows hoặc khi có nhiều Subagent/IDE watcher
+    hoạt động đồng thời. Nếu phát hiện file index.lock quá hạn (stale lock > 10s), tự động
+    thu hồi an toàn và thực thi lại.
+    """
+    delay = initial_delay
+    last_res: subprocess.CompletedProcess | None = None
+    lock_file = cwd / ".git" / "index.lock"
+
+    for attempt in range(1, retries + 1):
+        try:
+            res = subprocess.run(
+                cmd,
+                cwd=str(cwd),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            last_res = res
+            if res.returncode == 0:
+                return res
+
+            err = (res.stderr or "").lower()
+            is_lock_error = (
+                "index.lock" in err
+                or "unable to create" in err
+                or "file exists" in err
+                or lock_file.exists()
+            )
+
+            if is_lock_error:
+                if attempt < retries:
+                    time.sleep(delay)
+                    delay *= backoff_factor
+                    continue
+
+                # Lần thử cuối: kiểm tra stale lock nếu lock_file thực sự tồn tại
+                if lock_file.exists():
+                    try:
+                        mtime = lock_file.stat().st_mtime
+                        if (time.time() - mtime) > stale_lock_timeout_sec:
+                            sys.stderr.write(
+                                f"⚠️ [GIT LOCK AUTO-HEAL] Phát hiện stale lock '{lock_file.name}' "
+                                f"(tuổi > {stale_lock_timeout_sec}s). Tự động dọn dẹp để phục hồi...\n"
+                            )
+                            lock_file.unlink(missing_ok=True)
+                            return subprocess.run(
+                                cmd,
+                                cwd=str(cwd),
+                                capture_output=True,
+                                text=True,
+                                check=False,
+                            )
+                    except Exception:
+                        pass
+            return res
+        except Exception:
+            if attempt < retries:
+                time.sleep(delay)
+                delay *= backoff_factor
+            else:
+                break
+
+    return (
+        last_res
+        if last_res is not None
+        else subprocess.CompletedProcess(
+            cmd, returncode=1, stdout="", stderr="Git execution failed after retries"
+        )
+    )
+
+
 def get_git_changed_files(root_dir: Path) -> list[str]:
     """Lấy danh sách các file đang bị sửa đổi hoặc mới thêm trong git working tree."""
     try:
-        res = subprocess.run(
+        res = run_git_with_retry(
             ["git", "status", "--porcelain"],
-            cwd=str(root_dir),
-            capture_output=True,
-            text=True,
-            check=False,
+            cwd=root_dir,
         )
         if res.returncode != 0:
             return []

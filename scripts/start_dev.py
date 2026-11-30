@@ -16,6 +16,7 @@ Usage:
 import argparse
 import os
 import platform
+import shutil
 import signal
 import socket
 import subprocess
@@ -134,6 +135,11 @@ def main() -> int:
         "--frontend-only", action="store_true", help="Start only Frontend Web server"
     )
     parser.add_argument(
+        "--auto-install-frontend",
+        action="store_true",
+        help="Tự động cài đặt npm packages trong src/frontend nếu phát hiện thiếu node_modules",
+    )
+    parser.add_argument(
         "--check", action="store_true", help="Check port availability and exit"
     )
     parser.add_argument(
@@ -171,7 +177,7 @@ def main() -> int:
 
     procs: list[subprocess.Popen] = []
 
-    def shutdown(signum=None, frame=None):
+    def shutdown(_signum=None, _frame=None):
         print("\n\n🛑 Shutting down development servers...")
         for p in procs:
             kill_process_tree(p)
@@ -226,35 +232,71 @@ def main() -> int:
         ).start()
 
     # 2. Start Frontend
+    skip_frontend = False
     if not args.backend_only:
-        if is_port_in_use(frontend_port):
-            print(
-                f"⚠️ Warning: Port {frontend_port} is already in use. Frontend might choose an alternate port."
+        frontend_nm = FRONTEND_DIR / "node_modules"
+        npm_bin = shutil.which(npm_cmd)
+
+        if not frontend_nm.exists():
+            if args.auto_install_frontend and npm_bin:
+                print("📦 Đang tự động cài đặt dependencies cho Web Frontend (npm install)...")
+                try:
+                    subprocess.run(
+                        [npm_cmd, "--prefix", "src/frontend", "install"],
+                        cwd=str(ROOT_DIR),
+                        check=True,
+                    )
+                except Exception as e:
+                    print(f"⚠️ Không thể tự động cài đặt npm packages: {e}")
+
+            if not frontend_nm.exists():
+                if args.frontend_only:
+                    print("\n❌ [LỖI FRONTEND] Thư mục 'src/frontend/node_modules' chưa được cài đặt!")
+                    print("   • Bạn đang chạy chế độ riêng Frontend (--frontend-only) nhưng thiếu dependencies.")
+                    print("   👉 Khắc phục:")
+                    print("      1. Cài đặt packages: npm --prefix src/frontend install (hoặc 'make install-frontend')")
+                    print("      2. Hoặc khởi động riêng Backend: python scripts/start_dev.py --backend-only")
+                    return 1
+                else:
+                    skip_frontend = True
+                    print("\n" + "─" * 72)
+                    print("⚠️  [THÔNG BÁO WEB FRONTEND — MÔI TRƯỜNG SANDBOX / OFFLINE]")
+                    print("   • Thư mục 'src/frontend/node_modules' chưa được cài đặt.")
+                    print("   • Tự động chuyển đổi: Tạm hoãn Web Frontend, tiếp tục duy trì máy chủ Backend (:8000).")
+                    print("   👉 Hướng dẫn kích hoạt Frontend:")
+                    print("      - Cài đặt thư viện: npm --prefix src/frontend install (hoặc 'make install-frontend')")
+                    print("      - Xem tài liệu API Backend tại: http://localhost:8000/docs")
+                    print("─" * 72 + "\n")
+
+        if not skip_frontend:
+            if is_port_in_use(frontend_port):
+                print(
+                    f"⚠️ Warning: Port {frontend_port} is already in use. Frontend might choose an alternate port."
+                )
+
+            frontend_env = os.environ.copy()
+            if args.mode == "mock":
+                frontend_env["NEXT_PUBLIC_USE_MOCKS"] = "true"
+                frontend_env["VITE_USE_MOCKS"] = "true"
+            else:
+                frontend_env["NEXT_PUBLIC_USE_MOCKS"] = "false"
+                frontend_env["VITE_USE_MOCKS"] = "false"
+
+            frontend_cmd = [npm_cmd, "--prefix", "src/frontend", "run", "dev"]
+            print(f"🎨 Starting Frontend ({fw_name} @ http://localhost:{frontend_port})...")
+            fe_proc = subprocess.Popen(
+                frontend_cmd,
+                cwd=str(ROOT_DIR),
+                env=frontend_env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
             )
-
-        frontend_env = os.environ.copy()
-        if args.mode == "mock":
-            frontend_env["NEXT_PUBLIC_USE_MOCKS"] = "true"
-            frontend_env["VITE_USE_MOCKS"] = "true"
-        else:
-            frontend_env["NEXT_PUBLIC_USE_MOCKS"] = "false"
-            frontend_env["VITE_USE_MOCKS"] = "false"
-
-        frontend_cmd = [npm_cmd, "--prefix", "src/frontend", "run", "dev"]
-        print(f"🎨 Starting Frontend ({fw_name} @ http://localhost:{frontend_port})...")
-        fe_proc = subprocess.Popen(
-            frontend_cmd,
-            cwd=str(ROOT_DIR),
-            env=frontend_env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-        procs.append(fe_proc)
-        threading.Thread(
-            target=stream_output, args=(fe_proc, "[FRONTEND]"), daemon=True
-        ).start()
+            procs.append(fe_proc)
+            threading.Thread(
+                target=stream_output, args=(fe_proc, "[FRONTEND]"), daemon=True
+            ).start()
 
     time.sleep(2)
 
@@ -264,9 +306,13 @@ def main() -> int:
         print(f"   • Backend API Docs:   http://localhost:{args.backend_port}/docs")
         print(f"   • Backend Health:     http://localhost:{args.backend_port}/health")
     if not args.backend_only:
-        print(f"   • Frontend Web App:   http://localhost:{frontend_port}")
-        print("\n💡 For Visual Testing & UI Verification in Antigravity Chat:")
-        print(f"   👉 Run slash command: /browser http://localhost:{frontend_port}")
+        if skip_frontend:
+            print("   • Frontend Web App:   ⏸️ STANDBY (Chưa có 'src/frontend/node_modules')")
+            print("                         👉 Chạy: npm --prefix src/frontend install (hoặc 'make install-frontend')")
+        else:
+            print(f"   • Frontend Web App:   http://localhost:{frontend_port}")
+            print("\n💡 For Visual Testing & UI Verification in Antigravity Chat:")
+            print(f"   👉 Run slash command: /browser http://localhost:{frontend_port}")
     print("=" * 72)
     print("Press Ctrl+C to stop all servers.\n")
 

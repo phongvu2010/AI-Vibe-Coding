@@ -32,15 +32,19 @@ Dùng trực tiếp subagent `@fast-track-squad` cho các bugfix cục bộ ho�
 
 ---
 
-## 3. Các Lệnh Kiểm Định Cốt Lõi
+## 3. Các Lệnh Kiểm Định & Vận Hành Cốt Lõi
 
-| Lệnh | Mục đích |
-| :--- | :--- |
-| `make ci` | Chạy toàn bộ pipeline kiểm định (Ruff, YAML, Agents, Ownership, Contracts, Migrations, Pytest $\ge 80\%$) |
-| `make smoke` | Chạy Smoke Test 5 tầng (Sandbox/Offline mode) |
-| `make smoke-strict` | Chạy Smoke Test Zero-Tolerance cho Gate 3 (yêu cầu `node_modules` & coverage $\ge 80\%$) |
-| `make contracts` | Kiểm tra đồng bộ `snake_case` & kiểu dữ liệu giữa DB ↔ Pydantic ↔ Web TS ↔ Mobile TS |
-| `make dev` | Khởi chạy đồng thời Backend FastAPI (`:8000`) và Frontend (`:3000`) |
-| `make release SLUG=<slug>` | Đóng gói bản phát hành kèm SHA256 manifest |
+| Lệnh Makefile | Lệnh Vibe CLI | Mục đích |
+| :--- | :--- | :--- |
+| `make ci` | `vibe ci` | Chạy toàn bộ pipeline kiểm định (Ruff, YAML, Agents, Ownership, Contracts, Migrations, Pytest $\ge 80\%$) |
+| `make smoke` | `vibe test` | Chạy Smoke Test 8 tầng / 5 nhóm QA (Sandbox / Offline mode) |
+| `make smoke-strict` | `vibe test --strict` | Chạy Smoke Test Zero-Tolerance cho Gate 3 (yêu cầu `node_modules` & coverage $\ge 80\%$) |
+| `make contracts` | `vibe contract` | Kiểm tra đồng bộ `snake_case` & kiểu dữ liệu giữa DB ↔ Pydantic ↔ Web TS ↔ Mobile TS |
+| `make mocks` | `vibe mocks` | Tự động sinh TypeScript Mock Fixtures từ OpenAPI spec phục vụ Wave 1 Mock mode |
+| `make openapi` | `vibe openapi` | Xuất đặc tả OpenAPI 3.0+ từ FastAPI backend ra `docs/specs/openapi.json` |
+| `make telemetry` | `vibe telemetry` | Báo cáo chi phí token, mức tiết kiệm theo Model Tiers & biểu đồ thanh trực quan |
+| `make dev` | `vibe dev` | Khởi chạy đồng thời Backend FastAPI (`:8000`) và Frontend (`:3000`) |
+| `make clean` | `vibe clean` | Dọn dẹp triệt để cache, `.pyc`, coverage, `.egg-info` và các tệp tạm |
+| `make release SLUG=<slug>` | `vibe release` | Đóng gói bản phát hành kèm SHA256 manifest |
 
 > Mọi lệnh trên cũng có thể gọi qua `python3 vibe.py <command>` trên Windows/macOS/Linux.

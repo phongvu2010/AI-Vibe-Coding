@@ -266,7 +266,7 @@ def test_unified_template_enhancements():
     assert hooks_data["post-tool-audit"]["enabled"] is True
 
 
-def test_ownership_boundary_enforcement(tmp_path: Path):
+def test_ownership_boundary_enforcement():
     """Kiểm tra script verify_ownership.py cưỡng chế ranh giới file và bảo vệ root config."""
     from scripts.verify_ownership import (
         check_files_ownership,
@@ -739,7 +739,7 @@ def test_gate_3_enforces_strict_smoke_test(monkeypatch, tmp_path: Path):
     class _DummyRes:
         returncode = 0
 
-    def _fake_run(cmd, cwd=None):
+    def _fake_run(cmd, cwd=None, **kwargs):  # noqa: ARG001
         captured_cmds.append(cmd)
         return _DummyRes()
 

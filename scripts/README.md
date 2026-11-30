@@ -22,7 +22,9 @@ Bộ công cụ tất định (Deterministic Guardrails & Lifecycle Tooling) ph�
 | `fix_venv.py` | Sửa shebang `.venv` khi di chuyển thư mục |
 | `start_dev.py` | Khởi chạy đồng thời Backend FastAPI và Frontend (live hoặc mock mode) |
 | `generate_offline_migration.py` | Sinh migration Alembic offline khi không kết nối PostgreSQL |
-| `generate_openapi.py` | Xuất đặc tả `openapi.json` từ FastAPI app |
+| `generate_openapi.py` | Xuất đặc tả `openapi.json` / `openapi.yaml` từ FastAPI app |
+| `generate_mocks.py` | Tự động sinh TypeScript Mock Fixtures từ OpenAPI spec & Standalone Mock Server |
+| `extract_ts_types.cjs` | Trích xuất AST TypeScript interfaces phục vụ đối chiếu hợp đồng dữ liệu đa tầng |
 | `hook_dispatcher.py` | Bộ điều phối hook kiểm tra quyền sở hữu và quét secret (<15ms) |
 | `verify_typescript_offline.py` | Kiểm tra tĩnh cú pháp TypeScript Air-Gapped khi chưa cài `node_modules` |
 | `telemetry.py` | Báo cáo chi phí token, mức tiết kiệm theo Model Tiers & thống kê vận hành |

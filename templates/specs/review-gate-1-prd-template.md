@@ -12,10 +12,10 @@ Dự án: MotoCare_Upgrade | Đã bóc tách yêu cầu, PRD chuẩn SMART, User
 
 | STT | Tập Tin / Tài Liệu | Đường Dẫn | Dung Lượng | Trạng Thái |
 |---|---|---|---|---|
-| 1 | [PRD.md](workspaces/artifacts/01_discovery/PRD.md) | `workspaces/artifacts/01_discovery/PRD.md` | 4,808 bytes | ✅ Sẵn sàng |
-| 2 | [clarification_qna.md](workspaces/artifacts/01_discovery/clarification_qna.md) | `workspaces/artifacts/01_discovery/clarification_qna.md` | 2,298 bytes | ✅ Sẵn sàng |
-| 3 | [user_stories.json](workspaces/artifacts/01_discovery/user_stories.json) | `workspaces/artifacts/01_discovery/user_stories.json` | 2,985 bytes | ✅ Sẵn sàng |
-| 4 | [ui_ux_specifications.md](workspaces/artifacts/01_discovery/ui_ux_specifications.md) | `workspaces/artifacts/01_discovery/ui_ux_specifications.md` | 1,057 bytes | ✅ Sẵn sàng |
+| 1 | [prd.md](docs/specs/<feature-slug>/prd.md) | `docs/specs/<feature-slug>/prd.md` | ~5 KB | ✅ Sẵn sàng |
+| 2 | [clarification_qna.md](docs/specs/<feature-slug>/clarification_qna.md) | `docs/specs/<feature-slug>/clarification_qna.md` | ~2 KB | ✅ Sẵn sàng |
+| 3 | [user_stories.json](docs/specs/<feature-slug>/user_stories.json) | `docs/specs/<feature-slug>/user_stories.json` | ~3 KB | ✅ Sẵn sàng |
+| 4 | [ui_ux_spec.md](docs/specs/<feature-slug>/ui_ux_spec.md) | `docs/specs/<feature-slug>/ui_ux_spec.md` | ~2 KB | ✅ Sẵn sàng |
 
 ---
 

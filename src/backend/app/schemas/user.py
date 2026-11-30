@@ -25,8 +25,6 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     """Schema tiếp nhận dữ liệu khi tạo mới User"""
 
-    pass
-
 
 class UserUpdate(BaseModel):
     """Schema cập nhật thông tin User"""

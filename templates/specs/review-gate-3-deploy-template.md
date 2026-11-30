@@ -12,9 +12,10 @@ Tất cả test suite và kiểm tra an toàn bảo mật đã hoàn tất. Yêu
 
 | STT | Tập Tin / Tài Liệu | Đường Dẫn | Dung Lượng | Trạng Thái |
 |---|---|---|---|---|
-| 1 | [code_review_report.md](workspaces/artifacts/04_quality/code_review_report.md) | `workspaces/artifacts/04_quality/code_review_report.md` | 1,983 bytes | ✅ Sẵn sàng |
-| 2 | [test_summary.json](workspaces/artifacts/04_quality/test_summary.json) | `workspaces/artifacts/04_quality/test_summary.json` | 574 bytes | ✅ Sẵn sàng |
-| 3 | [security_audit_report.md](workspaces/artifacts/04_quality/security_audit_report.md) | `workspaces/artifacts/04_quality/security_audit_report.md` | 1,149 bytes | ✅ Sẵn sàng |
+| 1 | [review-report.md](docs/specs/<feature-slug>/review-report.md) | `docs/specs/<feature-slug>/review-report.md` | ~4 KB | ✅ Sẵn sàng |
+| 2 | [test-report.md](docs/specs/<feature-slug>/test-report.md) | `docs/specs/<feature-slug>/test-report.md` | ~5 KB | ✅ Sẵn sàng |
+| 3 | [test_summary.json](docs/specs/<feature-slug>/test_summary.json) | `docs/specs/<feature-slug>/test_summary.json` | ~1 KB | ✅ Sẵn sàng |
+| 4 | [uat_checklist.md](docs/specs/<feature-slug>/uat_checklist.md) | `docs/specs/<feature-slug>/uat_checklist.md` | ~2 KB | ✅ Sẵn sàng |
 
 ---
 

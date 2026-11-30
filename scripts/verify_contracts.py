@@ -17,9 +17,13 @@ Chức năng nâng cao:
 """
 
 import ast
+import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 # Đảm bảo console UTF-8 trên mọi hệ điều hành
 if (
@@ -377,11 +381,47 @@ def extract_pydantic_schemas_with_types(schemas_dir: Path) -> dict[str, dict[str
     return resolved
 
 
+def query_node_ts_ast(types_dir: Path) -> dict[str, Any] | None:
+    """Gọi scripts/extract_ts_types.cjs qua Node.js để phân tích cú pháp TypeScript AST nâng cao.
+
+    Nếu có Node.js runtime, trích xuất 100% AST chính xác (hỗ trợ comment, optional ?, extends).
+    Nếu không có Node.js hoặc gặp lỗi, tự động trả về None để fallback sang regex nội tại.
+    """
+    if not types_dir.exists():
+        return None
+    extractor_script = Path(__file__).resolve().parent / "extract_ts_types.cjs"
+    if not extractor_script.exists():
+        return None
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return None
+
+    try:
+        res = subprocess.run(
+            [node_bin, str(extractor_script), str(types_dir)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return json.loads(res.stdout)
+    except Exception:
+        pass
+    return None
+
+
 def extract_frontend_ts_fields(types_dir: Path) -> dict[str, list[dict[str, str]]]:
     """Bóc tách chi tiết các trường TypeScript Interface kèm file và type (tương thích AI-Team-Dev)."""
     results: dict[str, list[dict[str, str]]] = {}
     if not types_dir.exists():
         return results
+
+    # Ưu tiên sử dụng High-Fidelity AST từ Node.js
+    node_data = query_node_ts_ast(types_dir)
+    if node_data and "fields" in node_data and node_data["fields"]:
+        return node_data["fields"]
 
     interface_pattern = re.compile(
         r"(?:export\s+)?(?:interface|type)\s+([A-Za-z0-9_]+)(?:\s*=\s*|\s+extends[^{]+)?\s*\{([^}]+)\}",
@@ -419,6 +459,14 @@ def extract_ts_interfaces(types_dir: Path) -> dict[str, set[str]]:
     interfaces: dict[str, set[str]] = {}
     if not types_dir.exists():
         return interfaces
+
+    # Ưu tiên sử dụng High-Fidelity AST từ Node.js
+    node_data = query_node_ts_ast(types_dir)
+    if node_data and "interfaces" in node_data and node_data["interfaces"]:
+        return {
+            iface: set(fields.keys())
+            for iface, fields in node_data["interfaces"].items()
+        }
 
     for file in sorted(types_dir.glob("*.ts")):
         try:
@@ -458,6 +506,11 @@ def extract_ts_interfaces_with_types(types_dir: Path) -> dict[str, dict[str, str
     interfaces: dict[str, dict[str, str]] = {}
     if not types_dir.exists():
         return interfaces
+
+    # Ưu tiên sử dụng High-Fidelity AST từ Node.js
+    node_data = query_node_ts_ast(types_dir)
+    if node_data and "interfaces" in node_data and node_data["interfaces"]:
+        return node_data["interfaces"]
 
     for file in sorted(types_dir.glob("*.ts")):
         try:

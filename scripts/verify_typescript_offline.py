@@ -134,7 +134,7 @@ def check_bracket_balance(code: str, filepath: Path) -> list[str]:
 
     if stack:
         top, _, ln = stack[-1]
-        return [f"Chưa đóng dấu ngoặc mở '{top}' bắt đầu tại dòng {ln}."]
+        return [f"[{filepath.name}] Chưa đóng dấu ngoặc mở '{top}' bắt đầu tại dòng {ln}."]
 
     return []
 
@@ -142,15 +142,11 @@ def check_bracket_balance(code: str, filepath: Path) -> list[str]:
 def resolve_import_path(import_str: str, source_file: Path, base_dir: Path) -> bool:
     """Kiểm tra đường dẫn import cục bộ có tồn tại trên đĩa không."""
     # Bỏ qua package bên ngoài
-    if not (
-        import_str.startswith(".")
-        or import_str.startswith("@/")
-        or import_str.startswith("~/")
-    ):
+    if not import_str.startswith((".", "@/", "~/")):
         return True
 
     # Xác định thư mục gốc
-    if import_str.startswith("@/") or import_str.startswith("~/"):
+    if import_str.startswith(("@/", "~/")):
         sub_path = import_str[2:]
         candidates = [
             base_dir / "src" / sub_path,
@@ -212,7 +208,7 @@ def inspect_typescript_file(
         stripped = line.strip()
 
         # Bỏ qua comment
-        if stripped.startswith("//") or stripped.startswith("/*"):
+        if stripped.startswith(("//", "/*")):
             continue
 
         # 2. Strict Rule: Cấm hoàn toàn từ khóa 'any'
