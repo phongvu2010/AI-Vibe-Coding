@@ -1,13 +1,12 @@
-/**
- * TypeScript Type Definitions (`src/frontend/src/types/index.ts`).
- *
- * All interface property names MUST use uniform snake_case matching Backend Pydantic schemas.
- */
-
+// Universal TypeScript Definitions for AI-Vibe-Coding (Day-0 Clean Skeleton)
 export interface BaseEntity {
   id: string;
-  created_at?: string;
-  updated_at?: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export * from './user';
+export interface ApiErrorResponse {
+  detail: string;
+  code?: string;
+  status_code?: number;
+}

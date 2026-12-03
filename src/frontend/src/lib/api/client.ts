@@ -20,10 +20,9 @@ function getEnvVar(key: "API_URL" | "USE_MOCKS"): string | undefined {
 
   // 2. Vite (Browser SPA)
   try {
-    // @ts-expect-error import.meta is available in Vite environments
-    if (typeof import.meta !== "undefined" && import.meta.env) {
-      // @ts-expect-error Vite env lookup
-      const viteVal = import.meta.env[`VITE_${key}`];
+    const meta = import.meta as unknown as { env?: Record<string, unknown> };
+    if (meta && typeof meta.env === "object" && meta.env !== null) {
+      const viteVal = meta.env[`VITE_${key}`];
       if (typeof viteVal === "string") return viteVal;
     }
   } catch {

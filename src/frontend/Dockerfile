@@ -20,6 +20,7 @@ WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN mkdir -p ./public
 
 # Environment variables for build time
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -40,9 +41,8 @@ ENV HOSTNAME="0.0.0.0"
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Ensure public folder exists and copy it
-RUN mkdir -p ./public
-COPY --from=builder /app/public ./public 2>/dev/null || true
+# Copy public folder from builder (guaranteed to exist)
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 # Copy Next.js standalone server and static assets
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

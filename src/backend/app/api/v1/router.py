@@ -1,14 +1,15 @@
-"""API v1 Router aggregator (`src/backend/app/api/v1/router.py`).
-
-Central router mounting all feature-specific sub-routers for API v1.
-Backend developers register feature endpoints here.
+"""API v1 Router aggregator (`src.backend.app.api.v1.router`).
+Register new feature routers here following the Clean Layered Architecture.
 """
 
 from fastapi import APIRouter
-from src.backend.app.api.v1.health import router as health_router
-from src.backend.app.api.v1.users import router as users_router
+from src.backend.app.api.v1 import health
 
 api_router = APIRouter()
 
-api_router.include_router(health_router, tags=["Health"])
-api_router.include_router(users_router, tags=["Users"])
+# Core system health check
+api_router.include_router(health.router, tags=["system"])
+
+# Register your feature endpoints here:
+# from src.backend.app.api.v1.endpoints import items
+# api_router.include_router(items.router, prefix="/items", tags=["items"])
