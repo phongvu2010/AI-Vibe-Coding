@@ -85,6 +85,7 @@ def test_skills_catalog():
         "frontend_nextjs_tailwind",
         "frontend-vite",
         "mobile_react_native_expo",
+        "ui-ux-pro-max",
         "test_runner_suite",
         "code_review_evaluator",
         "secret_scanner",

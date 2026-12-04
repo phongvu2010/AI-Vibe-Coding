@@ -14,6 +14,7 @@ commandExecutionPolicy: auto
 skills:
   - requirement_elicitation
   - gherkin_generator
+  - ui-ux-pro-max
 mainAgent: true
 subagent: true
 ---

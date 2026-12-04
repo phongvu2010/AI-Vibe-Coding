@@ -16,6 +16,7 @@ skills:
   - backend_fastapi_clean
   - frontend_nextjs_tailwind
   - mobile_react_native_expo
+  - ui-ux-pro-max
 mainAgent: true
 subagent: true
 ---

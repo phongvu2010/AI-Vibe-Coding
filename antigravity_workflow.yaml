@@ -26,6 +26,7 @@ stages:
         output_file: "docs/specs/${slug}/prd.md"
       - id: "uiux-designer"
         role_file: ".agent/agents/uiux-designer.md"
+        skill_dir: ".agent/skills/ui-ux-pro-max"
         depends_on: ["lead-ba"]
         input: "docs/specs/${slug}/prd.md"
         output_file: "docs/specs/${slug}/ui_ux_spec.md"

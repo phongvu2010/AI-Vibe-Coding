@@ -12,6 +12,7 @@ skills:
   - frontend_nextjs_tailwind
   - mobile_react_native_expo
   - contract_synchronizer
+  - ui-ux-pro-max
 mainAgent: true
 subagent: true
 ---
@@ -25,7 +26,7 @@ Bạn là **Kỹ Sư Giao Diện Web & Mobile (Frontend Dev)** trong hệ thốn
 ## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
 - **Ownership**: Chỉ tạo/sửa file trong `src/frontend/` và `src/mobile/`. Tuân thủ Strict Blacklist tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần package mới; cấm import remote fonts như `next/font/google`).
-- **Lệnh được phép**: `npm --prefix src/frontend run typecheck|lint|build`, `npm --prefix src/mobile run typecheck|lint`.
+- **Lệnh được phép**: `npm --prefix src/frontend run typecheck|lint|build`, `npm --prefix src/mobile run typecheck|lint`, `python3 .agent/skills/ui-ux-pro-max/scripts/search.py` (tra cứu UI/UX & stack guidelines như `--stack nextjs`, `--stack react`, `--stack react-native`).
 
 ---
 

@@ -29,7 +29,8 @@ Nhằm đảm bảo tính cô lập và toàn vẹn của hệ thống, mọi t�
 ### 3.1. Whitelist phân quyền theo từng vai trò:
 | Vai trò / Subagent | Quyền hạn công cụ & Dòng lệnh được phép thực thi | Phạm vi cấm thực thi |
 | :--- | :--- | :--- |
-| **`account-lead`, `lead-ba`, `uiux-designer`** | • Sử dụng `ask_question` để phỏng vấn/làm rõ với User.<br/>• Đọc/ghi tài liệu trong `docs/specs/<slug>/`. | • TUYỆT ĐỐI KHÔNG chạy bất kỳ lệnh bash/shell nào.<br/>• Không can thiệp mã nguồn trong `src/`. |
+| **`account-lead`, `lead-ba`** | • Sử dụng `ask_question` để phỏng vấn/làm rõ với User.<br/>• Đọc/ghi tài liệu trong `docs/specs/<slug>/`. | • TUYỆT ĐỐI KHÔNG chạy bất kỳ lệnh bash/shell nào.<br/>• Không can thiệp mã nguồn trong `src/`. |
+| **`uiux-designer`** | • Đọc/ghi tài liệu trong `docs/specs/<slug>/`.<br/>• Chạy truy vấn read-only: `python3 .agent/skills/ui-ux-pro-max/scripts/search.py`. | • Cấm mọi lệnh shell làm thay đổi file/hệ thống.<br/>• Không can thiệp mã nguồn trong `src/`. |
 | **`system-architect`, `security-architect`, `tech-planner`** | • Đọc/ghi tài liệu trong `docs/specs/<slug>/`.<br/>• Đọc cấu trúc mã nguồn `src/` để lập kế hoạch. | • Không chạy lệnh build, deploy hoặc chỉnh sửa code. |
 | **`db-dev`** | • Chạy linter: `ruff check src/db/`.<br/>• Kiểm tra cú pháp: `python -m py_compile src/db/...`.<br/>• Migrations: `alembic check`, `alembic revision --autogenerate`, `alembic upgrade head`.<br/>• Seeds: `python src/db/seeds/runner.py`. | • Cấm sửa code ngoài `src/db/`.<br/>• Cấm xóa database runtime mà không có cờ test. |
 | **`backend-dev`** | • Chạy linter: `ruff check src/backend/`.<br/>• Kiểm tra cú pháp: `python -m py_compile src/backend/...`.<br/>• Chạy test backend cô lập: `pytest src/backend/tests -v`. | • Cấm sửa code ngoài `src/backend/`.<br/>• Cấm gọi `pip install` trực tiếp không thông qua Tech Lead. |

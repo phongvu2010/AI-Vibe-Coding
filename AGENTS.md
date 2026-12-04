@@ -21,7 +21,8 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
 | Subagent ID | Ownership | Allowed Commands (Whitelist) | Model (`agents_allocation`) |
 | :--- | :--- | :--- | :---: |
 | **Tech Lead** | Toàn bộ dự án | `invoke_subagent`, `send_message`, `manage_subagents`, root manifests, `git commit` | `inherit` |
-| `account-lead`, `uiux-designer` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` (Cấm shell) | `flash` |
+| `account-lead` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` (Cấm shell) | `flash` |
+| `uiux-designer` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file`, `python3 .agent/skills/ui-ux-pro-max/scripts/search.py` (Read-only) | `flash` |
 | `lead-ba` (`@ba`) | `docs/specs/<slug>/` | `ask_question`, `read_file`, `write_file`, `edit_file` (Cấm shell) | `pro` |
 | `system-architect`, `security-architect`, `tech-planner` (`@planner`) | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` (Cấm shell) | `pro` |
 | `db-dev` | `src/db/` | `python3 -m ruff check src/db/`, `py_compile`, `verify_migrations.py`, `alembic` | `inherit` |

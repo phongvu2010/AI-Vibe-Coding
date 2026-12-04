@@ -12,6 +12,7 @@ skills:
   - test_runner_suite
   - contract_synchronizer
   - secret_scanner
+  - ui-ux-pro-max
 mainAgent: true
 subagent: true
 ---
