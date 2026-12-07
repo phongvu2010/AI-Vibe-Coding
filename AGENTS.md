@@ -1,6 +1,6 @@
 # AI-Vibe-Coding: Tech Lead Orchestration & Agent Guardrails (`AGENTS.md`)
 
-Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sinh thái **15 Subagents (5 Sub-Teams) + Fast-Track** trên **Antigravity 2.0**. Quy trình chi tiết từng phase nằm trong `.agent/skills/team-pipeline/SKILL.md` (load on-demand).
+Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sinh thái **21 Subagent Specs (15 Specialist Subagents + 6 Squads)** trên **Antigravity 2.0**. Quy trình chi tiết từng phase nằm trong `.agent/skills/team-pipeline/SKILL.md` (load on-demand).
 
 ---
 
@@ -16,18 +16,18 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
 
 ## 2. RACI Matrix, Model Routing (SSOT) & CLI Guardrails
 
-> **Python Resolution**: Ưu tiên `.venv/bin/python` (nếu có `.venv`), fallback `python3` (macOS/Linux) hoặc `python` (Windows), hoặc chạy qua `make <target>`.
+> **Cross-Platform CLI & Python Resolution**: Ưu tiên Unified CLI `vibe <cmd>` (`./vibe` trên macOS/Linux, `.\vibe.bat` trên Windows, hoặc `python vibe.py <cmd>`). Khi gọi trực tiếp Python, ưu tiên `.venv\Scripts\python.exe` (Windows) / `.venv/bin/python` (macOS/Linux), fallback `python` (tránh gọi cứng `python3` trên Windows).
 
 | Subagent ID | Ownership | Allowed Commands (Whitelist) | Model (`agents_allocation`) |
 | :--- | :--- | :--- | :---: |
 | **Tech Lead** | Toàn bộ dự án | `invoke_subagent`, `send_message`, `manage_subagents`, root manifests, `git commit` | `inherit` |
 | `account-lead` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` (Cấm shell) | `flash` |
-| `uiux-designer` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file`, `python3 .agent/skills/ui-ux-pro-max/scripts/search.py` (Read-only) | `flash` |
+| `uiux-designer` | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file`, `python .agent/skills/ui-ux-pro-max/scripts/search.py` (Read-only) | `flash` |
 | `lead-ba` (`@ba`) | `docs/specs/<slug>/` | `ask_question`, `read_file`, `write_file`, `edit_file` (Cấm shell) | `pro` |
 | `system-architect`, `security-architect`, `tech-planner` (`@planner`) | `docs/specs/<slug>/` | `read_file`, `write_file`, `edit_file` (Cấm shell) | `pro` |
-| `db-dev` | `src/db/` | `python3 -m ruff check src/db/`, `py_compile`, `verify_migrations.py`, `alembic` | `inherit` |
+| `db-dev` | `src/db/` | `python -m ruff check src/db/`, `py_compile`, `verify_migrations.py`, `alembic` | `inherit` |
 | `frontend-dev` | `src/frontend/`, `src/mobile/` | `npm --prefix src/frontend run typecheck\|lint\|build`, `npm --prefix src/mobile run typecheck` | `flash` |
-| `backend-dev` | `src/backend/` | `python3 -m ruff check src/backend/`, `py_compile` | `inherit` |
+| `backend-dev` | `src/backend/` | `python -m ruff check src/backend/`, `py_compile` | `inherit` |
 | `devops-engineer` | `docker-compose.yml`, `infra/`, `scripts/`, `.dockerignore`, `.env.example` | `docker compose config`, `docker build` | `flash` |
 | `qa-tester` | `docs/specs/`, `tests/` | `python scripts/smoke_test.py`, `verify_contracts.py`, `verify_migrations.py`, `pytest`, `typecheck` | `flash` |
 | `code-reviewer` | `docs/specs/` | `git status --short`, `git diff --stat`, `git diff -- src/ docs/` (Read-only) | `pro` |
@@ -56,10 +56,10 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
    - **Flat Matrix (Mặc định cho IDE & Remote Agents)**: Tech Lead gọi trực tiếp từng specialist subagent (`lead-ba`, `tech-planner`, `db-dev`, `frontend-dev`, `backend-dev`, `qa-tester`, `code-reviewer`, `release-engineer`...) hoặc `fast-track-squad` qua `invoke_subagent` để giữ phẳng cây điều phối và kiểm soát tập trung `SQUAD_REGISTRY`.
    - **Hierarchical Squads (Tùy chọn cho Enterprise quy mô lớn)**: Chỉ dùng 5 `*-squad` orchestrators (`discovery-squad`, `architecture-squad`, `dev-squad`, `qa-squad`, `release-squad`) khi cần ủy quyền trọn cụm; mặc định ưu tiên Flat Matrix để tối giản độ trễ và giữ ngữ cảnh phẳng.
    - **Model Routing**: Frontmatter `model:` trong `.agent/agents/*.md` dùng alias native (`pro`, `flash`, `flash_lite`, `inherit`) khớp SSOT `config/model_router.yaml`; `active_generation` chỉ áp dụng cho SDK/Router tooling ngoài.
-   - Kiểm tra đồng bộ toàn bộ specs bằng `python3 scripts/register_agents.py --validate`.
+   - Kiểm tra đồng bộ toàn bộ specs bằng `python scripts/register_agents.py --validate` (hoặc `vibe agents`).
    - Lưu `conversationId` vào `SQUAD_REGISTRY`. Khi sửa lỗi hoặc review fixes, **bắt buộc dùng `send_message(Recipient=conv_id, Message=...)`** để bảo toàn ngữ cảnh.
    - Kết thúc phase/feature gọi `manage_subagents(Action="kill_all")`.
-   - **Ownership Attribution**: Hook `post-tool-audit` tự động kiểm tra phân vùng `src/` và secret leak; tại Wave Handshake Gate, Tech Lead bắt buộc chạy `python3 scripts/verify_ownership.py --agent <id> --parallel-agents <peer-id>` (ví dụ `--agent db-dev --parallel-agents frontend-dev` ở Wave 1) để xác thực ranh giới theo từng subagent mà không báo nhầm file của peer đang chạy song song.
+   - **Ownership Attribution**: Hook `post-tool-audit` tự động kiểm tra phân vùng `src/` và secret leak. Tại Wave Handshake Gate, Tech Lead chạy `python scripts/verify_ownership.py --agent <id> --parallel-agents <peer-id>` (hoặc chụp `--snapshot-take pre_wave1` trước khi chạy và kiểm bằng `--snapshot-diff pre_wave1` để attribution chính xác từng file; dùng `Workspace: "share"` nếu cần cách ly tuyệt đối).
 2. **Wave 1 $\to$ Handshake $\to$ Wave 2**:
    - Wave 1 chạy song song `db-dev` (`src/db/`) + `frontend-dev` (`src/frontend/` với Mock fixtures) cùng `Workspace: "inherit"`.
    - `db-dev` bàn giao bằng `[HANDSHAKE-HANDOVER]` kèm `Contract Modified: TRUE | FALSE`.
@@ -67,7 +67,7 @@ Tài liệu điều phối tối cao cho **Tech Lead (Main Agent)** và hệ sin
 3. **Self-Healing Loop (Max 3x)**:
    - Dùng `scripts/parse_traceback.py` cắt log còn 15–25 dòng, gửi `[SELF-HEALING ACTION REQUIRED]` qua `send_message`. Quá 3 vòng kích hoạt Circuit Breaker hỏi User.
 4. **Artifact Metadata Header**: Mọi file trong `docs/specs/<slug>/` phải có YAML frontmatter (`feature_slug`, `version`, `artifact_type`, `author`, `created_at`, `updated_at`, `status`, `iteration`).
-5. **Checkpoints & Resume**: Sau mỗi Gate chạy `python3 scripts/checkpoint.py save --phase <phase> --status APPROVED --note "..."` (`make resume` / `make restore ID=...` khi cần).
+5. **Checkpoints & Resume**: Sau mỗi Gate chạy `python scripts/checkpoint.py save --phase <phase> --status APPROVED --note "..."` (`vibe resume` / `make resume` khi cần).
 6. **Legacy Aliases**: `@ba` $\to$ `lead-ba`, `@planner` $\to$ `tech-planner`, `@*_team` $\to$ `*-squad`, `@ai_team_dev` $\to$ `fast-track-squad`.
 
 ---

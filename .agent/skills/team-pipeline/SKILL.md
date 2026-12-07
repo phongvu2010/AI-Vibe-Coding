@@ -75,11 +75,11 @@ Gọi `invoke_subagent`:
   - `frontend-dev` xây dựng TypeScript types, API client wrapper, mock fixtures và UI components xử lý đủ 5 trạng thái (Default, Loading, Empty, Error, Success) tại `src/frontend/` (hỗ trợ `isMockMode()` với cờ `NEXT_PUBLIC_USE_MOCKS=true` để phát triển và kiểm chứng UI độc lập).
 - **Wave Handshake Gate, Cảnh Báo Lệch Schema Sớm & Tối Ưu Hóa Tiến Độ Pipelined**:
   - `db-dev` khi xong Wave 1 bắt buộc gửi thông điệp `[HANDSHAKE-HANDOVER]` kèm cờ `Contract Modified: TRUE | FALSE`.
-  - Tech Lead kiểm tra chéo (dùng `--parallel-agents frontend-dev` vì `frontend-dev` đang chạy song song ở Wave 1 trên `Workspace: "inherit"`):
+  - Tech Lead kiểm tra chéo (dùng `--snapshot-diff pre_wave1` nếu đã chụp `--snapshot-take pre_wave1` trước Wave 1, hoặc `--parallel-agents frontend-dev` khi chạy song song trên `Workspace: "inherit"`):
     ```bash
-    python3 scripts/verify_ownership.py --agent db-dev --parallel-agents frontend-dev
-    python3 -m py_compile src/db/models/*.py
-    python3 -m ruff check src/db/
+    python scripts/verify_ownership.py --agent db-dev --parallel-agents frontend-dev
+    python -m py_compile src/db/models/*.py
+    python -m ruff check src/db/
     ```
   - Xác nhận models compile sạch sẽ và được export đầy đủ tại `src/db/models/__init__.py`. Nếu có lỗi cú pháp, gửi ngay `[SELF-HEALING ACTION REQUIRED]` qua `send_message` tới `SQUAD_REGISTRY["db-dev"]`.
   - **Cơ chế Cảnh báo Lệch Schema Sớm & Xử Lý Bất Đồng Bộ (Early Drift & Async Ingestion Protocol)**:
@@ -97,13 +97,13 @@ Gọi `invoke_subagent`:
 ### Bước 3: Khởi chạy `qa-tester` & Vòng lặp Tự sửa lỗi (Self-Healing Loop)
 Gọi `invoke_subagent` với `TypeName: "qa-tester"`, `Model: "flash"`:
 - *(Dùng Model Flash giúp hoàn thành chuỗi CLI linter/tests nhanh hơn 60% và tiết kiệm token)*.
-- `qa-tester` chạy **chuỗi kiểm định 8 tầng tự động (`python3 scripts/smoke_test.py`: Tầng 0 → Tầng 7)** tương ứng với 5 nhóm QA logic (dùng `--strict` trước Gate 3 Production):
-  0. **Tầng 0 - Ownership & Secret Guard**: `python3 scripts/verify_ownership.py --check-tree --scan-secrets`
-  1. **Tầng 1 - Linter**: `python3 -m ruff check src/` (hoặc `.venv/bin/python -m ruff check src/` nếu dùng `.venv`)
-  2. **Tầng 2 - Contract Verification**: `python3 scripts/verify_contracts.py <feature-slug>`
+- `qa-tester` chạy **chuỗi kiểm định 8 tầng tự động (`python scripts/smoke_test.py`: Tầng 0 → Tầng 7)** tương ứng với 5 nhóm QA logic (dùng `--strict` trước Gate 3 Production):
+  0. **Tầng 0 - Ownership & Secret Guard**: `python scripts/verify_ownership.py --check-tree --scan-secrets`
+  1. **Tầng 1 - Linter**: `python -m ruff check src/` (ưu tiên `vibe` / `.venv` python)
+  2. **Tầng 2 - Contract Verification**: `python scripts/verify_contracts.py <feature-slug>`
      *(Kiểm tra tự động tính toàn vẹn của Cross-Layer Contract Matrix và chuẩn casing snake_case giữa Pydantic và TypeScript)*.
-  3. **Tầng 3 - Migration DAG & Zero Drift**: `python3 scripts/verify_migrations.py` & `alembic check`
-  4. **Tầng 4 - Pytest + Coverage ($\ge 80\%$)**: `python3 -m pytest src/backend/tests src/db/tests -v --cov=src/backend/app` *(tự động nhận `pythonpath = ["src"]` từ `pyproject.toml`; test đặc thù PostgreSQL gắn `@pytest.mark.postgres_only` tự skip an toàn trên SQLite in-memory)*.
+  3. **Tầng 3 - Migration DAG & Zero Drift**: `python scripts/verify_migrations.py [--strict]` & `alembic check`
+  4. **Tầng 4 - Pytest + Coverage ($\ge 80\%$)**: `python -m pytest src/backend/tests src/db/tests -v --cov=src/backend/app` *(tự động nhận `pythonpath = ["src"]` từ `pyproject.toml`; test đặc thù PostgreSQL gắn `@pytest.mark.postgres_only` tự skip an toàn trên SQLite in-memory)*.
   5. **Tầng 5 - Frontend Headless E2E**: `run_e2e_tests.cjs` (`--offline` ở sandbox / `--strict` live HTTP ở Gate 3).
   6. **Tầng 6 & 7 - Client Typecheck (Web & Mobile)**: `npm --prefix src/frontend run typecheck` & `npm --prefix src/mobile run typecheck` *(bắt buộc cài `node_modules` khi chạy `smoke_test.py --strict` tại Gate 3)*.
   7. **Visual UI Verification (Do Tech Lead điều phối)**: Vì `qa-tester` không có tool `invoke_subagent`, **Tech Lead (Main Agent)** trực tiếp gọi `invoke_subagent(TypeName="browser", Model="flash", ...)` (hoặc khuyến nghị User chạy `/browser http://localhost:3000/<route>`) khi nhận `[VISUAL-VERIFICATION-REQUIRED]` từ `qa-tester` để kiểm định trực quan 5 trạng thái giao diện (*Default*, *Loading*, *Empty*, *Error*, *Success*) và responsive desktop/mobile.
@@ -243,7 +243,7 @@ Khi `review-report.md` đạt `APPROVED` (Quality Gate 3 passed):
 1. **Kích hoạt `release-squad` (hoặc song song `tech-writer`, `handover-lead`, `release-engineer`)**:
    - `tech-writer` (`Model: "flash_lite"`): Soạn thảo `USER_MANUAL.md`, `API_GUIDE.md`, `DEPLOYMENT.md` tại `docs/specs/<feature-slug>/`.
    - `handover-lead` (`Model: "flash"`): Chuyển hóa Gherkin user stories thành `docs/specs/<feature-slug>/uat_checklist.md` kèm lệnh trải nghiệm 1-chạm (`make dev` / `make docker-up`).
-   - `release-engineer` (`Model: "flash_lite"`): Chạy `python3 scripts/bundle_release.py --feature <feature-slug>` để đóng gói `.zip` và sinh `RELEASE_MANIFEST.json` (SHA256 checksums).
+   - `release-engineer` (`Model: "flash_lite"`): Chạy `python scripts/bundle_release.py --feature <feature-slug>` để đóng gói `.zip` và sinh `RELEASE_MANIFEST.json` (SHA256 checksums).
 2. **Kiểm tra trạng thái Git & Cập nhật Manifest Gốc**:
    - Nếu trong các phase trước có cờ `[DEPENDENCY REQUIRED]`, Tech Lead Orchestrator trực tiếp kiểm tra và cập nhật `pyproject.toml` hoặc `src/frontend/package.json`.
    - Chạy `git status --short` kiểm tra toàn bộ file mới và thay đổi trong `src/`, `docs/specs/<feature-slug>/`, và các file manifest.

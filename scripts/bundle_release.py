@@ -526,6 +526,12 @@ def main():
         help="Mã tính năng (ví dụ: auth, booking-flow).",
     )
     parser.add_argument(
+        "--feature",
+        dest="feature_flag",
+        default=None,
+        help="Alias cho feature_slug (tương thích workflow YAML).",
+    )
+    parser.add_argument(
         "--version", default="1.0.0", help="Phiên bản phát hành (mặc định: 1.0.0)."
     )
     parser.add_argument(
@@ -539,7 +545,7 @@ def main():
 
     args = parser.parse_args()
     bundle_release(
-        feature_slug=args.feature_slug,
+        feature_slug=args.feature_slug or args.feature_flag,
         version=args.version,
         skip_tests=args.skip_tests,
         output_dir=args.output_dir,

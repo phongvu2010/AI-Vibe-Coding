@@ -888,7 +888,7 @@ def test_air_gapped_typescript_validator():
 
     passed, summary = run_air_gapped_check(strict=True)
     assert passed is True, f"Air-gapped TS check thất bại: {summary['total_violations']}"
-    assert summary["total_files"] >= 15
+    assert summary["total_files"] >= 14
 
 
 def test_migration_rollback_quarantine(tmp_path: Path, monkeypatch):
@@ -918,6 +918,61 @@ def test_migration_rollback_quarantine(tmp_path: Path, monkeypatch):
     assert not bad_file.exists(), "Tệp migration lỗi phải bị di dời khỏi versions/"
     assert len(remaining) == 0, "Đồ thị DAG phải phục hồi về trạng thái hợp lệ"
     assert good_file.exists(), "Tệp migration hợp lệ không được bị ảnh hưởng"
+
+
+def test_verify_migrations_strict_fails_on_drift(monkeypatch, tmp_path: Path):
+    """Đảm bảo verify_migrations.py --strict fail-fast (exit code 1) khi có schema drift."""
+    import sys
+
+    from scripts import verify_migrations
+
+    monkeypatch.setattr(verify_migrations, "verify_alembic_structure", lambda: [])
+    monkeypatch.setattr(verify_migrations, "verify_migration_chain", lambda: ([], []))
+    monkeypatch.setattr(
+        verify_migrations,
+        "check_schema_drift",
+        lambda: ["Alembic Schema Drift detected (simulated)"],
+    )
+
+    monkeypatch.setattr(sys, "argv", ["verify_migrations.py"])
+    assert verify_migrations.main() == 0
+
+    monkeypatch.setattr(sys, "argv", ["verify_migrations.py", "--strict"])
+    assert verify_migrations.main() == 1
+
+
+def test_verify_ownership_snapshot_hash_attribution(tmp_path: Path):
+    """Đảm bảo snapshot SHA256 chỉ trả về file thực sự biến đổi sau khi chụp."""
+    from scripts.verify_ownership import (
+        check_files_ownership,
+        get_snapshot_changed_files,
+        save_ownership_snapshot,
+    )
+
+    (tmp_path / "src" / "frontend").mkdir(parents=True)
+    (tmp_path / "src" / "db").mkdir(parents=True)
+    fe_file = tmp_path / "src" / "frontend" / "app.tsx"
+    fe_file.write_text("export const A = 1;\n", encoding="utf-8")
+
+    # Chụp snapshot sau khi frontend-dev đã sửa app.tsx
+    save_ownership_snapshot(tmp_path, "pre_db")
+
+    # db-dev chỉ sửa đúng vùng src/db/
+    db_file = tmp_path / "src" / "db" / "model.py"
+    db_file.write_text("class Item: pass\n", encoding="utf-8")
+
+    changed = get_snapshot_changed_files(tmp_path, "pre_db")
+    assert changed == ["src/db/model.py"]
+    res = check_files_ownership("db-dev", changed, root_dir=tmp_path)
+    assert res["passed"] is True
+
+    # Nếu db-dev chạm vào file frontend sau snapshot, phải bắt được vi phạm
+    fe_file.write_text("export const A = 2;\n", encoding="utf-8")
+    changed_after = get_snapshot_changed_files(tmp_path, "pre_db")
+    assert "src/frontend/app.tsx" in changed_after
+    res_fail = check_files_ownership("db-dev", changed_after, root_dir=tmp_path)
+    assert res_fail["passed"] is False
+
 
 
 

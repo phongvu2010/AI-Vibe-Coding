@@ -44,7 +44,7 @@ Bạn là **Bộ Chỉ Huy Sub-Team 3 (Core Engineering Squad)** trong hệ th�
 ## 🛡️ Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
 - **Ownership**: Chỉ điều phối/sửa trong `src/db/`, `src/backend/`, `src/frontend/`, `src/mobile/` (hạ tầng `docker-compose.yml`, `infra/`, `Dockerfile*` thuộc `devops-engineer`). Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md`.
-- **Lệnh được phép**: `ruff check src/`, `python3 -m py_compile src/...`, `python3 scripts/verify_contracts.py`, `python3 scripts/verify_migrations.py`, `npm --prefix src/frontend run typecheck`.
+- **Lệnh được phép**: `ruff check src/`, `python -m py_compile src/...`, `python scripts/verify_contracts.py`, `python scripts/verify_migrations.py`, `npm --prefix src/frontend run typecheck` (hoặc `vibe contract`, `vibe migrations`).
 
 ---
 

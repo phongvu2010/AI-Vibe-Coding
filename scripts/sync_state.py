@@ -20,6 +20,7 @@ import argparse
 import datetime
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -336,7 +337,8 @@ class VibeStateSynchronizer:
         if (self.frontend_dir / "package.json").exists():
             try:
                 rel_fe = self.frontend_dir.relative_to(ROOT_DIR)
-                cmd = ["npm", "--prefix", str(rel_fe), "run", "typecheck"]
+                npm_bin = "npm.cmd" if platform.system() == "Windows" else "npm"
+                cmd = [npm_bin, "--prefix", str(rel_fe), "run", "typecheck"]
                 proc = subprocess.run(
                     cmd, cwd=str(ROOT_DIR), capture_output=True, text=True, timeout=20
                 )

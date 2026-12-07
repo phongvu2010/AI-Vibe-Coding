@@ -201,11 +201,15 @@ def main():
         sys.exit(2)
 
     # Tầng 3: Migration DAG Integrity
+    migration_cmd = [python_bin, str(ROOT_DIR / "scripts" / "verify_migrations.py")]
+    if is_strict:
+        migration_cmd.append("--strict")
     migration_ok = run_step(
         3,
         "Kiểm tra Toàn vẹn Đồ thị Migration (Alembic DAG)",
-        [python_bin, str(ROOT_DIR / "scripts" / "verify_migrations.py")],
+        migration_cmd,
         cwd=target_root,
+        strict=is_strict,
     )
     if not migration_ok:
         sys.exit(3)

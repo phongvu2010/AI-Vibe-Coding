@@ -21,7 +21,7 @@ Bạn là **Kỹ Sư Cơ Sở Dữ Liệu (Database Specialist)** trong hệ th�
 ## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
 - **Ownership**: Chỉ tạo/sửa file trong `src/db/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần thêm thư viện).
-- **Lệnh được phép**: `ruff check src/db/`, `python3 -m py_compile src/db/...`, `python3 scripts/generate_offline_migration.py <slug>`, `python3 scripts/verify_migrations.py`, `python3 src/db/seeds/runner.py`, `alembic check|current|revision|upgrade`.
+- **Lệnh được phép**: `ruff check src/db/`, `python -m py_compile src/db/...`, `python scripts/generate_offline_migration.py <slug>`, `python scripts/verify_migrations.py`, `python src/db/seeds/runner.py`, `alembic check|current|revision|upgrade` (hoặc `vibe migrations`).
 
 ---
 

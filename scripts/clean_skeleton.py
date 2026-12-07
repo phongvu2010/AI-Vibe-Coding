@@ -82,9 +82,121 @@ def check_status() -> bool:
         return False
 
 
-def reset_to_clean_skeleton() -> bool:
-    """Tạo snapshot an toàn rồi đưa src/ về trạng thái Clean Skeleton."""
-    print("📸 [1/3] Đang tự động tạo bản chụp an toàn trước khi dọn dẹp (Snapshot)...")
+def _get_python_bin() -> str:
+    """Tự động phát hiện Python trong virtualenv (.venv) đa nền tảng."""
+    is_windows = sys.platform == "win32"
+    rel_path = Path("Scripts") / "python.exe" if is_windows else Path("bin") / "python"
+    candidate = ROOT_DIR / ".venv" / rel_path
+    return str(candidate) if candidate.exists() else sys.executable
+
+
+def _is_db_offline_error(output: str) -> bool:
+    """Nhận diện lỗi kết nối DB offline/sandbox để bỏ qua an toàn."""
+    lower = output.lower()
+    return any(
+        k in lower
+        for k in (
+            "could not connect",
+            "connection refused",
+            "refused the network connection",
+            "connectionrefusederror",
+            "operation not permitted",
+            "permissionerror",
+            "winerror 1225",
+            "cannot connect to",
+            "is the server running",
+            "no such file or directory",
+        )
+    )
+
+
+def _run_alembic_cmd(args: list[str], python_bin: str) -> subprocess.CompletedProcess[str]:
+    """Chạy lệnh Alembic với timeout an toàn."""
+    return subprocess.run(
+        [python_bin, "-m", "alembic", *args],
+        cwd=str(ROOT_DIR),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+        check=False,
+    )
+
+
+def sync_db_baseline(phase: str = "post", skip_db_sync: bool = False) -> str:
+    """Đồng bộ trạng thái Alembic DB runtime về clean baseline ('base').
+
+    - phase='pre' : Gọi trước khi xóa DEMO_FILES để chạy 'alembic downgrade base'
+                    nếu migration demo vẫn tồn tại và DB đang online.
+    - phase='post': Gọi sau khi xóa DEMO_FILES để xử lý trường hợp orphan revision
+                    trong bảng alembic_version bằng 'alembic stamp base'.
+
+    Trả về: 'synced' | 'offline' | 'skipped' | 'warn'.
+    """
+    if skip_db_sync:
+        return "skipped"
+
+    python_bin = _get_python_bin()
+    versions_dir = SRC_DIR / "db" / "migrations" / "versions"
+    has_migrations = (
+        any(not f.name.startswith("__") for f in versions_dir.glob("*.py"))
+        if versions_dir.exists()
+        else False
+    )
+
+    try:
+        if phase == "pre":
+            if not has_migrations:
+                return "synced"
+            res = _run_alembic_cmd(["downgrade", "base"], python_bin)
+            combined = f"{res.stdout}\n{res.stderr}".strip()
+            if res.returncode == 0:
+                print("   ✅ Đã hạ cấp DB demo về baseline ('alembic downgrade base').")
+                return "synced"
+            if _is_db_offline_error(combined):
+                return "offline"
+            if "can't locate revision" in combined.lower():
+                stamp_res = _run_alembic_cmd(["stamp", "base"], python_bin)
+                if stamp_res.returncode == 0:
+                    print("   ✅ Đã đồng bộ alembic_version về baseline ('alembic stamp base').")
+                    return "synced"
+            return "warn"
+
+        # phase == "post"
+        check_res = _run_alembic_cmd(["check"], python_bin)
+        combined = f"{check_res.stdout}\n{check_res.stderr}".strip()
+        if check_res.returncode == 0:
+            print("   ✅ Database baseline đồng bộ 100% (Zero Schema Drift).")
+            return "synced"
+        if _is_db_offline_error(combined):
+            print("   ℹ️ Database runtime đang offline/sandbox — bỏ qua đồng bộ alembic_version.")
+            return "offline"
+        if "can't locate revision" in combined.lower() or "target database is not up to date" in combined.lower():
+            stamp_res = _run_alembic_cmd(["stamp", "base"], python_bin)
+            if stamp_res.returncode == 0:
+                print("   ✅ Đã xóa orphan revision và đồng bộ DB về baseline ('alembic stamp base').")
+                return "synced"
+            stamp_err = f"{stamp_res.stdout}\n{stamp_res.stderr}".strip()
+            if _is_db_offline_error(stamp_err):
+                print("   ℹ️ Database runtime đang offline/sandbox — bỏ qua đồng bộ alembic_version.")
+                return "offline"
+            print(f"   ⚠️ Không thể tự động stamp base: {stamp_err.splitlines()[-1] if stamp_err else 'unknown error'}")
+            return "warn"
+
+        print("   ℹ️ Gợi ý: Chạy 'alembic stamp base' hoặc reset DB dev nếu gặp schema drift ở chế độ --strict.")
+        return "warn"
+    except subprocess.TimeoutExpired:
+        print("   ℹ️ Kết nối Database timeout — bỏ qua đồng bộ alembic_version.")
+        return "offline"
+    except Exception as e:
+        print(f"   ⚠️ Cảnh báo đồng bộ DB baseline: {e}")
+        return "warn"
+
+
+def reset_to_clean_skeleton(skip_db_sync: bool = False) -> bool:
+    """Tạo snapshot an toàn rồi đưa src/ và DB baseline về trạng thái Clean Skeleton."""
+    print("📸 [1/4] Đang tự động tạo bản chụp an toàn trước khi dọn dẹp (Snapshot)...")
     try:
         subprocess.run(
             [
@@ -99,8 +211,12 @@ def reset_to_clean_skeleton() -> bool:
     except Exception as e:
         print(f"⚠️ Cảnh báo tạo snapshot: {e}")
 
+    if not skip_db_sync:
+        print("🗄️ [2/4] Đang kiểm tra & hạ cấp DB demo trước khi xóa migration files...")
+        sync_db_baseline(phase="pre", skip_db_sync=skip_db_sync)
+
     print(
-        "🧹 [2/3] Đang loại bỏ các tệp mẫu demo (User entity, mock fixtures, demo migrations)..."
+        "🧹 [3/4] Đang loại bỏ các tệp mẫu demo (User entity, mock fixtures, demo migrations)..."
     )
     removed_count = 0
     for f in DEMO_FILES:
@@ -118,8 +234,8 @@ def reset_to_clean_skeleton() -> bool:
     if not gitkeep.exists():
         gitkeep.write_text("# Directory for Alembic migrations\n", encoding="utf-8")
 
-    # 3. Cập nhật các file đầu mối về dạng Clean Skeleton
-    print("✨ [3/3] Đang cập nhật router và schemas về trạng thái khởi đầu sạch...")
+    # 4. Cập nhật các file đầu mối về dạng Clean Skeleton
+    print("✨ [4/4] Đang cập nhật router, schemas và đồng bộ DB baseline...")
 
     # DB models __init__.py
     (SRC_DIR / "db" / "models" / "__init__.py").write_text(
@@ -211,6 +327,9 @@ export default function Home() {
         clean_page, encoding="utf-8"
     )
 
+    if not skip_db_sync:
+        sync_db_baseline(phase="post", skip_db_sync=skip_db_sync)
+
     print(f"✔ Đã loại bỏ {removed_count} tệp demo.")
     print(
         "✔ Mã nguồn src/ đã được đưa về trạng thái Clean Skeleton Day-0 hoàn toàn sạch sẽ!"
@@ -263,10 +382,15 @@ def main() -> int:
     parser.add_argument(
         "--restore", action="store_true", help="Khôi phục lại demo từ snapshot trước đó"
     )
+    parser.add_argument(
+        "--skip-db-sync",
+        action="store_true",
+        help="Bỏ qua bước đồng bộ Alembic DB baseline (chỉ dọn file mã nguồn)",
+    )
     args = parser.parse_args()
 
     if args.reset:
-        return 0 if reset_to_clean_skeleton() else 1
+        return 0 if reset_to_clean_skeleton(skip_db_sync=args.skip_db_sync) else 1
     elif args.restore:
         return 0 if restore_demo() else 1
     else:

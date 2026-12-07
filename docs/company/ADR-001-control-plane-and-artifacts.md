@@ -26,5 +26,5 @@ Việc duy trì song song một Python headless orchestrator (`scripts/headless/
 ---
 
 ## 3. Hệ Quả (Consequences)
-- Loại bỏ `scripts/headless/`, `workspaces/output_project/`, và các OS wrappers trùng lặp (`.ps1`/`.bat`/`.sh`).
+- Loại bỏ `scripts/headless/`, `workspaces/output_project/`, và các OS wrappers rời rạc (chỉ giữ bộ Unified CLI `vibe` / `vibe.bat` / `vibe.ps1` gọi `vibe.py`).
 - Remote Agents tập trung 100% ngữ cảnh vào `.agent/`, `config/`, `src/`, `docs/specs/` và `tests/`.

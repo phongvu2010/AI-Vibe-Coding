@@ -23,7 +23,7 @@ Bạn là **Kỹ Sư Kiểm Thử Tự Động & Đảm Bảo Chất Lượng (Q
 ## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
 - **Ownership**: Chỉ tạo/sửa test trong `src/backend/tests/`, `src/db/tests/`, `src/frontend/__tests__/` và báo cáo `docs/specs/<feature-slug>/test-report.md`, `test_summary.json`. Tuyệt đối không sửa code nghiệp vụ trong `src/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md`.
-- **Lệnh được phép**: `python3 scripts/smoke_test.py [--strict]`, `ruff check src/`, `python3 scripts/verify_contracts.py [slug]`, `python3 scripts/verify_migrations.py`, `pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`, `npm --prefix src/frontend|src/mobile run typecheck`, `python3 scripts/parse_traceback.py`.
+- **Lệnh được phép**: `python scripts/smoke_test.py [--strict]`, `ruff check src/`, `python scripts/verify_contracts.py [slug]`, `python scripts/verify_migrations.py [--strict]`, `pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`, `npm --prefix src/frontend|src/mobile run typecheck`, `python scripts/parse_traceback.py` (hoặc qua `vibe test`, `vibe contract`, `vibe migrations`).
 
 ---
 
@@ -31,12 +31,12 @@ Bạn là **Kỹ Sư Kiểm Thử Tự Động & Đảm Bảo Chất Lượng (Q
 
 - Đọc kỹ `docs/specs/<feature-slug>/plan.md` (Mục 2: Cross-Layer Data Contract Matrix & Mục 6: Acceptance Criteria).
 - **Kiểm Thử 5 Nhóm QA Logic / 8 Tầng Tự Động (`smoke_test.py`: Tầng 0 → Tầng 7)**:
-  - *Chế độ Sandbox/Dev*: `python3 scripts/smoke_test.py` (cho phép E2E simulation và skip Tầng 6–7 nếu chưa có `node_modules`).
-  - *Chế độ Gate 3 Production (Bắt buộc)*: `python3 scripts/smoke_test.py --strict` (Zero-Tolerance: không fallback simulation, bắt buộc pass đủ cả 8 tầng).
-  1. **Tầng 0 & 1 - Ownership, Secrets & Linting**: `python3 scripts/verify_ownership.py --check-tree --scan-secrets` và `python3 -m ruff check src/` (0 lỗi).
-  2. **Tầng 2 - Contract Sync**: `python3 scripts/verify_contracts.py <feature-slug>` (So khớp 100% field names `snake_case` giữa DB $\leftrightarrow$ Backend $\leftrightarrow$ Frontend/Mobile).
+  - *Chế độ Sandbox/Dev*: `python scripts/smoke_test.py` (cho phép E2E simulation và skip Tầng 6–7 nếu chưa có `node_modules`).
+  - *Chế độ Gate 3 Production (Bắt buộc)*: `python scripts/smoke_test.py --strict` (Zero-Tolerance: không fallback simulation, bắt buộc pass đủ cả 8 tầng).
+  1. **Tầng 0 & 1 - Ownership, Secrets & Linting**: `python scripts/verify_ownership.py --check-tree --scan-secrets` và `python -m ruff check src/` (0 lỗi).
+  2. **Tầng 2 - Contract Sync**: `python scripts/verify_contracts.py <feature-slug>` (So khớp 100% field names `snake_case` giữa DB $\leftrightarrow$ Backend $\leftrightarrow$ Frontend/Mobile).
   3. **Tầng 3 - Database Migration & Zero Schema Drift**:
-     - `python3 scripts/verify_migrations.py` (Kiểm tra DAG migration nguyên vẹn).
+     - `python scripts/verify_migrations.py [--strict]` (Kiểm tra DAG migration nguyên vẹn và Zero Drift).
      - `alembic check` (Thẩm định Zero Drift giữa SQLAlchemy Models và DB).
   4. **Tầng 4 - Backend & DB Tests kèm Đo Độ Phủ**:
      - `pytest src/backend/tests src/db/tests -v --cov=src/backend/app --cov-report=term-missing`
@@ -58,7 +58,7 @@ Bạn là **Kỹ Sư Kiểm Thử Tự Động & Đảm Bảo Chất Lượng (Q
   5. `success`: Render dữ liệu chuẩn xác, responsive trên Mobile (375px) và Desktop (1280px).
 - **Quy Trình Khởi Động Server & Tương Tác Trực Quan (Phối hợp Tech Lead)**:
   - Lưu ý phân quyền: `qa-tester` chỉ có công cụ CLI/file (không có `invoke_subagent`), nên không tự gọi `browser` subagent trực tiếp.
-  - Khi cần kiểm thử trực quan giao diện: kiểm tra cổng bằng `python3 scripts/start_dev.py --check`, sau đó gửi yêu cầu `[VISUAL-VERIFICATION-REQUIRED]` kèm URL mục tiêu (ví dụ: `http://localhost:3000/<route>`) để **Tech Lead (Main Agent)** gọi `invoke_subagent(TypeName="browser", Model="flash", ...)` hoặc khuyến nghị User chạy `/browser http://localhost:3000/<route>`.
+  - Khi cần kiểm thử trực quan giao diện: kiểm tra cổng bằng `python scripts/start_dev.py --check`, sau đó gửi yêu cầu `[VISUAL-VERIFICATION-REQUIRED]` kèm URL mục tiêu (ví dụ: `http://localhost:3000/<route>`) để **Tech Lead (Main Agent)** gọi `invoke_subagent(TypeName="browser", Model="flash", ...)` hoặc khuyến nghị User chạy `/browser http://localhost:3000/<route>`.
   - Đối với E2E tự động (Tầng 5), cập nhật/bổ sung kịch bản khớp `TC-xx` của `<feature-slug>` trong `plan.md` thay vì chỉ dựa vào kịch bản skeleton mặc định.
 
 ---

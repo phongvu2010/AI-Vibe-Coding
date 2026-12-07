@@ -1,6 +1,6 @@
 # AI-Vibe-Coding: Antigravity 2.0 Workspace Guidelines
 
-**AI-Vibe-Coding** là hệ thống công ty phần mềm AI (**5 Sub-Teams / 15 Subagents + Fast-Track**) trên nền tảng **Antigravity 2.0**.
+**AI-Vibe-Coding** là hệ thống công ty phần mềm AI (**21 Specs: 15 Specialist Subagents + 6 Squads**) trên nền tảng **Antigravity 2.0**.
 
 ## 1. Nguyên Tắc Cốt Lõi
 - **Tech Lead Orchestrator (Main Agent)**: Điều phối qua `invoke_subagent` / `send_message`, lưu `SQUAD_REGISTRY`, và độc quyền chỉnh sửa file cấu hình gốc (`pyproject.toml`, `package.json`, `alembic.ini`, `requirements.txt`, `docker-compose.yml` trừ `devops-engineer`).

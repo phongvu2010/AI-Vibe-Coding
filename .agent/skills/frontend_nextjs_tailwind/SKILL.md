@@ -1,11 +1,11 @@
 ---
 name: frontend_nextjs_tailwind
-description: "React 19, Next.js 15 (App Router), TypeScript (Strict), and Tailwind CSS patterns for the Frontend Dev Team (frontend-dev). Activate when building Server & Client Components, typed API clients, React 19 actions, 5 UI states, or responsive layouts in src/frontend/."
+description: "React 19, Next.js 16 (App Router), TypeScript (Strict), and Tailwind CSS patterns for the Frontend Dev Team (frontend-dev). Activate when building Server & Client Components, typed API clients, React 19 actions, 5 UI states, or responsive layouts in src/frontend/."
 ---
 
-# Frontend Team Runbook: React 19 + Next.js 15 (App Router) + TypeScript + Tailwind CSS
+# Frontend Team Runbook: React 19 + Next.js 16 (App Router) + TypeScript + Tailwind CSS
 
-Runbook này hướng dẫn `frontend-dev` xây dựng giao diện người dùng hiện đại theo chuẩn **React 19 & Next.js 15 (App Router)**, tuân thủ **Cross-Layer Data Contract Matrix**, rào chắn an toàn dòng lệnh (**CLI Guardrails**), tận dụng cơ chế Streaming Suspense và tham gia vòng lặp tự sửa lỗi (**Feedback Loop**).
+Runbook này hướng dẫn `frontend-dev` xây dựng giao diện người dùng hiện đại theo chuẩn **React 19 & Next.js 16 (App Router)**, tuân thủ **Cross-Layer Data Contract Matrix**, rào chắn an toàn dòng lệnh (**CLI Guardrails**), tận dụng cơ chế Streaming Suspense và tham gia vòng lặp tự sửa lỗi (**Feedback Loop**).
 
 ---
 
@@ -27,7 +27,7 @@ Runbook này hướng dẫn `frontend-dev` xây dựng giao diện người dùn
 ```text
 src/frontend/
 ├── src/
-│   ├── app/                  # Next.js 15 App Router
+│   ├── app/                  # Next.js 16 App Router
 │   │   ├── layout.tsx        # Root layout chung
 │   │   ├── page.tsx          # Server Component render trang chủ
 │   │   ├── loading.tsx       # Route-level Suspense Streaming Skeleton

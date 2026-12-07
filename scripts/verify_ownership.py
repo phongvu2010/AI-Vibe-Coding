@@ -18,6 +18,7 @@ Cách sử dụng:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -540,6 +541,79 @@ def _read_hook_stdin_context() -> dict[str, Any]:
         return {}
 
 
+def _get_snapshot_path(root_dir: Path, label: str) -> Path:
+    """Resolve deterministic snapshot file path outside tracked source directories."""
+    safe_label = re.sub(r"[^a-zA-Z0-9_-]", "_", label.strip()) or "default"
+    git_dir = root_dir / ".git"
+    if git_dir.is_dir():
+        return git_dir / f".vibe_ownership_snapshot_{safe_label}.json"
+    dist_dir = root_dir / "dist"
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    return dist_dir / f".ownership_snapshot_{safe_label}.json"
+
+
+def compute_workspace_hashes(root_dir: Path) -> dict[str, str]:
+    """Compute SHA256 hashes for tracked workspace zones (src, tests, docs/specs, root configs)."""
+    ignored_parts = {".git", ".venv", "node_modules", "__pycache__", ".next", "dist"}
+    hashes: dict[str, str] = {}
+
+    for zone in ("src", "tests", "docs/specs"):
+        zone_dir = root_dir / zone
+        if not zone_dir.exists():
+            continue
+        for p in sorted(zone_dir.rglob("*")):
+            if not p.is_file() or any(part in ignored_parts for part in p.parts):
+                continue
+            rel = normalize_rel_path(str(p), root_dir)
+            try:
+                hashes[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+            except OSError:
+                continue
+
+    for cfg in sorted(PROTECTED_ROOT_FILES):
+        cfg_path = root_dir / cfg
+        if cfg_path.is_file():
+            try:
+                hashes[cfg] = hashlib.sha256(cfg_path.read_bytes()).hexdigest()
+            except OSError:
+                continue
+
+    return hashes
+
+
+def save_ownership_snapshot(root_dir: Path, label: str) -> tuple[Path, int]:
+    """Save current workspace file hashes to a named ownership snapshot."""
+    hashes = compute_workspace_hashes(root_dir)
+    snap_path = _get_snapshot_path(root_dir, label)
+    snap_path.write_text(
+        json.dumps({"label": label, "files": hashes}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return snap_path, len(hashes)
+
+
+def get_snapshot_changed_files(root_dir: Path, label: str) -> list[str]:
+    """Return files created, modified, or deleted since the named ownership snapshot."""
+    snap_path = _get_snapshot_path(root_dir, label)
+    if not snap_path.exists():
+        raise FileNotFoundError(
+            f"Không tìm thấy ownership snapshot '{label}' tại {snap_path}. "
+            f"Hãy chạy --snapshot-take {label} trước."
+        )
+    data = json.loads(snap_path.read_text(encoding="utf-8"))
+    prev_hashes: dict[str, str] = data.get("files", {})
+    curr_hashes = compute_workspace_hashes(root_dir)
+
+    changed: set[str] = set()
+    for rel, digest in curr_hashes.items():
+        if prev_hashes.get(rel) != digest:
+            changed.add(rel)
+    for rel in prev_hashes:
+        if rel not in curr_hashes:
+            changed.add(rel)
+    return sorted(changed)
+
+
 def run_hook_guard(
     root_dir: Path = ROOT_DIR, agent_id: str | None = None
 ) -> dict[str, Any]:
@@ -683,12 +757,42 @@ def main() -> None:
         help="Quét toàn bộ thư mục src/ để phát hiện bí mật bị hardcode",
     )
     parser.add_argument(
+        "--snapshot-take",
+        metavar="LABEL",
+        help="Chụp snapshot SHA256 các file trước khi chạy subagent (Wave 1 attribution)",
+    )
+    parser.add_argument(
+        "--snapshot-diff",
+        metavar="LABEL",
+        help="Chỉ kiểm tra các file có SHA256 thay đổi so với snapshot LABEL",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Xuất kết quả định dạng JSON",
     )
     args = parser.parse_args()
     root_dir = Path(args.root).resolve()
+
+    if args.snapshot_take:
+        snap_path, file_count = save_ownership_snapshot(root_dir, args.snapshot_take)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "label": args.snapshot_take,
+                        "snapshot_path": str(snap_path),
+                        "tracked_files": file_count,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            print(
+                f"📸 [OWNERSHIP SNAPSHOT] Đã chụp {file_count} tệp cho '{args.snapshot_take}' -> {snap_path}"
+            )
+        sys.exit(0)
 
     if args.hook_guard:
         guard_res = run_hook_guard(root_dir, agent_id=args.agent)
@@ -761,9 +865,16 @@ def main() -> None:
     if not args.agent:
         parser.error("Vui lòng cung cấp --agent <agent-id> hoặc --check-tree.")
 
-    target_files = (
-        args.files if args.files is not None else get_git_changed_files(root_dir)
-    )
+    if args.files is not None:
+        target_files = args.files
+    elif args.snapshot_diff:
+        try:
+            target_files = get_snapshot_changed_files(root_dir, args.snapshot_diff)
+        except FileNotFoundError as exc:
+            print(f"❌ [OWNERSHIP SNAPSHOT ERROR] {exc}")
+            sys.exit(2)
+    else:
+        target_files = get_git_changed_files(root_dir)
     result = check_files_ownership(
         agent_id=args.agent,
         files=target_files,

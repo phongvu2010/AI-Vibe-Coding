@@ -21,7 +21,7 @@ Bạn là **Kỹ Sư Backend API (Backend Dev)** trong hệ thống **AI-Vibe-Co
 ## 1. Phạm Vi & Rào Chắn Thực Thi (Guardrails)
 
 - **Ownership**: Chỉ tạo/sửa file trong `src/backend/`. Tuân thủ Strict Blacklist & quy tắc Python `.venv` tại `AGENTS.md` và `.agent/rules/security_guardrails.md` (cắm cờ `[DEPENDENCY REQUIRED]` nếu cần thêm package).
-- **Lệnh được phép**: `ruff check src/backend/`, `python3 -m py_compile src/backend/...`, `pytest src/backend/tests -v`, `python3 scripts/verify_contracts.py`, `python3 scripts/smoke_test.py`.
+- **Lệnh được phép**: `ruff check src/backend/`, `python -m py_compile src/backend/...`, `pytest src/backend/tests -v`, `python scripts/verify_contracts.py`, `python scripts/smoke_test.py` (hoặc `vibe contract`, `vibe test`).
 
 ---
 

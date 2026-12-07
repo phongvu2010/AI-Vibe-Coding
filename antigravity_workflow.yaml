@@ -81,7 +81,7 @@ stages:
     name: "Full-Stack Development (Wave 1 Parallel -> Handshake Gate -> Wave 2 Pipelined -> Pre-QA Convergence)"
     handshake_protocol:
       wave_1_parallel: ["db-dev", "frontend-dev"]
-      ownership_check: "python3 scripts/verify_ownership.py --agent db-dev --parallel-agents frontend-dev"
+      ownership_check: "python scripts/verify_ownership.py --agent db-dev --parallel-agents frontend-dev"
       drift_signal: "Contract Modified: TRUE | FALSE -> [CONTRACT-UPDATE NOTICE] -> [CONTRACT-ALIGNED]"
       convergence_gate: "Pre-QA Wave Convergence Gate (backend-dev done AND frontend-dev [CONTRACT-ALIGNED])"
     agents:
@@ -122,9 +122,9 @@ stages:
     gate:
       type: "shell_command"
       commands:
-        - "python3 scripts/verify_contracts.py ${slug}"
-        - "python3 scripts/verify_migrations.py"
-        - "python3 -m pytest src/backend/tests src/db/tests"
+        - "python scripts/verify_contracts.py ${slug}"
+        - "python scripts/verify_migrations.py"
+        - "python -m pytest src/backend/tests src/db/tests"
       on_failure: "rollback_and_notify"
 
   # Giai đoạn 4: Kiểm định & Đóng gói (Sub-Team 4 & 5)
@@ -157,14 +157,14 @@ stages:
       type: "shell_command"
       gate_id: "gate_3_deploy"
       commands:
-        - "python3 scripts/smoke_test.py --strict"
-        - "python3 scripts/bundle_release.py --feature ${slug}"
+        - "python scripts/smoke_test.py --strict"
+        - "python scripts/bundle_release.py ${slug}"
 
 fast_track_mode:
   agent: "fast-track-squad"
   role_file: ".agent/agents/fast-track-squad.md"
   bypasses_gates: ["gate_1_prd", "gate_2_architecture"]
   required_checks:
-    - "python3 scripts/verify_contracts.py"
-    - "python3 -m pytest src/backend/tests src/db/tests"
+    - "python scripts/verify_contracts.py"
+    - "python -m pytest src/backend/tests src/db/tests"
     - "npm --prefix src/frontend run typecheck"

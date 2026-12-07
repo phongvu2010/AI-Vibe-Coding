@@ -76,3 +76,57 @@ async def test_cross_db_uuid_and_json_compatibility() -> None:
     serialized = json.dumps(tags)
     deserialized = json.loads(serialized)
     assert deserialized == tags
+
+
+@pytest.mark.asyncio
+async def test_root_endpoint(async_client: AsyncClient) -> None:
+    """Verify FastAPI root `/` endpoint returns API metadata and healthy status."""
+    response = await async_client.get("/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert "version" in data
+    assert data["docs"].endswith("/docs")
+
+
+def test_settings_cors_and_api_prefix_variants() -> None:
+    """Verify Settings parses JSON array, comma-separated, and fallback CORS_ORIGINS."""
+    from src.backend.app.core.config import Settings
+
+    s_json = Settings(CORS_ORIGINS='["http://localhost:3000", "https://example.com"]')
+    assert s_json.CORS_ORIGINS == ["http://localhost:3000", "https://example.com"]
+    assert s_json.API_V1_PREFIX == s_json.API_V1_STR
+
+    s_csv = Settings(CORS_ORIGINS="http://localhost:3000, https://app.local")
+    assert s_csv.CORS_ORIGINS == ["http://localhost:3000", "https://app.local"]
+
+    s_bad_json = Settings(CORS_ORIGINS="[invalid-json]")
+    assert s_bad_json.CORS_ORIGINS == ["[invalid-json]"]
+
+    assert Settings.assemble_cors_origins(["http://a.com"]) == ["http://a.com"]
+    assert Settings.assemble_cors_origins(123) == [123]  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_lifespan_auto_migrate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify FastAPI lifespan invokes run_migrations when AUTO_MIGRATE=true and handles errors."""
+    from src.backend.app import main as main_module
+
+    called: list[str] = []
+
+    def fake_run_migrations_ok() -> None:
+        called.append("ok")
+
+    monkeypatch.setenv("AUTO_MIGRATE", "true")
+    monkeypatch.setattr(main_module, "run_migrations", fake_run_migrations_ok)
+
+    async with main_module.lifespan(main_module.app):
+        pass
+    assert called == ["ok"]
+
+    def fake_run_migrations_err() -> None:
+        raise RuntimeError("simulated migration failure")
+
+    monkeypatch.setattr(main_module, "run_migrations", fake_run_migrations_err)
+    async with main_module.lifespan(main_module.app):
+        pass

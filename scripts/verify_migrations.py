@@ -296,6 +296,21 @@ def check_schema_drift() -> list[str]:
                 print(
                     "    ℹ️ Môi trường Sandbox hoặc Database server offline. Bỏ qua kiểm tra runtime drift."
                 )
+            elif "can't locate revision" in detail_lower:
+                has_migrations = any(
+                    not f.name.startswith("__") for f in VERSIONS_DIR.glob("*.py")
+                ) if VERSIONS_DIR.exists() else False
+                hint = (
+                    "DB runtime đang giữ bảng alembic_version cũ không tồn tại trong "
+                    "src/db/migrations/versions/ (clean baseline). Reset DB hoặc chạy "
+                    "'alembic stamp base' trước khi chạy --strict."
+                    if not has_migrations
+                    else "DB runtime đang trỏ tới revision không tồn tại trong versions/. "
+                    "Kiểm tra 'alembic current' và đồng bộ lại revision."
+                )
+                warnings.append(
+                    f"Alembic Orphan Revision / Schema Drift (Exit code {res.returncode}): {hint}\n{detail[:400]}"
+                )
             else:
                 warnings.append(
                     f"Alembic Schema Drift detected (Exit code {res.returncode}):\n{detail[:400]}"
@@ -315,6 +330,11 @@ def main() -> int:
         "--rollback",
         action="store_true",
         help="Tự động cô lập các tệp migration lỗi sang dist/quarantine_migrations/ khi phát hiện lỗi DAG",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail-fast (exit code 1) khi phát hiện Alembic schema drift hoặc sai lệch revision với DB",
     )
     args = parser.parse_args()
 
@@ -373,6 +393,8 @@ def main() -> int:
             print(f"    ⚠️ {w}")
 
     all_errors = struct_errors + chain_errors
+    if args.strict and drift_warnings:
+        all_errors.extend(drift_warnings)
 
     print("\n" + "=" * 72)
     if not all_errors:

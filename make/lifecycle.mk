@@ -17,11 +17,7 @@ snapshot-list:
 	@$(PYTHON) scripts/snapshot.py list
 
 snapshot-restore:
-	@if [ -z "$(TAG)" ] && [ -z "$(NAME)" ]; then \
-		echo "❌ Vui lòng cung cấp tên snapshot cần khôi phục: make snapshot-restore TAG=<tên_snapshot> (hoặc NAME=<tên_snapshot>)"; \
-		exit 1; \
-	fi
-	@echo "🔄 Đang khôi phục mã nguồn từ bản chụp '$(or $(TAG),$(NAME))'..."
+	@$(PYTHON) -c "import sys; tag='$(or $(TAG),$(NAME))'; (print('❌ Vui lòng cung cấp tên snapshot cần khôi phục: make snapshot-restore TAG=<tên_snapshot> (hoặc NAME=<tên_snapshot>)'), sys.exit(1)) if not tag else print('🔄 Đang khôi phục mã nguồn từ bản chụp ' + tag + '...')"
 	@$(PYTHON) scripts/snapshot.py restore $(or $(TAG),$(NAME))
 
 status:
@@ -54,12 +50,9 @@ restore:
 
 backup:
 	@echo "📦 Đang sao lưu toàn bộ mã nguồn và specs vào dist/backups/..."
-	@mkdir -p dist/backups
-	@zip_name="dist/backups/backup_$$(date +%Y%m%d_%H%M%S).zip"; \
-	zip -r "$$zip_name" src docs templates config -x "*/node_modules/*" -x "*/__pycache__/*" -x "*/.next/*" >/dev/null 2>&1 || true; \
-	echo "✔ Đã tạo bản sao lưu an toàn tại: $$zip_name"
+	@$(PYTHON) -c "import datetime, pathlib, zipfile; bdir=pathlib.Path('dist/backups'); bdir.mkdir(parents=True, exist_ok=True); ts=datetime.datetime.now().strftime('%Y%m%d_%H%M%S'); zpath=bdir/f'backup_{ts}.zip'; skip={'node_modules','__pycache__','.next','.venv'}; zf=zipfile.ZipFile(zpath,'w',zipfile.ZIP_DEFLATED); [zf.write(p) for root in ('src','docs','templates','config') if pathlib.Path(root).exists() for p in pathlib.Path(root).rglob('*') if p.is_file() and not any(s in p.parts for s in skip)]; zf.close(); print(f'✔ Đã tạo bản sao lưu an toàn tại: {zpath.as_posix()}')"
 
 clean-project: backup
 	@echo "🧹 Đang dọn sạch artifacts tạm để đón nhận đề bài mới..."
-	@$(PYTHON) scripts/checkpoint.py save --phase "pre_clean" --note "Lưu trạng thái trước khi reset dự án" || true
+	@$(PYTHON) -c "import subprocess, sys; subprocess.call([sys.executable, 'scripts/checkpoint.py', 'save', '--phase', 'pre_clean', '--note', 'Lưu trạng thái trước khi reset dự án'])"
 	@echo "✔ Đã tạo bản sao lưu an toàn!"

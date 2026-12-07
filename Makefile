@@ -9,9 +9,15 @@
 
 # --- Tự động nhận diện Python & Môi trường ảo (.venv) đa nền tảng (macOS / Linux / Windows) ---
 ifeq ($(OS),Windows_NT)
-    DETECTED_VENV_PYTHON := $(firstword $(wildcard .venv/Scripts/python.exe) $(wildcard .venv/Scripts/python))
+    RAW_VENV_PYTHON := $(firstword $(wildcard .venv/Scripts/python.exe) $(wildcard .venv/Scripts/python))
     SYSTEM_PYTHON := python
-    VENV_PYTHON_BIN := .venv/Scripts/python.exe
+    ifeq ($(findstring sh,$(notdir $(SHELL))),)
+        DETECTED_VENV_PYTHON := $(subst /,\,$(RAW_VENV_PYTHON))
+        VENV_PYTHON_BIN := .venv\Scripts\python.exe
+    else
+        DETECTED_VENV_PYTHON := $(RAW_VENV_PYTHON)
+        VENV_PYTHON_BIN := .venv/Scripts/python.exe
+    endif
 else
     DETECTED_VENV_PYTHON := $(firstword $(wildcard .venv/bin/python3) $(wildcard .venv/bin/python))
     SYSTEM_PYTHON := python3
@@ -66,14 +72,8 @@ setup:
 	@$(PYTHON) scripts/fix_venv.py
 
 venv:
-	@if [ ! -d ".venv" ]; then \
-		echo "📦 Đang tạo môi trường ảo Python .venv..."; \
-		$(SYSTEM_PYTHON) -m venv .venv; \
-		$(VENV_PYTHON_BIN) -m pip install --upgrade pip 2>/dev/null || true; \
-		$(VENV_PYTHON_BIN) -m pip install -r requirements.txt 2>/dev/null || true; \
-	else \
-		echo "ℹ️  Môi trường ảo '.venv' đã tồn tại."; \
-	fi
+	@$(SYSTEM_PYTHON) -c "import pathlib, subprocess, sys; v=pathlib.Path('.venv'); print('ℹ️  Môi trường ảo \'.venv\' đã tồn tại.') if v.exists() else (print('📦 Đang tạo môi trường ảo Python .venv...'), subprocess.run([sys.executable, '-m', 'venv', '.venv'], check=True))"
+	@$(VENV_PYTHON_BIN) -c "import subprocess, sys; subprocess.call([sys.executable, '-m', 'pip', 'install', '--upgrade', 'pip']); subprocess.call([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt'])"
 
 install: setup
 install-frontend:
@@ -108,15 +108,15 @@ telemetry:
 test:
 	@$(PYTHON) -m pytest -v src/backend/tests src/db/tests tests
 test-backend:
-	@PYTHONPATH=src $(PYTHON) -m pytest src/backend/tests -v
+	@$(PYTHON) -c "import os, subprocess, sys; env=os.environ.copy(); env['PYTHONPATH']='src'; sys.exit(subprocess.call([sys.executable, '-m', 'pytest', 'src/backend/tests', '-v'], env=env))"
 test-cov:
 	@$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-report=term-missing --cov-fail-under=$(COV_FAIL_UNDER) src/backend/tests src/db/tests
 test-db:
-	@$(PYTHON) -m pytest src/db/tests -v 2>/dev/null || $(PYTHON) scripts/verify_migrations.py
+	@$(PYTHON) -c "import pathlib, subprocess, sys; p=pathlib.Path('src/db/tests'); cmd=[sys.executable, '-m', 'pytest', 'src/db/tests', '-v'] if p.exists() and any(p.glob('test_*.py')) else [sys.executable, 'scripts/verify_migrations.py']; sys.exit(subprocess.call(cmd))"
 test-orchestrator:
-	@PYTHONPATH=. $(PYTHON) -m pytest tests -v
+	@$(PYTHON) -c "import os, subprocess, sys; env=os.environ.copy(); env['PYTHONPATH']='.'; sys.exit(subprocess.call([sys.executable, '-m', 'pytest', 'tests', '-v'], env=env))"
 cov-html:
-	@mkdir -p dist/coverage/htmlcov
+	@$(PYTHON) -c "import pathlib; pathlib.Path('dist/coverage/htmlcov').mkdir(parents=True, exist_ok=True)"
 	@$(PYTHON) -m pytest --cov=src/backend/app --cov=src/db/models --cov-report=html:dist/coverage/htmlcov --cov-fail-under=0 src/backend/tests src/db/tests
 smoke:
 	@$(PYTHON) scripts/smoke_test.py
@@ -132,27 +132,21 @@ migrations:
 check-migrations: migrations
 check-db: migrations
 test-wave1-handshake:
-	@$(PYTHON) -m py_compile src/db/models/*.py 2>/dev/null || true
+	@$(PYTHON) -c "import glob, py_compile; [py_compile.compile(f, doraise=True) for f in glob.glob('src/db/models/*.py')]"
 	@$(PYTHON) scripts/verify_contracts.py $(FEATURE)
 handshake-gate: test-wave1-handshake
 
 # --- 🌐 Client Quality & Typecheck ---
 typecheck:
-	@if [ -d "src/frontend" ]; then npm --prefix src/frontend run typecheck; fi
+	@$(PYTHON) -c "import pathlib, shutil, subprocess, sys; npm=shutil.which('npm'); sys.exit(subprocess.call([npm, '--prefix', 'src/frontend', 'run', 'typecheck'])) if pathlib.Path('src/frontend').is_dir() and npm else sys.exit(0)"
 typecheck-mobile:
-	@if [ -d "src/mobile" ]; then npm --prefix src/mobile run typecheck; fi
+	@$(PYTHON) -c "import pathlib, shutil, subprocess, sys; npm=shutil.which('npm'); sys.exit(subprocess.call([npm, '--prefix', 'src/mobile', 'run', 'typecheck'])) if pathlib.Path('src/mobile').is_dir() and npm else sys.exit(0)"
 check-frontend-build:
-	@if [ -f "src/frontend/package.json" ]; then \
-		node -e "const pkg = require('./src/frontend/package.json'); if (!pkg.scripts) throw new Error('Missing scripts');"; \
-		if [ -d "src/frontend/node_modules" ]; then npm --prefix src/frontend run typecheck; fi; \
-	fi
+	@$(PYTHON) -c "import json, pathlib, shutil, subprocess, sys; p=pathlib.Path('src/frontend/package.json'); pkg=json.loads(p.read_text(encoding='utf-8')) if p.is_file() else None; assert pkg is None or 'scripts' in pkg, 'Missing scripts'; npm=shutil.which('npm'); sys.exit(subprocess.call([npm, '--prefix', 'src/frontend', 'run', 'typecheck'])) if p.is_file() and pathlib.Path('src/frontend/node_modules').is_dir() and npm else sys.exit(0)"
 test-frontend-unit:
-	@if [ -f "scripts/run_tests.cjs" ]; then node scripts/run_tests.cjs; fi
+	@$(PYTHON) -c "import pathlib, shutil, subprocess, sys; f=pathlib.Path('src/frontend/run_tests.cjs'); node=shutil.which('node'); sys.exit(subprocess.call([node, str(f)])) if f.is_file() and node else sys.exit(0)"
 test-frontend-e2e:
-	@if [ -d "src/frontend" ]; then \
-		if [ -f "src/frontend/scripts/run_e2e_tests.cjs" ]; then node src/frontend/scripts/run_e2e_tests.cjs; fi; \
-		if [ -d "src/frontend/node_modules" ]; then npm --prefix src/frontend run typecheck; fi; \
-	fi
+	@$(PYTHON) -c "import pathlib, shutil, subprocess, sys; d=pathlib.Path('src/frontend'); node=shutil.which('node'); npm=shutil.which('npm'); e2e=d/'scripts'/'run_e2e_tests.cjs'; rc=subprocess.call([node, str(e2e)]) if d.is_dir() and e2e.is_file() and node else 0; sys.exit(rc) if rc != 0 else sys.exit(subprocess.call([npm, '--prefix', 'src/frontend', 'run', 'typecheck']) if d.is_dir() and (d/'node_modules').is_dir() and npm else 0)"
 test-e2e: test-frontend-e2e
 test-frontend: test-frontend-unit test-frontend-e2e check-frontend-build
 test-all: test-orchestrator smoke test-frontend-e2e check-contracts
@@ -182,7 +176,7 @@ setup-mobile: add-mobile
 
 # --- 🧠 AI Subagents & Gates ---
 models:
-	@$(PYTHON) -c "import yaml; d=yaml.safe_load(open('config/model_router.yaml', encoding='utf-8')); [print(f'  • {k:22s}: {v[\"tier\"]:10s} | {v.get(\"rationale\",\"\")}') for k, v in d.get('agents_allocation', {}).items()]"
+	@$(PYTHON) -c "import yaml; d=yaml.safe_load(open('config/model_router.yaml', encoding='utf-8')); [print('  • %-22s: %-10s | %s' % (k, v['tier'], v.get('rationale', ''))) for k, v in d.get('agents_allocation', {}).items()]"
 mcp:
 	@$(PYTHON) scripts/register_agents.py --validate
 agents-check:

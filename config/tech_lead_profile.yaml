@@ -18,11 +18,11 @@ tech_lead:
       - "SQLAlchemy 2.0 (AsyncSession, selectinload, mapped_column)"
       - "Alembic (Zero Schema Drift, alembic check)"
     frontend_web:
-      - "Next.js 15 (App Router, React 19, Server & Client Components)"
+      - "Next.js 16 (App Router, React 19, Server & Client Components)"
       - "React + Vite (TypeScript Strict Mode, Lucide Icons)"
       - "Tailwind CSS (cn utility with clsx & tailwind-merge)"
     frontend_mobile:
-      - "React Native (Expo SDK 51/52, Expo Router)"
+      - "React Native (Expo SDK 58+, Expo Router)"
       - "NativeWind v4 (Tailwind CSS for Mobile)"
       - "SafeAreaProvider & Universal API Client (getApiBaseUrl)"
     database:

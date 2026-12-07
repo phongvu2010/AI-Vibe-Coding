@@ -16,8 +16,8 @@ engineering_standards:
     linter: "ruff"
 
   frontend:
-    framework_web: "Next.js 15 (App Router + React 19) / React Vite"
-    framework_mobile: "React Native Expo SDK 51+ (NativeWind v4)"
+    framework_web: "Next.js 16 (App Router + React 19) / React Vite"
+    framework_mobile: "React Native Expo SDK 58+ (NativeWind v4)"
     language: "TypeScript (Strict mode)"
     styling: "Tailwind CSS"
     casing: "snake_case (strictly synchronized with Backend/DB)"

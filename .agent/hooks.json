@@ -5,7 +5,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python scripts/hook_dispatcher.py --action guardrails-reminder",
+        "command": "node scripts/hook_runner.cjs --action guardrails-reminder",
         "timeout": 5
       }
     ]
@@ -15,7 +15,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python scripts/hook_dispatcher.py --action checkpoint-reminder",
+        "command": "node scripts/hook_runner.cjs --action checkpoint-reminder",
         "timeout": 5
       }
     ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/hook_dispatcher.py --action post-tool-audit",
+            "command": "node scripts/hook_runner.cjs --action post-tool-audit",
             "timeout": 5
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python scripts/hook_dispatcher.py --action post-command-audit",
+            "command": "node scripts/hook_runner.cjs --action post-command-audit",
             "timeout": 5
           }
         ]

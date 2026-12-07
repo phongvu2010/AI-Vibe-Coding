@@ -27,5 +27,5 @@ Quy tắc bắt buộc khi bất kỳ Agent nào (`frontend-dev`, `qa-tester`, `
 3. **Tuân thủ Hợp đồng Dữ liệu (Contract Alignment)**:
    - Các interface trong `src/mobile/src/types/` bắt buộc phải sử dụng chuẩn `snake_case` khớp 100% với `plan.md`. Tuyệt đối không tự ý đổi sang `camelCase`.
    - Mọi response API serialize trực tiếp theo Pydantic model từ Backend.
-4. **Xử lý Đủ 4 Trạng Thái UI**:
-   - Loading (`ActivityIndicator`), Error (Thông báo kèm nút Retry), Empty (Placeholder kèm CTA), Success (Render dữ liệu).
+4. **Xử lý Đủ 5 Trạng Thái UI**:
+   - Default (Trạng thái khởi tạo chuẩn), Loading (`ActivityIndicator` / Skeleton), Empty (Placeholder kèm CTA), Error (Thông báo kèm nút Retry), Success (Render dữ liệu).

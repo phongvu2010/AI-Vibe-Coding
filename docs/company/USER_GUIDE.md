@@ -51,4 +51,4 @@ Dùng trực tiếp subagent `@fast-track-squad` cho các bugfix cục bộ ho�
 | `make clean` | `vibe clean` | Dọn dẹp triệt để cache, `.pyc`, coverage, `.egg-info` và các tệp tạm |
 | `make release SLUG=<slug>` | `vibe release` | Đóng gói bản phát hành kèm SHA256 manifest |
 
-> Mọi lệnh trên cũng có thể gọi qua `python3 vibe.py <command>` trên Windows/macOS/Linux.
+> Mọi lệnh trên có thể gọi qua `.\vibe.bat <command>` hoặc `python vibe.py <command>` (Windows), và `./vibe <command>` hoặc `python3 vibe.py <command>` (macOS/Linux).

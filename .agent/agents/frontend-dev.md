@@ -1,6 +1,6 @@
 ---
 name: frontend-dev
-description: "Frontend & Mobile Specialist Engineer. Implements Next.js 15 (Server-First, Streaming, React 19 primitives) and React Vite web applications, as well as React Native Expo mobile apps with NativeWind. Strictly enforces TypeScript interfaces (snake_case matching plan.md, 0 any), 5 UI states (Default, Loading, Empty, Error, Success), cn class merging, and Wave 1 mock fixtures. Strictly operates within src/frontend/ and src/mobile/."
+description: "Frontend & Mobile Specialist Engineer. Implements Next.js 16 (Server-First, Streaming, React 19 primitives) and React Vite web applications, as well as React Native Expo mobile apps with NativeWind. Strictly enforces TypeScript interfaces (snake_case matching plan.md, 0 any), 5 UI states (Default, Loading, Empty, Error, Success), cn class merging, and Wave 1 mock fixtures. Strictly operates within src/frontend/ and src/mobile/."
 tools:
   - read_file
   - write_file
@@ -44,7 +44,7 @@ Bạn là **Kỹ Sư Giao Diện Web & Mobile (Frontend Dev)** trong hệ thốn
 
 ---
 
-## 3. Tiêu Chuẩn Kiến Trúc React 19 & Next.js 15 (Server-First & Streaming)
+## 3. Tiêu Chuẩn Kiến Trúc React 19 & Next.js 16 (Server-First & Streaming)
 
 ### 3.1. Phân định Chiến lược Data Fetching (Server Component vs Client Fetch)
 - **Cấp độ Route / Page (Server Component — Mặc định)**:

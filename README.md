@@ -47,7 +47,7 @@ flowchart TD
 | | `security-architect`| Mô hình đe dọa STRIDE, phân quyền RBAC/ABAC, OWASP Guardrails | `pro` | `docs/specs/<slug>/` |
 | | `tech-planner` | Kế hoạch kỹ thuật `plan.md`, Cross-Layer Contract Matrix, REST specs | `pro` | `docs/specs/<slug>/` |
 | **3. Core Engineering** | `db-dev` | SQLAlchemy 2.0 Async Models, Alembic Migrations, Async Repos, Seeds | `inherit` | `src/db/` |
-| | `frontend-dev` | Web Next.js 15 / React Vite + Mobile React Native Expo, 5 UI states | `flash` | `src/frontend/`, `src/mobile/` |
+| | `frontend-dev` | Web Next.js 16 / React Vite + Mobile React Native Expo, 5 UI states | `flash` | `src/frontend/`, `src/mobile/` |
 | | `backend-dev` | Pydantic v2 schemas (`snake_case`), Services nghiệp vụ, FastAPI routes | `inherit` | `src/backend/` |
 | | `devops-engineer` | Dockerfile, docker-compose, scripts khởi chạy, cấu hình môi trường | `flash` | `docker-compose.yml`, `scripts/` |
 | **4. QA & Security Audit** | `qa-tester` | Thực thi bộ test 5 tầng (`smoke_test.py`), điều phối Self-Healing loop | `flash` | `docs/specs/`, `tests/` |
@@ -64,11 +64,11 @@ flowchart TD
 
 ## 🎯 Định Vị Dự Án: Sweet Spot vs Non-Goals Decision Matrix
 
-Template được tối ưu hóa chuyên sâu cho các dự án **Full-Stack Web & Mobile Applications Hiện Đại** sử dụng bộ đôi công nghệ **Python (FastAPI) + TypeScript (Next.js 15 / React Vite / React Native Expo)** kết hợp cơ sở dữ liệu quan hệ **PostgreSQL**.
+Template được tối ưu hóa chuyên sâu cho các dự án **Full-Stack Web & Mobile Applications Hiện Đại** sử dụng bộ đôi công nghệ **Python (FastAPI) + TypeScript (Next.js 16 / React Vite / React Native Expo)** kết hợp cơ sở dữ liệu quan hệ **PostgreSQL**.
 
 ### 1. Checklist Đánh Giá Phù Hợp Dự Án (Quick Decision Matrix)
 Trả lời 4 câu hỏi trắc nghiệm nhanh trước khi triển khai:
-1. **Bạn có cần ứng dụng Web (Next.js 15 / React Vite) hoặc Mobile App (React Native Expo)?** $\to$ **CÓ**
+1. **Bạn có cần ứng dụng Web (Next.js 16 / React Vite) hoặc Mobile App (React Native Expo)?** $\to$ **CÓ**
 2. **Bạn có cần một Backend API bất đồng bộ hiệu năng cao bằng Python không?** (FastAPI, Pydantic v2) $\to$ **CÓ**
 3. **Bạn có lưu trữ dữ liệu quan hệ có ràng buộc, giao dịch ACID không?** (PostgreSQL, SQLAlchemy 2.0 Async) $\to$ **CÓ**
 4. **Bạn có muốn AI tự động thiết kế, lập trình, kiểm thử và review code độc lập không?** (Antigravity 2.0 Multi-Agent) $\to$ **CÓ**
@@ -128,7 +128,7 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
 2. **Khởi Tạo Trạng Thái Sạch Day-0 (`clean_skeleton.py`)**:
    - Khi tiếp nhận một Client Brief mới hoàn toàn độc lập, bạn có thể đưa `src/` về trạng thái Clean Skeleton trắng bằng lệnh:
      `make clean-skeleton` (hoặc `python scripts/clean_skeleton.py --reset`).
-   - Script tự động chụp snapshot an toàn trước khi dọn dẹp, và bạn có thể khôi phục lại code demo bất kỳ lúc nào qua `make restore-skeleton` (hoặc `python scripts/clean_skeleton.py --restore`).
+   - Script tự động chụp snapshot an toàn trước khi dọn dẹp, đồng bộ lại Alembic DB baseline (`downgrade base` / `stamp base` nếu DB online; hỗ trợ `--skip-db-sync`), và bạn có thể khôi phục lại code demo bất kỳ lúc nào qua `make restore-skeleton` (hoặc `python scripts/clean_skeleton.py --restore`).
    - Có thể sao lưu an toàn toàn bộ dự án qua `make backup`.
 
 ---
@@ -151,7 +151,7 @@ Template vận hành linh hoạt theo 2 làn chạy chuyên biệt:
    - Phân bổ 3 tầng mô hình: `pro` cho bài toán nhận thức sâu (BA, Architect, Reviewer), `flash` cho lặp nhanh (QA, UI, DevOps), `flash_lite` cho tài liệu/manifest (Release, Tech Writer), tiết kiệm 65-80% chi phí vận hành.
 
 5. **Kiến Trúc Client Linh Hoạt (Client Presets Scaffolding - Tinh hoa từ `AI-Team-Dev`)**:
-   - Chuyển đổi mượt mà giữa Web Next.js 15 (SSR/SEO) và React + Vite (SPA/Dashboard) hoặc khởi tạo Mobile React Native Expo qua `scripts/setup_frontend.py` (`make preset-vite`, `make preset-nextjs`, `make add-mobile`).
+   - Chuyển đổi mượt mà giữa Web Next.js 16 (SSR/SEO) và React + Vite (SPA/Dashboard) hoặc khởi tạo Mobile React Native Expo qua `scripts/setup_frontend.py` (`make preset-vite`, `make preset-nextjs`, `make add-mobile`).
 
 6. **Quản Trị Trạng Thái SDLC & Phục Hồi Phiên (State Checkpoints & Rollback - Tinh hoa từ `Multi-Agents-Dev`)**:
    - Tự động lưu checkpoint tại từng Quality Gate kèm bản chụp mã nguồn sạch (< 1s), hỗ trợ tiếp tục phiên làm việc (`make resume`) hoặc khôi phục mã nguồn an toàn khi gặp sự cố (`make restore ID=...`).
@@ -191,7 +191,7 @@ AI-Vibe-Coding/
 │   └── quality_gates.yaml
 │
 ├── templates/                               # Kho Presets Client kế thừa từ AI-Team-Dev
-│   ├── presets/                             # Next.js 15, React Vite, React Native Expo
+│   ├── presets/                             # Next.js 16, React Vite, React Native Expo
 │   └── specs/                               # Mẫu tài liệu PRD, Plan, Test Report, Review Report
 │
 ├── docs/                                    # Hồ sơ bóc tách theo tính năng (docs/specs/<slug>/)
@@ -209,9 +209,10 @@ AI-Vibe-Coding/
 │   ├── sync_state.py                        # Quét mã nguồn và đồng bộ ngược vào State Checkpoint
 │   ├── snapshot.py                          # Chụp nhanh mã nguồn < 1s
 │   ├── doctor.py                            # Chẩn đoán sức khỏe môi trường & Gate 3 readiness
-│   ├── clean_skeleton.py                    # Reset/Restore Clean Skeleton Day-0
+│   ├── clean_skeleton.py                    # Reset/Restore Clean Skeleton Day-0 & đồng bộ DB baseline
 │   ├── setup_frontend.py                    # Chuyển đổi linh hoạt Web Vite / Next.js / Mobile Expo
 │   ├── parse_traceback.py                   # Thu gọn traceback 15-25 dòng phục vụ Self-Healing
+│   ├── hook_runner.cjs                      # Launcher đa nền tảng cho .agent/hooks.json (Win/Mac/Linux)
 │   ├── hook_dispatcher.py                   # Bộ điều phối hook kiểm tra quyền sở hữu < 15ms
 │   ├── telemetry.py                         # Tính toán token economics & chi phí vận hành
 │   └── bundle_release.py                    # Đóng gói bản phát hành (.zip, SHA-256 checksum, manifest, docs)
@@ -219,7 +220,7 @@ AI-Vibe-Coding/
 ├── src/                                     # Toàn bộ mã nguồn thực tế (In-Place Development Mode)
 │   ├── db/                                  # SQLAlchemy 2.0 Async, Alembic, Repositories, Seeds
 │   ├── backend/                             # FastAPI Clean Architecture, Pydantic v2, Pytest
-│   ├── frontend/                            # Next.js 15 / React Vite, Tailwind CSS, TypeScript
+│   ├── frontend/                            # Next.js 16 / React Vite, Tailwind CSS, TypeScript
 │   └── mobile/                              # React Native Expo, NativeWind Tailwind
 │
 ├── examples/                                # Đề bài thực tế mẫu
@@ -252,7 +253,7 @@ cp .env.example .env
 make agents-check
 make contracts
 
-# 5. Chạy kiểm thử tự động (hoặc ./scripts/smoke_test.sh / .\scripts\smoke_test.ps1)
+# 5. Chạy kiểm thử tự động (hoặc vibe test / python scripts/smoke_test.py)
 make test
 ```
 

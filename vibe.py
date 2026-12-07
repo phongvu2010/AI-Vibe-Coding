@@ -255,6 +255,9 @@ def main():
     elif command in ["migrations", "verify-migrations"]:
         return run_script("verify_migrations.py", extra_args)
 
+    elif command in ["ownership", "verify-ownership"]:
+        return run_script("verify_ownership.py", extra_args)
+
     elif command in ["install-fe", "install-frontend", "setup-frontend"]:
         npm_cmd = "npm.cmd" if platform.system() == "Windows" else "npm"
         print("📦 Đang cài đặt dependencies cho Web Frontend (npm install)...")

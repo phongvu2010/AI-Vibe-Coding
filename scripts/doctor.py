@@ -54,6 +54,7 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     # 1. Python & .venv
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     py_ok = sys.version_info >= (3, 11)
+    py_recommended = (3, 11) <= sys.version_info[:2] <= (3, 13)
     venv_bin = (
         root_dir / ".venv" / "Scripts" / "python.exe"
         if platform.system() == "Windows"
@@ -67,9 +68,20 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
             "ok": py_ok,
             "strict_required": True,
             "detail": f"Python {py_ver} ({sys.executable})",
-            "hint": "" if py_ok else "Cài đặt Python >= 3.11.",
+            "hint": "" if py_ok else "Cài đặt Python >= 3.11 (khuyến nghị 3.11–3.13).",
         }
     )
+    if py_ok and not py_recommended:
+        checks.append(
+            {
+                "id": "python_recommended_range",
+                "label": "Python Recommended Range (3.11–3.13)",
+                "ok": False,
+                "strict_required": False,
+                "detail": f"Đang dùng Python {py_ver}; một số gói C-extension (asyncpg/greenlet/pydantic-core) có thể chưa có wheel",
+                "hint": "Khuyến nghị dùng Python 3.12 (đồng bộ CI) khi tạo .venv",
+            }
+        )
     checks.append(
         {
             "id": "python_venv",
@@ -80,6 +92,33 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
             "hint": "" if has_venv else "Chạy: make venv && make install",
         }
     )
+
+    if platform.system() != "Windows":
+        has_hook_runner = (
+            (root_dir / "scripts" / "hook_runner.cjs").exists()
+            and bool(shutil.which("node"))
+        )
+        has_python_cmd = bool(shutil.which("python")) or has_venv or has_hook_runner
+        checks.append(
+            {
+                "id": "posix_python_cmd",
+                "label": "POSIX Hook Runtime (node / .venv / python)",
+                "ok": has_python_cmd,
+                "strict_required": False,
+                "detail": (
+                    "hook_runner.cjs + node"
+                    if has_hook_runner
+                    else (shutil.which("python") or str(venv_bin))
+                    if has_python_cmd
+                    else "Thiếu node, .venv hoặc lệnh 'python' trong PATH"
+                ),
+                "hint": (
+                    ""
+                    if has_python_cmd
+                    else "Cài Node.js hoặc chạy: make setup"
+                ),
+            }
+        )
 
     # 2. Core Python packages
     if has_venv:
@@ -105,7 +144,7 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
                 if not missing_pkgs
                 else f"Thiếu: {', '.join(missing_pkgs)}"
             ),
-            "hint": "" if not missing_pkgs else "Chạy: pip install -e '.[dev]'",
+            "hint": "" if not missing_pkgs else 'Chạy: pip install -e ".[dev]"',
         }
     )
 
@@ -166,7 +205,11 @@ def run_diagnostics(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
                 if env_file.exists()
                 else f"Chưa có .env ({'có .env.example' if env_example.exists() else 'thiếu .env.example'})"
             ),
-            "hint": "" if env_file.exists() else "Chạy: cp .env.example .env",
+            "hint": (
+                ""
+                if env_file.exists()
+                else "Chạy: python -c \"import shutil; shutil.copy('.env.example', '.env')\""
+            ),
         }
     )
 

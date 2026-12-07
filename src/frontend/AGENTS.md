@@ -5,7 +5,7 @@ Quy tắc bắt buộc khi bất kỳ Agent nào (`frontend-dev`, `qa-tester`, `
 ---
 
 ## 1. Rào Chắn An Toàn Dòng Lệnh & Phân Quyền (CLI Guardrails)
-- **Quyền sở hữu File**: Tác tử `frontend-dev` chỉ được tạo và chỉnh sửa file trong `src/frontend/`. Tuyệt đối không can thiệp vào `src/db/` hay `src/backend/`.
+- **Quyền sở hữu File**: Tác tử `frontend-dev` chỉ được tạo và chỉnh sửa file trong `src/frontend/` (Web) và `src/mobile/` (Mobile, xem thêm [src/mobile/AGENTS.md](../mobile/AGENTS.md)). Tuyệt đối không can thiệp vào `src/db/` hay `src/backend/`.
 - **Lệnh được phép**:
   - `npm --prefix src/frontend run typecheck`
   - `npm --prefix src/frontend run lint`
